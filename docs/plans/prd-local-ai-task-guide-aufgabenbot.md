@@ -220,6 +220,7 @@ Ein spaeter optionaler `block_ai_task_guide` kann als Kurs-Cockpit-/Navigationse
 ## Further Notes
 
 - Moodle 5.0 is the current target; Moodle 5.1 will follow shortly and must be considered for compatibility.
+- Before writing implementation code, review the Moodle 5.1 and 5.2 changelogs/upgrade notes for new requirements, deprecations or API changes relevant to local plugins, capabilities, DB/File API and `local_ai_manager` integration. Goal: build against the most current supported APIs from the start so the plugin does not need early rework to stay compatible with 5.1/5.2 — future-proofing over targeting only the lowest currently-installed version.
 - The project should start with the AI-Manager image request spike because it can invalidate core assumptions.
 - Images are not optional. The ability to include task images and student-uploaded images is part of the core value proposition.
 - The current moo-gpt implementation in this repository is useful prior art for upload handling, PDF-as-image conversion, prompt improvement and teacher-facing summary behavior.
