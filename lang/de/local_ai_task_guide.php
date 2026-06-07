@@ -31,3 +31,31 @@ $string['ai_task_guide:manageprofile'] = 'Aufgabenprofil und Kontextdiagnose ver
 $string['ai_task_guide:viewstudentchats'] = 'Schülerchats einer Aktivität einsehen';
 $string['ai_task_guide:generatesummary'] = 'Unterrichts-Zusammenfassung erzeugen und aktualisieren';
 $string['ai_task_guide:use'] = 'Den Aufgabenbot auf Aktivitätsseiten nutzen';
+
+// Aufgabenprofil: Editor und Statuswechsel.
+$string['profile_editortitle'] = 'Aufgabenprofil bearbeiten';
+$string['profile_title'] = 'Anzeigetitel';
+$string['profile_prompt'] = 'Aufgabenprompt';
+$string['profile_prompt_help'] = 'Pflichtfeld für die Aktivierung. Beschreibt Fach/Thema, Rolle des Bots, Lernziel, Antwortstil, Didaktik und Verbote.';
+$string['profile_icon'] = 'Icon/Avatar';
+$string['profile_opener'] = 'Opener (erste Nachricht des Aufgabenbots)';
+$string['profile_uploadmode'] = 'Upload-Modus';
+$string['profile_uploadmode_off'] = 'Keine Anhänge';
+$string['profile_uploadmode_images'] = 'Nur Bilder';
+$string['profile_uploadmode_files'] = 'Bilder und einseitige PDFs';
+$string['profile_mathmode'] = 'Math-Modus (Formeln in LaTeX darstellen)';
+$string['profile_currentstatus'] = 'Profilstatus: {$a}';
+$string['profile_status_draft'] = 'Entwurf';
+$string['profile_status_active'] = 'Aktiv';
+$string['profile_activate'] = 'Aufgabenbot aktivieren';
+$string['profile_activated'] = 'Aufgabenprofil aktiviert. Der Aufgabenbot ist jetzt für Schüler:innen sichtbar.';
+$string['profile_deactivate'] = 'Aufgabenbot deaktivieren (zurück zu Entwurf)';
+$string['profile_deactivated'] = 'Aufgabenprofil auf Entwurf zurückgestuft. Chats, Zusammenfassungen und Profildaten bleiben erhalten.';
+$string['profile_saved'] = 'Aufgabenprofil gespeichert.';
+
+// Aufgabenprofil: Fehlermeldungen.
+$string['error_activatewithoutprompt'] = 'Aktivierung ist nur mit nicht-leerem Aufgabenprompt möglich.';
+$string['error_invalidcmid'] = 'Ungültige Aktivität (cmid) für das Aufgabenprofil.';
+$string['error_invalidstatus'] = 'Ungültiger Profilstatus. Erlaubt sind „draft" und „active".';
+$string['error_invaliduploadmode'] = 'Ungültiger Upload-Modus. Erlaubt sind „off", „images" und „files".';
+$string['error_noprofile'] = 'Für diese Aktivität existiert noch kein Aufgabenprofil.';

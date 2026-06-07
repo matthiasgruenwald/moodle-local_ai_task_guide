@@ -31,3 +31,31 @@ $string['ai_task_guide:manageprofile'] = 'Manage Aufgabenprofil and context diag
 $string['ai_task_guide:viewstudentchats'] = 'View Schülerchats for an activity';
 $string['ai_task_guide:generatesummary'] = 'Generate and update Unterrichts-Zusammenfassung';
 $string['ai_task_guide:use'] = 'Use the Aufgabenbot on activity pages';
+
+// Aufgabenprofil: editor and status changes.
+$string['profile_editortitle'] = 'Edit Aufgabenprofil';
+$string['profile_title'] = 'Display title';
+$string['profile_prompt'] = 'Aufgabenprompt';
+$string['profile_prompt_help'] = 'Required for activation. Describes subject/topic, role of the bot, learning goal, response style, didactics and prohibitions.';
+$string['profile_icon'] = 'Icon/avatar';
+$string['profile_opener'] = 'Opener (first message from the Aufgabenbot)';
+$string['profile_uploadmode'] = 'Upload mode';
+$string['profile_uploadmode_off'] = 'No attachments';
+$string['profile_uploadmode_images'] = 'Images only';
+$string['profile_uploadmode_files'] = 'Images and single-page PDFs';
+$string['profile_mathmode'] = 'Math mode (render formulas as LaTeX)';
+$string['profile_currentstatus'] = 'Profilstatus: {$a}';
+$string['profile_status_draft'] = 'Draft';
+$string['profile_status_active'] = 'Active';
+$string['profile_activate'] = 'Activate Aufgabenbot';
+$string['profile_activated'] = 'Aufgabenprofil activated. The Aufgabenbot is now visible to students.';
+$string['profile_deactivate'] = 'Deactivate Aufgabenbot (back to draft)';
+$string['profile_deactivated'] = 'Aufgabenprofil set back to draft. Chats, summaries and profile data are kept.';
+$string['profile_saved'] = 'Aufgabenprofil saved.';
+
+// Aufgabenprofil: error messages.
+$string['error_activatewithoutprompt'] = 'Activation requires a non-empty Aufgabenprompt.';
+$string['error_invalidcmid'] = 'Invalid activity (cmid) for the Aufgabenprofil.';
+$string['error_invalidstatus'] = 'Invalid Profilstatus. Allowed values are "draft" and "active".';
+$string['error_invaliduploadmode'] = 'Invalid Upload-Modus. Allowed values are "off", "images" and "files".';
+$string['error_noprofile'] = 'No Aufgabenprofil exists for this activity yet.';
