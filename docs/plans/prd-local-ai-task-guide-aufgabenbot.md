@@ -136,7 +136,7 @@ Ein spaeter optionaler `block_ai_task_guide` kann als Kurs-Cockpit-/Navigationse
 - Activity context extraction is server-side through Moodle DB/File API, not DOM scraping.
 - V1 context extraction includes activity title, instruction/description and embedded Moodle images.
 - No DOM fallback is planned. If server-side extraction cannot support a type, that type/content is unsupported or partially supported.
-- V1 should not hard-code only `assign` and `page` if generic extraction works for more real activity pages.
+- V1 should not hard-code only `assign` and `page` if generic extraction works for more real activity pages. Concretely: V1 supports any activity type for which Moodle's standard module APIs (intro/content fields plus embedded files) yield title, description and images without type-specific special-casing. The exact resulting list of supported types is an outcome of implementing context extraction, not a list to fix in advance.
 - The Kurs-Cockpit shows supported real activity pages. Unsupported types are not shown unless a future diagnostic view is added.
 - Real activity pages with incomplete but supported context can be shown with precise diagnostic status.
 - Context status uses green/yellow/red for teacher-facing readiness.
