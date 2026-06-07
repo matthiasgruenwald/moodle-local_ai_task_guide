@@ -24,10 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname'] = 'AI Task Guide';
-
-// Capabilities.
-$string['ai_task_guide:manageprofile'] = 'Manage Aufgabenprofil and context diagnostics';
-$string['ai_task_guide:viewstudentchats'] = 'View Schülerchats for an activity';
 $string['ai_task_guide:generatesummary'] = 'Generate and update Unterrichts-Zusammenfassung';
+$string['ai_task_guide:manageprofile'] = 'Manage Aufgabenprofil and context diagnostics';
 $string['ai_task_guide:use'] = 'Use the Aufgabenbot on activity pages';
+$string['ai_task_guide:viewstudentchats'] = 'View Schülerchats for an activity';
+$string['pluginname'] = 'AI Task Guide';

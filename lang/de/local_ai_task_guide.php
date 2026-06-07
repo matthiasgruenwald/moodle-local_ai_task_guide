@@ -24,10 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname'] = 'KI-Aufgabenbegleiter';
-
-// Capabilities.
-$string['ai_task_guide:manageprofile'] = 'Aufgabenprofil und Kontextdiagnose verwalten';
-$string['ai_task_guide:viewstudentchats'] = 'Schülerchats einer Aktivität einsehen';
 $string['ai_task_guide:generatesummary'] = 'Unterrichts-Zusammenfassung erzeugen und aktualisieren';
+$string['ai_task_guide:manageprofile'] = 'Aufgabenprofil und Kontextdiagnose verwalten';
 $string['ai_task_guide:use'] = 'Den Aufgabenbot auf Aktivitätsseiten nutzen';
+$string['ai_task_guide:viewstudentchats'] = 'Schülerchats einer Aktivität einsehen';
+$string['pluginname'] = 'KI-Aufgabenbegleiter';
