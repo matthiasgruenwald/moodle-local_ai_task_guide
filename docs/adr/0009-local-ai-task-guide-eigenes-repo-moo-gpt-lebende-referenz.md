@@ -41,4 +41,4 @@ Token-Auth/Origin-Checks → Moodle-Session + Capabilities · `db.js`/Migrations
 - Die Plugin-prep-Refactors aus der ersten Architektur-Review (Client-Moodle-Kontext-Adapter, getDb-DI) sind hinfällig — sie bereiteten einen Port vor, der nicht stattfindet.
 - Cross-Repo-Lesezugriff wird über `.claude/settings.json` des neuen Repos konfiguriert; exakte Glob-Syntax beim Anlegen verifizieren.
 - moo-gpt wird über die Plugin-Bauphase weiter als Pilot gewartet; Bugfixes im geteilten Kern lösen Plugin-Parity-Checks aus.
-- Repo-Platzierung dieses ADR: moo-gpt, weil die Entscheidung „moo-gpt = lebende Referenz, nicht Port" eine moo-gpt-Aussage ist; sie wird ins neue Repo gespiegelt.
+- Repo-Platzierung dieses ADR (korrigiert 2026-06-07): `local_ai_task_guide` ist die Heimat — entgegen der ursprünglichen Annahme oben wurde die Datei nie nach moo-gpt gespiegelt, und seit der Verlagerung der Plugin-Entwicklung auf die `moodle-dev`-LXC ist hier ohnehin die Source of Truth für alle `local_ai_task_guide`-Produktentscheidungen (vgl. PRD unter `docs/plans/`). Keine Spiegelung nach moo-gpt mehr vorgesehen.

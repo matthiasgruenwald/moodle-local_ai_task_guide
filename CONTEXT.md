@@ -1,0 +1,60 @@
+# local_ai_task_guide – Domain-Glossar
+
+Kanonische Fachbegriffe für das Moodle-Plugin „KI-Aufgabenbegleiter" (`local_ai_task_guide`). Quelle der Wahrheit für Produkt-/Architekturentscheidungen ist das PRD (`/opt/ref/moo-gpt/docs/plans/prd-local-ai-task-guide-aufgabenbot.md`); dieses Glossar übernimmt dessen Begriffe für den täglichen Sprachgebrauch im Plugin-Repo. moo-gpt (`/opt/ref/moo-gpt`, lebende Referenz, read-only) prägt verwandte Begriffe für den geteilten didaktischen Kern — wo das neue Plugin bewusst andere Begriffe oder einen anderen Schnitt wählt, steht das unter `_Avoid_`.
+
+---
+
+## Kern
+
+**Aufgabenbot**:
+Der aktivitätsbezogene Chat-Bot, den das Plugin auf einer Moodle-Aktivitätsseite zeigt, sobald für diese Aktivität ein aktives Aufgabenprofil existiert. Fachlich getrennt vom allgemeinen Kursbot (`block_ai_chat`), eigene Identität, eigener Verlauf.
+_Avoid_: Kursbot, MOOBOT, Chat-Widget (das ist der allgemeine `block_ai_chat`-Bot, nicht dieser)
+
+**Aufgabenprofil**:
+Die Konfiguration des Aufgabenbots für eine konkrete Moodle-Aktivität (Course Module / `cmid`): Status (`draft`/`active`), Aufgabenprompt, Anzeigetitel, Icon/Avatar, Opener, Upload-Modus, Math-Modus. Ersetzt im neuen Plugin das Konzept der „Widget-Konfiguration" aus moo-gpt — kein dreistufiges Vererbungsmodell (System → Lehrer → Aktivität), sondern ein eigenständiges Profil pro Aktivität.
+_Avoid_: Widget-Konfiguration, Aktivitätskonfiguration (moo-gpt-Begriffe mit Vererbungs-Semantik, die hier nicht gilt)
+
+**Aufgabenprompt**:
+Aktivitätsspezifischer Prompt, der das didaktische Verhalten des Aufgabenbots für genau diese Aufgabe steuert. Pflichtfeld für die Aktivierung eines Aufgabenprofils. Enthält Leitplanken zu Fach/Thema, Rolle des Bots, Lernziel, Antwortstil, Didaktik und Verboten.
+_Avoid_: Erfahrungsprompt, hints (alte, inzwischen in moo-gpt selbst zusammengeführte Vorgänger-Begriffe)
+
+**Aktivitätskontext**:
+Die serverseitig (Moodle DB-/File-API, kein DOM-Scraping) extrahierten Informationen einer Aktivität, die der Aufgabenbot als Grundlage nutzt: Titel, Instruktion/Beschreibung und eingebettete Moodle-Bilder. V1 kein Fallback auf DOM-Extraktion — was serverseitig nicht extrahierbar ist, gilt als (teilweise) nicht unterstützt.
+_Avoid_: Aufgabenkontext-Übertragung, taskContext (moo-gpt-Begriffe für die DOM-/postMessage-basierte Variante)
+
+## Lehrkraft-Werkzeuge
+
+**Kurs-Cockpit**:
+Kursweite Übersicht für Lehrkräfte über alle vom Plugin unterstützten Aktivitätsseiten: wo ein Aufgabenbot existiert, fehlt oder Aufmerksamkeit braucht. Zeigt nur unterstützte Aktivitätstypen — Text-/Medienfelder (`label`) und Blöcke sind keine V1-Cockpit-Oberflächen.
+
+**Kontextdiagnose**:
+Teacher-only Bewertung der Aktivitätskontext-Qualität in den Stufen Grün/Gelb/Rot. „Keine Bilder gefunden" ist neutral (macht eine reine Textaufgabe nicht gelb); fehlender Prompt, fehlende Instruktion, unlesbare Bilder und nicht verfügbare Aktivitäten werden separat diagnostiziert.
+
+**Kontext-Vorschau**:
+Read-only, teacher-only Ansicht dessen, was die KI tatsächlich sieht: Aktivitätstitel, extrahierte Instruktion, Bild-Thumbnails, plus etwaige Extraktionsfehler. Dient dem Abgleich zwischen Moodle-Aufgabe und KI-Kontext — nicht editierbar, damit beide nicht auseinanderdriften.
+
+**Bildverständnis-Check**:
+Optionale, gespeicherte KI-Diagnose, die beschreibt, wie die KI die Aufgabenbilder im Verhältnis zur Aufgabe interpretiert, inkl. vorschlagbarer Promptergänzungen (nur per Checkbox-Auswahl und Lehrkraft-Bestätigung übernehmbar). Gespeichert mit Ersteller, Zeitstempel, Text-Hash, Bild-Hashes und Gesamtkontext-Hash; erkennt Text- und Bildänderungen getrennt und erlaubt das Markieren alter Checks als „weiterhin gültig".
+
+**„Prüfen & verbessern"**:
+Das einzige Prompt-Werkzeug der V1: verbessert einen bereits von der Lehrkraft geschriebenen Aufgabenprompt und stellt Original und Vorschlag zum bewussten Vergleich gegenüber. Setzt einen nicht-leeren Aufgabenprompt voraus.
+_Avoid_: Prompt-Assistent, Interaktiv erstellen, Rückfragen-Modus (moo-gpts umfassenderer Workflow inkl. Direkterstellung und Rückfragen-Dialog — beides V1 explizit out of scope)
+
+**Unterrichts-Zusammenfassung**:
+Gespeicherte, manuell aktualisierte KI-Zusammenfassung der Schülerchats einer Aktivität für Lehrkräfte (mit/ohne Bearbeitungsrechte), inkl. Zeitstempel und Ersteller. Anders als moo-gpts Pendant kein automatischer Refresh — Lehrkraft löst AI-Kosten bewusst aus.
+_Avoid_: Live-Unterrichts-Überblick (moo-gpt-Begriff mit Live-/Auto-Refresh-Semantik, die hier nicht gilt)
+
+## Zustände & Steuerung
+
+**Profilstatus**:
+`draft` oder `active`. Draft darf unvollständig sein; Aktivierung erfordert einen nicht-leeren Aufgabenprompt (mit sichtbarer Warnung bei sonst unvollständigem Kontext möglich). Rückstufung auf `draft` versteckt/stoppt den Aufgabenbot für Schüler, löscht aber keine Chats, Zusammenfassungen oder Profildaten.
+
+**Plenumsmodus**:
+Vom Lehrer auslösbarer Zustand, der den Aufgabenbot für Schüler einer Aktivität vollständig sperrt — inklusive Lesen alter Aufgabenbot-Chats (zur Vermeidung von Ablenkung im Plenum). Steuerbar sowohl direkt am Aufgabenbot als auch in der Lehreransicht.
+_Avoid_: Plenumsphase (moo-gpt sperrt dort nur das Schreiben, nicht das Lesen alter Chats — bewusst engerer Begriff hier nötig)
+
+**Upload-Modus**:
+Pro Aufgabenprofil konfigurierbare Stufe, was Schüler dem Aufgabenbot anhängen dürfen: `off` (nichts), `images` (Bilder), `files` (Bilder + einseitige PDFs, clientseitig zu Bild gerendert). Maximal ein Anhang pro Schülernachricht in V1.
+
+**Math-Modus**:
+Schalter pro Aufgabenprofil, ob der Aufgabenbot Formeln in LaTeX darstellt. Entspricht fachlich moo-gpts `mathMode`, hier aber Teil des Aufgabenprofils statt einer mehrstufigen Fachpräferenzen-Vererbung.
