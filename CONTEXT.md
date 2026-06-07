@@ -49,9 +49,9 @@ _Avoid_: Live-Unterrichts-Überblick (moo-gpt-Begriff mit Live-/Auto-Refresh-Sem
 **Profilstatus**:
 `draft` oder `active`. Draft darf unvollständig sein; Aktivierung erfordert einen nicht-leeren Aufgabenprompt (mit sichtbarer Warnung bei sonst unvollständigem Kontext möglich). Rückstufung auf `draft` versteckt/stoppt den Aufgabenbot für Schüler, löscht aber keine Chats, Zusammenfassungen oder Profildaten.
 
-**Plenumsmodus**:
-Vom Lehrer auslösbarer Zustand, der den Aufgabenbot für Schüler einer Aktivität vollständig sperrt — inklusive Lesen alter Aufgabenbot-Chats (zur Vermeidung von Ablenkung im Plenum). Steuerbar sowohl direkt am Aufgabenbot als auch in der Lehreransicht.
-_Avoid_: Plenumsphase (moo-gpt sperrt dort nur das Schreiben, nicht das Lesen alter Chats — bewusst engerer Begriff hier nötig)
+**Plenumsphase**:
+Vom Lehrer auslösbarer Zustand, der den Aufgabenbot für Schüler einer Aktivität vollständig sperrt — inklusive Lesen alter Aufgabenbot-Chats, weil die Chat-Oberfläche komplett verdeckt wird. Optionale automatische Entsperrung nach konfigurierbarer Minutenzahl, jederzeit auch manuell vorzeitig entsperrbar. Steuerbar sowohl direkt am Aufgabenbot als auch in der Lehreransicht. Verhalten 1:1 aus moo-gpt übernommen — keine Verschärfung, sondern Bestandsverhalten.
+_Avoid_: Plenumsmodus (frühere PRD-Schreibweise, durch „Plenumsphase" ersetzt, um Begriff und Verhalten mit moo-gpt deckungsgleich zu halten)
 
 **Upload-Modus**:
 Pro Aufgabenprofil konfigurierbare Stufe, was Schüler dem Aufgabenbot anhängen dürfen: `off` (nichts), `images` (Bilder), `files` (Bilder + einseitige PDFs, clientseitig zu Bild gerendert). Maximal ein Anhang pro Schülernachricht in V1.

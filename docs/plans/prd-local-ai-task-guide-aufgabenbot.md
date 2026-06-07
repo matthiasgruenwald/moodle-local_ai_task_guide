@@ -4,7 +4,7 @@
 
 Lehrkraefte brauchen in Moodle eine KI-Unterstuetzung, die nicht nur allgemeine Kursfragen beantwortet, sondern konkret an einer Aufgabe oder Aktivitaet hilft. Der bestehende allgemeine AI-Chatblock ist als Kursbegleiter nuetzlich, aber er kennt nicht automatisch den konkreten Arbeitsauftrag, die eingebetteten Aufgabenbilder und die didaktische Rolle, die die Lehrkraft fuer eine bestimmte Aktivitaet vorgesehen hat.
 
-Das bisherige moo-gpt-System loest diese Luecke ueber ein TinyMCE-Snippet und einen externen Express/SQLite-Stack. Dieser Weg ist fuer einen Pilot gut, aber langfristig entstehen Reibung an Moodle-Auth, Moodle-Rechten, Aktivitaetskontext, Datenhaltung, Dashboard-Zugang und Medienverarbeitung. Gleichzeitig sind mehrere bestehende Funktionen aus dem bisherigen moo-gpt didaktisch so wichtig, dass eine Moodle-Plugin-V1 sie von Anfang an beruecksichtigen muss: Aufgabenprompt, automatische Aufgabenbild-Verarbeitung, Schueler-Bilduploads/PDF-als-Bild, Lehreransicht, Unterrichts-Zusammenfassung und Plenumsmodus.
+Das bisherige moo-gpt-System loest diese Luecke ueber ein TinyMCE-Snippet und einen externen Express/SQLite-Stack. Dieser Weg ist fuer einen Pilot gut, aber langfristig entstehen Reibung an Moodle-Auth, Moodle-Rechten, Aktivitaetskontext, Datenhaltung, Dashboard-Zugang und Medienverarbeitung. Gleichzeitig sind mehrere bestehende Funktionen aus dem bisherigen moo-gpt didaktisch so wichtig, dass eine Moodle-Plugin-V1 sie von Anfang an beruecksichtigen muss: Aufgabenprompt, automatische Aufgabenbild-Verarbeitung, Schueler-Bilduploads/PDF-als-Bild, Lehreransicht, Unterrichts-Zusammenfassung und Plenumsphase.
 
 Das Ziel ist deshalb nicht, den allgemeinen ByCS/AI-Chatblock zu ersetzen. Ziel ist ein Zusatzplugin, das echte Moodle-Aktivitaetsseiten um einen aufgabenbezogenen Aufgabenbot ergaenzt und dabei die vorhandene AI-Manager-Infrastruktur nutzt, ohne den AI-Manager oder den allgemeinen Chatblock veraendern zu muessen.
 
@@ -22,7 +22,7 @@ Die V1 liefert:
 - multimodale Aufgabenbot-Chats mit Text, Bildern und einseitigen PDFs als Bild
 - Lehrer-Aktivitaetsansicht mit Aufgabenprofil, Schuelerchats und Unterrichts-Zusammenfassung
 - Kurs-Cockpit zur Verwaltung von Aufgabenprofilen ueber mehrere unterstuetzte Aktivitaeten
-- Plenumsmodus zum vollstaendigen Sperren des Aufgabenbots fuer Schueler
+- Plenumsphase zum vollstaendigen Sperren des Aufgabenbots fuer Schueler, mit optionaler automatischer Entsperrung nach N Minuten (uebernommen aus moo-gpt)
 - Prompt-Werkzeug `Pruefen & verbessern` fuer vorhandene Aufgabenprompts
 - Kontextdiagnose und read-only Kontext-Vorschau fuer Lehrkraefte
 - erster technischer Spike: Bildrequests ueber den AI-Manager beweisen
@@ -78,8 +78,9 @@ Ein spaeter optionaler `block_ai_task_guide` kann als Kurs-Cockpit-/Navigationse
 42. As an editing teacher, I want the Zusammenfassung accessible without first opening individual chats, so that I can use it quickly during class.
 43. As an editing teacher, I want the Zusammenfassung stored with timestamp and creator, so that I can reopen it without paying for another AI call.
 44. As an editing teacher, I want to update the Zusammenfassung manually, so that I control when AI costs occur.
-45. As an editing teacher, I want the Plenumsmodus available both near the Aufgabenbot and in the activity view, so that I can quickly control classroom focus.
-46. As an editing teacher, I want Plenumsmodus to block students from reading old task chats too, so that they are not distracted during plenary work.
+45. As an editing teacher, I want the Plenumsphase available both near the Aufgabenbot and in the activity view, so that I can quickly control classroom focus.
+46. As an editing teacher, I want Plenumsphase to keep blocking students from reading old task chats, exactly as in moo-gpt, so that they are not distracted during plenary work.
+46a. As an editing teacher, I want to optionally set an automatic unlock time in minutes for Plenumsphase, exactly as in moo-gpt, so that I do not have to remember to unlock manually.
 47. As an editing teacher, I want old chats retained when the bot is disabled or locked, so that learning evidence and summaries are not lost.
 
 48. As an editing teacher, I want a read-only Kontext-Vorschau, so that I can inspect what the AI actually sees.
@@ -161,14 +162,15 @@ Ein spaeter optionaler `block_ai_task_guide` kann als Kurs-Cockpit-/Navigationse
 - The long interactive Rückfragen-Modus is out of V1 unless the old UI can be reused almost unchanged.
 - The opener is not AI-generated in V1.
 - The prompt field guidance must be preserved: Fach/Thema, Rolle des Bots, Lernziel, Antwortstil, Didaktik and Verbote.
-- The teacher activity view has a header with activity title, status, activate/deactivate action and Plenumsphase action.
+- The teacher activity view has a header with activity title, status, activate/deactivate action and Plenumsphase action (lock/unlock plus optional automatic unlock after N minutes).
 - The teacher activity view has tabs/areas: Aufgabenprofil, Schuelerchats, Zusammenfassung.
 - The Zusammenfassung is per activity/profile, stored, manually updated and includes timestamp and creator.
 - Teachers without editing rights can view student chats and generate summaries.
 - Editing teachers can manage profiles.
 - Students can use the chat but cannot see teacher diagnostics, chats of others or summaries.
-- Plenumsmodus fully blocks the Aufgabenbot for students, including reading old task conversations, to avoid distraction.
-- Plenumsmodus control appears both as a shortcut near the Aufgabenbot and in the activity teacher view.
+- Plenumsphase carries over moo-gpt's behavior 1:1: it fully blocks the Aufgabenbot for students, including reading old task conversations (the chat surface is covered), to avoid distraction. This is not a V1 tightening of moo-gpt's behavior — it is the existing behavior, ported as-is.
+- Plenumsphase supports an optional automatic unlock after a teacher-configured number of minutes, exactly as in moo-gpt. Manual unlock remains possible at any time before the automatic unlock fires.
+- Plenumsphase control appears both as a shortcut near the Aufgabenbot and in the activity teacher view.
 - The old moo-gpt cost dashboard is not ported. Cost/usage responsibility stays with AI-Manager or later reporting on AI-Manager logs.
 - Implementation may happen in a fork/new plugin repository. This PRD secures the product and architecture decisions independently of repository placement.
 
@@ -187,7 +189,7 @@ Ein spaeter optionaler `block_ai_task_guide` kann als Kurs-Cockpit-/Navigationse
 - Conversation storage should be tested with text messages, image attachment messages and PDF-as-image messages.
 - Teacher Schuelerchat view should be tested by behavior: teachers can read grouped activity conversations, students cannot.
 - Zusammenfassung behavior should be tested: manual generation, storage, timestamp/creator display and permission access.
-- Plenumsmodus behavior should be tested: students cannot send or read task chat while locked, teachers can still view data and end the lock.
+- Plenumsphase behavior should be tested: students cannot send or read task chat while locked, teachers can still view data and end the lock manually, and an optional automatic unlock fires after the configured number of minutes.
 - Prompt improvement should be tested with a fake AI adapter: empty prompt disables/blocks improvement; non-empty prompt sends activity context and returns a comparison-ready suggestion.
 - Bildverständnis-Check, when implemented, should be tested for stored diagnosis, context hash comparison, stale warning and confirmed reuse.
 - Prior art in the current repo includes extracted handler builders for prompt tools and tests around route/service behavior. The plugin implementation should similarly isolate deep modules such as profile state, context extraction, upload validation, context diagnosis and summary generation.
