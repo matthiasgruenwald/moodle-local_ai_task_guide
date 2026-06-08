@@ -52,6 +52,25 @@
     "Bash(cat*)",
     "Bash(echo*)",
     "Bash(head*)",
-    "Bash(tail*)"
-  ]
+    "Bash(tail*)",
+    "Bash(export MOODLE_DOCKER_WWWROOT=*)",
+    "Bash(bin/moodle-docker-compose exec -T webserver vendor/bin/phpunit*)",
+    "Bash(bin/moodle-docker-compose exec -T webserver php admin/tool/phpunit/cli/init.php*)",
+    "Bash(bin/moodle-docker-compose exec -T webserver php -l*)"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /opt/local_ai_task_guide/.claude/hooks/bash_path_guard.py",
+            "timeout": 5,
+            "statusMessage": "Bash-Pfad-Wächter prüft Kommando..."
+          }
+        ]
+      }
+    ]
+  }
 }
