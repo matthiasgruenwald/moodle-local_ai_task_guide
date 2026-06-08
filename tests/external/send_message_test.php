@@ -139,7 +139,7 @@ final class send_message_test extends \advanced_testcase {
 
         $context = \context_module::instance($cmid);
         $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
-        unassign_capability('local/ai_task_guide:use', $roleid, $context->id);
+        assign_capability('local/ai_task_guide:use', CAP_PROHIBIT, $roleid, $context->id, true);
         accesslib_clear_all_caches_for_unit_testing();
 
         $this->expectException(\required_capability_exception::class);
@@ -168,6 +168,11 @@ final class send_message_test extends \advanced_testcase {
     /**
      * A hidden activity keeps the bot unusable, even with an active profile and capability —
      * no second access channel (PRD: "must use Moodle visibility and availability rules").
+     *
+     * Moodle's own {@see \core_external\external_api::validate_context()} already rejects access
+     * to a hidden activity (`require_login_exception`, "Activity is hidden") before the plugin's
+     * own {@see \local_ai_task_guide\aufgabenbot::is_visible_for()} gate is ever reached — i.e.
+     * there genuinely is no second access channel, enforced even earlier than the plugin's gate.
      */
     public function test_message_rejected_when_activity_is_hidden(): void {
         [$course, $cmid] = $this->create_course_with_activity(['visible' => 0]);
@@ -177,8 +182,8 @@ final class send_message_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->setUser($student);
 
-        $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessageMatches('/' . preg_quote(get_string('aufgabenbot_error_noaccess', 'local_ai_task_guide'), '/') . '/');
+        $this->expectException(\require_login_exception::class);
+        $this->expectExceptionMessageMatches('/hidden/i');
         send_message::execute($cmid, 'Hallo Aufgabenbot!');
     }
 
