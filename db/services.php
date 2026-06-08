@@ -36,4 +36,12 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'local/ai_task_guide:use, local/ai_manager:use',
     ],
+    'local_ai_task_guide_generate_summary' => [
+        'classname' => 'local_ai_task_guide\external\generate_summary',
+        'methodname' => 'execute',
+        'description' => 'Manually (re-)generate the Unterrichts-Zusammenfassung of an activity from its Schuelerchats.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'local/ai_task_guide:generatesummary, local/ai_manager:use',
+    ],
 ];

@@ -1,0 +1,78 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_ai_task_guide/teacherview_chats
+
+    Lehreransicht "Schülerchats" tab: conversations grouped by student.
+
+    Context variables required for this template:
+    * hasgroups - bool - whether there is at least one Schuelerchat group to display
+    * emptylabel - string - message shown when there are no Schuelerchats yet
+    * groups - array - list of {studentname, messagecount, messages} objects
+        * studentname - string - the student's full name
+        * messagecount - string - localized "N message(s)" label
+        * messages - array - list of {isbot, senderlabel, text, hasattachment, attachment, attachmentlabel}
+            * isbot - bool - whether the message was sent by the Aufgabenbot
+            * senderlabel - string - localized turn label ("Student"/"Aufgabenbot")
+            * text - string - the message text
+            * hasattachment - bool - whether the message carries an attachment
+            * attachment - string - the attachment as a `data:<mimetype>;base64,...` URI
+            * attachmentlabel - string - localized attachment kind label ("Image"/"PDF (as image)")
+
+    Example context (json):
+    {
+        "hasgroups": true,
+        "emptylabel": "No Schülerchats for this activity yet.",
+        "groups": [
+            {
+                "studentname": "Anna Beispiel",
+                "messagecount": "2 message(s)",
+                "messages": [
+                    {"isbot": false, "senderlabel": "Student", "text": "Wie löse ich Aufgabe 2?", "hasattachment": false},
+                    {"isbot": true, "senderlabel": "Aufgabenbot", "text": "Schau dir den ersten Rechenschritt an.", "hasattachment": false}
+                ]
+            }
+        ]
+    }
+}}
+<div class="local-ai-task-guide-teacherview-chats" data-region="teacherview-chats">
+    {{#hasgroups}}
+        {{#groups}}
+            <section class="teacherview-chats-group">
+                <header class="teacherview-chats-group-header">
+                    <span class="teacherview-chats-group-student">{{studentname}}</span>
+                    <span class="teacherview-chats-group-count">{{messagecount}}</span>
+                </header>
+                <ul class="teacherview-chats-messages">
+                    {{#messages}}
+                        <li class="teacherview-chats-message {{#isbot}}teacherview-chats-message-bot{{/isbot}}{{^isbot}}teacherview-chats-message-student{{/isbot}}">
+                            <span class="teacherview-chats-message-sender">{{senderlabel}}</span>
+                            {{#hasattachment}}
+                                <img class="teacherview-chats-message-attachment" src="{{attachment}}" alt="{{attachmentlabel}}">
+                                <span class="teacherview-chats-message-attachmentlabel">{{attachmentlabel}}</span>
+                            {{/hasattachment}}
+                            <p class="teacherview-chats-message-text">{{text}}</p>
+                        </li>
+                    {{/messages}}
+                </ul>
+            </section>
+        {{/groups}}
+    {{/hasgroups}}
+    {{^hasgroups}}
+        <p class="teacherview-chats-empty">{{emptylabel}}</p>
+    {{/hasgroups}}
+</div>

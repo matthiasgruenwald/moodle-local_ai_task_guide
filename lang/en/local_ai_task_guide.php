@@ -62,6 +62,7 @@ $string['error_noprofile'] = 'No Aufgabenprofil exists for this activity yet.';
 $string['error_invalidattachmenttype'] = 'Invalid attachment type. Allowed values are "image" and "pdf".';
 $string['error_attachmentwithouttype'] = 'An attachment requires an attachment type.';
 $string['error_attachmenttypewithoutattachment'] = 'An attachment type requires an attachment.';
+$string['error_emptysummary'] = 'A Unterrichts-Zusammenfassung must not be empty.';
 
 // Aufgabenbot: Anzeige und Chat (#3).
 $string['error_invalidsender'] = 'Invalid sender. Allowed values are "student" and "bot".';
@@ -98,3 +99,29 @@ $string['aufgabenbot_upload_error_pdfnotallowed'] = 'PDF attachments are not ena
 $string['aufgabenbot_upload_error_multipage'] = 'Only single-page PDFs can be attached. This file has {$a} pages.';
 $string['aufgabenbot_upload_error_pdflibrary'] = 'The PDF library could not be loaded.';
 $string['aufgabenbot_upload_error_processing'] = 'The file could not be processed.';
+
+// Lehreransicht: header, tabs, Schuelerchats, Zusammenfassung (#6).
+$string['teacherview_title'] = 'Teacher view: {$a}';
+$string['teacherview_tab_profile'] = 'Aufgabenprofil';
+$string['teacherview_tab_chats'] = 'Schülerchats';
+$string['teacherview_tab_summary'] = 'Zusammenfassung';
+$string['teacherview_editprofile'] = 'Edit Aufgabenprofil';
+$string['teacherview_status_noprofile'] = 'No Aufgabenprofil created yet';
+$string['teacherview_plenumsphase'] = 'Plenumsphase';
+$string['teacherview_plenumsphase_comingsoon'] = 'Plenumsphase will be added in a later step (issue #7).';
+$string['teacherview_chats_empty'] = 'No Schülerchats for this activity yet.';
+$string['teacherview_chats_messagecount'] = '{$a} message(s)';
+$string['teacherview_summary_empty'] = 'No Zusammenfassung yet.';
+$string['teacherview_summary_generate'] = 'Generate Zusammenfassung';
+$string['teacherview_summary_refresh'] = 'Update Zusammenfassung';
+$string['teacherview_summary_meta'] = 'Created by {$a->creator} on {$a->date}';
+$string['teacherview_summary_generated'] = 'Zusammenfassung updated.';
+$string['teacherview_summary_error_nochats'] = 'There are no Schülerchats yet to summarize.';
+$string['teacherview_summary_error_generic'] = 'The Zusammenfassung could not be generated right now. Please try again later.';
+
+// Unterrichts-Zusammenfassung: prompt assembly (#6).
+$string['summary_prompt_instruction'] = 'You are supporting a teacher. Summarize the following Schülerchats for the activity thematically: which topics and questions came up most often? Do not quote verbatim, give a content overview that helps prepare a Plenumsphase.';
+$string['summary_prompt_activitytitle'] = 'Activity: {$a}';
+$string['summary_prompt_studentlabel'] = 'Student {$a}';
+$string['summary_prompt_nochats'] = 'There are no Schülerchats for this activity yet.';
+$string['summary_prompt_attachment'] = 'Attachment';

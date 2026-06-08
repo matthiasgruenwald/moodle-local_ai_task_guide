@@ -25,6 +25,7 @@
 namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\summary;
 use plugin_renderer_base;
 
 defined('MOODLE_INTERNAL') || die();
@@ -48,5 +49,29 @@ class renderer extends plugin_renderer_base {
         $widget = new aufgabenbot_widget($cmid, $profile);
 
         return $this->render_from_template('local_ai_task_guide/aufgabenbot', $widget->export_for_template($this));
+    }
+
+    /**
+     * Render the Lehreransicht's "Schülerchats" tab content.
+     *
+     * @param \stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()}.
+     * @return string The rendered HTML.
+     */
+    public function render_teacher_chats(array $groups): string {
+        $widget = new teacherview_chats($groups);
+
+        return $this->render_from_template('local_ai_task_guide/teacherview_chats', $widget->export_for_template($this));
+    }
+
+    /**
+     * Render the Lehreransicht's "Zusammenfassung" tab content.
+     *
+     * @param summary|null $summary The stored Zusammenfassung, or null if none exists yet.
+     * @return string The rendered HTML.
+     */
+    public function render_teacher_summary(?summary $summary): string {
+        $widget = new teacherview_summary($summary);
+
+        return $this->render_from_template('local_ai_task_guide/teacherview_summary', $widget->export_for_template($this));
     }
 }

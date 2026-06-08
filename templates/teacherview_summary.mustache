@@ -1,0 +1,46 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_ai_task_guide/teacherview_summary
+
+    Lehreransicht "Zusammenfassung" tab: the stored Unterrichts-Zusammenfassung.
+
+    The (re-)generate button is rendered separately via $OUTPUT->single_button()
+    in the page — it is a form action, not display data.
+
+    Context variables required for this template:
+    * hassummary - bool - whether a Zusammenfassung has been generated yet
+    * content - string - the Zusammenfassung text (only present if hassummary)
+    * meta - string - localized "Created by {creator} on {date}" label (only present if hassummary)
+    * emptylabel - string - message shown when no Zusammenfassung exists yet (only present if not hassummary)
+
+    Example context (json):
+    {
+        "hassummary": true,
+        "content": "Die Schüler:innen fragten häufig nach Aufgabe 2 ...",
+        "meta": "Created by Mara Lehrer on 8 June 2026, 9:00 AM"
+    }
+}}
+<div class="local-ai-task-guide-teacherview-summary" data-region="teacherview-summary">
+    {{#hassummary}}
+        <p class="teacherview-summary-meta">{{meta}}</p>
+        <div class="teacherview-summary-content">{{content}}</div>
+    {{/hassummary}}
+    {{^hassummary}}
+        <p class="teacherview-summary-empty">{{emptylabel}}</p>
+    {{/hassummary}}
+</div>

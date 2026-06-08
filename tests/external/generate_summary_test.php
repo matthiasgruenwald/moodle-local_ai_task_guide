@@ -1,0 +1,168 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Unit tests for the generate_summary external function's access and input gating.
+ *
+ * Covers acceptance criterion "Lehrkraft mit generatesummary kann Zusammenfassung
+ * manuell ausloesen" from issue #6. Mirrors send_message_test's deliberate scope
+ * decision: the actual AI round trip through local_ai_manager is not exercised
+ * here — mocking the entire connector_factory stack would test local_ai_manager
+ * internals rather than this plugin's own gating/persistence responsibilities
+ * (PRD Testing Decisions: "focus on observable behaviour, not implementation
+ * details"). What *is* tested here is everything that must hold true *before*
+ * any AI request is attempted: capability enforcement and the "nothing to
+ * summarize yet" guard that protects against wasted AI cost.
+ *
+ * @package    local_ai_task_guide
+ * @copyright  2026 Matthias Grünwald
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_ai_task_guide\external;
+
+use local_ai_task_guide\conversation;
+use local_ai_task_guide\message;
+use local_ai_task_guide\summary;
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * Tests for {@see generate_summary}.
+ *
+ * @covers \local_ai_task_guide\external\generate_summary
+ */
+final class generate_summary_test extends \advanced_testcase {
+
+    /**
+     * Set up before every test.
+     */
+    public function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+    }
+
+    /**
+     * Create a course with a visible page activity, returning course and cmid.
+     *
+     * @return array{0: \stdClass, 1: int} course, cmid
+     */
+    private function create_course_with_activity(): array {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+
+        return [$course, (int) $page->cmid];
+    }
+
+    /**
+     * Enrol a user with the given role and switch to them.
+     *
+     * @param \stdClass $course
+     * @param string $role
+     * @return \stdClass the enrolled user
+     */
+    private function enrol_and_login(\stdClass $course, string $role): \stdClass {
+        $user = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($user->id, $course->id, $role);
+        $this->setUser($user);
+
+        return $user;
+    }
+
+    /**
+     * Store a Schuelerchat message for the given activity and student, creating the
+     * conversation on demand — gives the activity something to summarize.
+     *
+     * @param int $cmid
+     * @param int $userid
+     * @param string $text
+     */
+    private function add_chat_message(int $cmid, int $userid, string $text): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user($cmid, $userid);
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => $text,
+        ]);
+        $message->create();
+    }
+
+    /**
+     * A user without the local/ai_task_guide:generatesummary capability is rejected
+     * before any AI request is attempted (Acceptance criterion: "Lehrkraft mit
+     * generatesummary kann Zusammenfassung manuell ausloesen" implies others cannot).
+     */
+    public function test_user_without_capability_is_rejected(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+
+        $student = $this->enrol_and_login($course, 'student');
+        $this->add_chat_message($cmid, (int) $student->id, 'Wie geht das?');
+
+        $this->expectException(\required_capability_exception::class);
+        generate_summary::execute($cmid);
+
+        $this->assertNull(summary::get_for_cmid($cmid));
+    }
+
+    /**
+     * A teacher (without editing rights) holds generatesummary by default and is not
+     * blocked by the capability gate (Acceptance criterion: "Lehrkraefte ohne
+     * Bearbeitungsrechte koennen ... Zusammenfassungen generieren").
+     */
+    public function test_teacher_without_editing_rights_holds_capability(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+
+        $teacher = $this->enrol_and_login($course, 'teacher');
+        $context = \context_module::instance($cmid);
+
+        $this->assertTrue(has_capability('local/ai_task_guide:generatesummary', $context, $teacher));
+        $this->assertFalse(has_capability('local/ai_task_guide:manageprofile', $context, $teacher));
+    }
+
+    /**
+     * Generation is blocked with a clear error when there are no Schuelerchats yet —
+     * protects against an AI request (and its cost) with nothing to summarize.
+     */
+    public function test_generation_rejected_when_no_chats_exist(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $this->enrol_and_login($course, 'editingteacher');
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('teacherview_summary_error_nochats', 'local_ai_task_guide'), '/') . '/'
+        );
+        generate_summary::execute($cmid);
+
+        $this->assertNull(summary::get_for_cmid($cmid));
+    }
+
+    /**
+     * Manager-level access (e.g. course manager visiting a module without being enrolled
+     * as a teacher) also holds the capability via the manager archetype.
+     */
+    public function test_manager_holds_capability_via_archetype(): void {
+        global $DB;
+
+        [$course, $cmid] = $this->create_course_with_activity();
+        $manager = $this->getDataGenerator()->create_user();
+        $context = \context_module::instance($cmid);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'manager']);
+        role_assign($roleid, $manager->id, \context_course::instance($course->id)->id);
+
+        $this->assertTrue(has_capability('local/ai_task_guide:generatesummary', $context, $manager));
+    }
+}
