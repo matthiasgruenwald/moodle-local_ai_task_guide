@@ -1,0 +1,132 @@
+/* This file is part of Moodle - http://moodle.org/
+ *
+ * Moodle is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Moodle is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+/**
+ * Aufgabenbot widget styles.
+ *
+ * Eigene visuelle Identitaet, bewusst abgesetzt von block_ai_chat (eigener
+ * "aufgabenbot-" Namensraum, andere Position/Form) — Issue #3 acceptance
+ * criteria "visuell unterscheidbar von block_ai_chat".
+ */
+
+.local-ai-task-guide-aufgabenbot {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 400;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-launcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    border: 2px solid currentColor;
+    padding: 0.5rem 1rem;
+    background: var(--body-bg, #fff);
+    cursor: pointer;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-icon {
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.2;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 0.5rem;
+    width: 22rem;
+    max-width: calc(100vw - 2rem);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid currentColor;
+    border-radius: 0.5rem;
+    background: var(--body-bg, #fff);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+    font-weight: bold;
+    border-bottom: 1px solid currentColor;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-close {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-hint {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    opacity: 0.8;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-messages {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    max-height: 18rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message {
+    border-radius: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    max-width: 85%;
+    white-space: pre-wrap;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-student {
+    align-self: flex-end;
+    background: var(--primary, #0f6cbf);
+    color: #fff;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-bot {
+    align-self: flex-start;
+    background: var(--light, #f1f1f1);
+    color: inherit;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-form {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid currentColor;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-input {
+    flex: 1;
+    resize: vertical;
+}

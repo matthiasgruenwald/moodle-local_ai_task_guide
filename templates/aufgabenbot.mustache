@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_ai_task_guide/aufgabenbot
+
+    Aufgabenbot launcher button and chat panel.
+
+    Eigene visuelle Identitaet, getrennt vom allgemeinen block_ai_chat: eigener
+    Avatar/Titel/Hinweiszeile aus dem Aufgabenprofil, eigener "aufgabenbot-"
+    CSS-Namensraum (Issue #3 acceptance criteria, PRD user story 12).
+
+    Context variables required for this template:
+    * cmid - int - the course module id this widget belongs to
+    * title - string - display title from the Aufgabenprofil (or plugin default)
+    * hint - string - hint/opener line shown to students
+    * icon - string|null - icon/avatar identifier from the Aufgabenprofil
+    * opentitle - string - accessible label for the launcher button
+    * closetitle - string - accessible label for the close button
+    * sendtitle - string - accessible label for the send button
+    * messageplaceholder - string - placeholder text for the message input
+
+    Example context (json):
+    {
+        "cmid": 42,
+        "title": "Matheaufgabe 3",
+        "hint": "Frag mich, wenn du nicht weiterkommst.",
+        "icon": null,
+        "opentitle": "Aufgabenbot öffnen",
+        "closetitle": "Schließen",
+        "sendtitle": "Senden",
+        "messageplaceholder": "Deine Frage zur Aufgabe …"
+    }
+}}
+<div class="local-ai-task-guide-aufgabenbot" data-region="aufgabenbot" data-cmid="{{cmid}}">
+    <button type="button"
+            class="aufgabenbot-launcher"
+            data-action="aufgabenbot-toggle"
+            aria-expanded="false"
+            aria-controls="aufgabenbot-panel-{{cmid}}"
+            title="{{opentitle}}">
+        {{#icon}}
+            <span class="aufgabenbot-icon" data-icon="{{icon}}" aria-hidden="true"></span>
+        {{/icon}}
+        <span class="aufgabenbot-launcher-title">{{title}}</span>
+    </button>
+
+    <section id="aufgabenbot-panel-{{cmid}}"
+             class="aufgabenbot-panel"
+             data-region="aufgabenbot-panel"
+             hidden>
+        <header class="aufgabenbot-header">
+            <span class="aufgabenbot-header-title">{{title}}</span>
+            <button type="button" class="aufgabenbot-close" data-action="aufgabenbot-close" title="{{closetitle}}">
+                <span aria-hidden="true">&times;</span>
+                <span class="sr-only">{{closetitle}}</span>
+            </button>
+        </header>
+
+        <p class="aufgabenbot-hint">{{hint}}</p>
+
+        <ul class="aufgabenbot-messages" data-region="aufgabenbot-messages" aria-live="polite"></ul>
+
+        <form class="aufgabenbot-form" data-region="aufgabenbot-form">
+            <label class="sr-only" for="aufgabenbot-input-{{cmid}}">{{messageplaceholder}}</label>
+            <textarea id="aufgabenbot-input-{{cmid}}"
+                      class="aufgabenbot-input"
+                      data-region="aufgabenbot-input"
+                      placeholder="{{messageplaceholder}}"
+                      rows="2"></textarea>
+            <button type="submit" class="aufgabenbot-send" data-action="aufgabenbot-send">{{sendtitle}}</button>
+        </form>
+    </section>
+</div>

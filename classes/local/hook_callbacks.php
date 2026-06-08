@@ -1,0 +1,88 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Hook listener callbacks: inject the Aufgabenbot on activity pages.
+ *
+ * @package    local_ai_task_guide
+ * @copyright  2026 Matthias Grünwald
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_ai_task_guide\local;
+
+use context_module;
+use local_ai_task_guide\aufgabenbot;
+use local_ai_task_guide\aufgabenprofil;
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * hook_callbacks: decides per-request whether the Aufgabenbot is shown and renders it.
+ *
+ * Mirrors block_ai_chat\local\hook_callbacks::handle_before_footer_html_generation
+ * (same hook, same injection point) but the decision is narrowly scoped to real
+ * Moodle activity pages with an active Aufgabenprofil — see PRD: "The Aufgabenbot
+ * appears only on real activity pages with an active Aufgabenprofil."
+ *
+ * @copyright 2026 Matthias Grünwald
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class hook_callbacks {
+
+    /**
+     * Inject the Aufgabenbot widget into the footer of activity pages with an active Aufgabenprofil.
+     *
+     * Both gates from aufgabenbot::is_visible_for() apply: an active profile is
+     * required AND the activity must be visible/available to the current user
+     * (Acceptance criterion: "Bot erscheint nur bei aktivem Profil; verschwindet
+     * bei draft, bei nicht sichtbarer/verfuegbarer Aktivitaet").
+     *
+     * @param \core\hook\output\before_footer_html_generation $hook the hook object
+     */
+    public static function handle_before_footer_html_generation(\core\hook\output\before_footer_html_generation $hook): void {
+        global $PAGE, $USER;
+
+        if (isguestuser() || !isloggedin()) {
+            return;
+        }
+
+        $cm = $PAGE->cm;
+        if ($cm === null) {
+            return;
+        }
+
+        if (!aufgabenbot::is_visible_for($cm, (int) $USER->id)) {
+            return;
+        }
+
+        $context = context_module::instance($cm->id);
+        if (!has_capability('local/ai_task_guide:use', $context)) {
+            return;
+        }
+
+        $profile = aufgabenprofil::get_for_cmid($cm->id);
+        if ($profile === null) {
+            // Defensive: aufgabenbot::is_visible_for() already checked this, but
+            // never trust a re-fetch to be guaranteed non-null under concurrent edits.
+            return;
+        }
+
+        $renderer = $PAGE->get_renderer('local_ai_task_guide');
+        echo $renderer->render_aufgabenbot((int) $cm->id, $profile);
+        $PAGE->requires->js_call_amd('local_ai_task_guide/aufgabenbot', 'init');
+    }
+}

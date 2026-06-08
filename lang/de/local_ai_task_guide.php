@@ -59,3 +59,19 @@ $string['error_invalidcmid'] = 'Ungültige Aktivität (cmid) für das Aufgabenpr
 $string['error_invalidstatus'] = 'Ungültiger Profilstatus. Erlaubt sind „draft" und „active".';
 $string['error_invaliduploadmode'] = 'Ungültiger Upload-Modus. Erlaubt sind „off", „images" und „files".';
 $string['error_noprofile'] = 'Für diese Aktivität existiert noch kein Aufgabenprofil.';
+
+// Aufgabenbot: Anzeige und Chat (#3).
+$string['error_invalidsender'] = 'Ungültiger Absender. Erlaubt sind „student" und „bot".';
+$string['aufgabenbot_opentitle'] = 'Aufgabenbot öffnen';
+$string['aufgabenbot_defaulttitle'] = 'Aufgabenbot';
+$string['aufgabenbot_defaulthint'] = 'Stelle mir Fragen zu dieser Aufgabe.';
+$string['aufgabenbot_send'] = 'Senden';
+$string['aufgabenbot_messageplaceholder'] = 'Deine Frage zur Aufgabe …';
+$string['aufgabenbot_close'] = 'Schließen';
+$string['aufgabenbot_emptymessage'] = 'Bitte gib eine Nachricht ein.';
+$string['aufgabenbot_messagetoolong'] = 'Die Nachricht ist zu lang (maximal {$a} Zeichen).';
+$string['aufgabenbot_error_generic'] = 'Der Aufgabenbot konnte gerade nicht antworten. Bitte versuche es später erneut.';
+$string['aufgabenbot_error_noaccess'] = 'Du hast keinen Zugriff auf den Aufgabenbot dieser Aktivität.';
+$string['aufgabenbot_systemprompt_intro'] = 'Du bist der Aufgabenbot für die folgende Moodle-Aktivität. Beziehe dich ausschließlich auf diese Aufgabe.';
+$string['aufgabenbot_systemprompt_title'] = 'Titel der Aktivität: {$a}';
+$string['aufgabenbot_systemprompt_mathmode'] = 'Schreibe mathematische Ausdrücke in LaTeX: inline mit $...$, abgesetzt mit $$...$$.';
