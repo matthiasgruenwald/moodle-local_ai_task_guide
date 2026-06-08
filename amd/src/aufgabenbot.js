@@ -14,13 +14,19 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Aufgabenbot: textbasierter Chat-Flow (Issue #3).
+ * Aufgabenbot: textbasierter Chat-Flow (Issue #3) inkl. Schueler-Uploads (Issue #5).
  *
  * Bewusst klein und ohne Reactive-State-Framework gehalten — V1 ist
  * textbasiert, ein Verlauf pro Schueler/Aktivitaet, kein geteilter Zustand mit
- * block_ai_chat (PRD: "fachlich getrennt vom allgemeinen Kursbot"). Das Modul
- * kapselt Senden/Anzeigen so, dass es fuer #4/#5 (multimodale Anhaenge) erweitert
- * werden kann, ohne den bestehenden Textpfad umzubauen.
+ * block_ai_chat (PRD: "fachlich getrennt vom allgemeinen Kursbot"). Issue #5
+ * erweitert das Modul um einen optionalen Bild- bzw. PDF-als-Bild-Anhang pro
+ * Nachricht — Validierung gegen den Upload-Modus erfolgt clientseitig (UX) und
+ * serverseitig (defense in depth, siehe send_message::validate_attachment()).
+ *
+ * Bilder werden vor dem Versand komprimiert (max. 1920px, JPEG 0.85), PDFs werden
+ * — da Moodle kein pdf.js buendelt — per dynamischem CDN-Import zu einem JPEG der
+ * ersten Seite gerendert; mehrseitige PDFs werden abgelehnt. Beides spiegelt die
+ * "lebende Referenz" `moo-bot.js::handleFileUpload/_pdfToJpeg/_compressImage`.
  *
  * @module     local_ai_task_guide/aufgabenbot
  * @copyright  2026 Matthias Grünwald
@@ -28,7 +34,7 @@
  */
 
 import {call as fetchMany} from 'core/ajax';
-import {exception as displayException} from 'core/notification';
+import {addNotification, exception as displayException} from 'core/notification';
 import {get_string as getString} from 'core/str';
 
 const SELECTORS = {
@@ -40,20 +46,176 @@ const SELECTORS = {
     INPUT: '[data-region="aufgabenbot-input"]',
     MESSAGES: '[data-region="aufgabenbot-messages"]',
     SEND: '[data-action="aufgabenbot-send"]',
+    UPLOAD_BUTTON: '[data-action="aufgabenbot-upload"]',
+    UPLOAD_INPUT: '[data-region="aufgabenbot-upload-input"]',
+    ATTACHMENT_PREVIEW: '[data-region="aufgabenbot-attachment-preview"]',
+    ATTACHMENT_THUMB: '[data-region="aufgabenbot-attachment-thumb"]',
+    ATTACHMENT_LABEL: '[data-region="aufgabenbot-attachment-label"]',
+    ATTACHMENT_REMOVE: '[data-action="aufgabenbot-attachment-remove"]',
+};
+
+/** Upload-Modus values, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
+const UPLOADMODE_OFF = 'off';
+const UPLOADMODE_FILES = 'files';
+
+/** Attachment type values, mirroring {@see \local_ai_task_guide\message}. */
+const ATTACHMENTTYPE_IMAGE = 'image';
+const ATTACHMENTTYPE_PDF = 'pdf';
+
+/** Images and rendered PDF pages are downscaled to at most this many pixels per side. */
+const MAX_IMAGE_DIMENSION_PX = 1920;
+
+/** JPEG re-encoding quality used for both compressed images and rendered PDF pages. */
+const IMAGE_JPEG_QUALITY = 0.85;
+
+/** Moodle bundles no pdf.js — pdf.js is dynamically imported from this CDN build instead. */
+const PDFJS_BASE_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.9.155/build';
+
+/** Maps {@see UploadError} kinds to their localized message string identifiers. */
+const UPLOAD_ERROR_STRINGKEYS = {
+    unsupportedtype: 'aufgabenbot_upload_error_unsupportedtype',
+    uploadnotallowed: 'aufgabenbot_upload_error_uploadnotallowed',
+    pdfnotallowed: 'aufgabenbot_upload_error_pdfnotallowed',
+    multipage: 'aufgabenbot_upload_error_multipage',
+    library: 'aufgabenbot_upload_error_pdflibrary',
+    processing: 'aufgabenbot_upload_error_processing',
+};
+
+/** Maps attachment types to their localized display label string identifiers. */
+const ATTACHMENT_LABEL_STRINGKEYS = {
+    [ATTACHMENTTYPE_IMAGE]: 'aufgabenbot_attachment_label_image',
+    [ATTACHMENTTYPE_PDF]: 'aufgabenbot_attachment_label_pdf',
 };
 
 /**
- * Send a message to the Aufgabenbot via the local_ai_task_guide_send_message external function.
+ * A typed, user-facing upload validation/processing error — mapped to a localized
+ * message via {@see uploadErrorMessage} instead of carrying raw English text.
+ */
+class UploadError extends Error {
+    /**
+     * @param {string} kind One of the keys of {@see UPLOAD_ERROR_STRINGKEYS}.
+     * @param {*} [data] Optional `{$a}` placeholder data for the localized message (e.g. page count).
+     */
+    constructor(kind, data = null) {
+        super(kind);
+        this.kind = kind;
+        this.data = data;
+    }
+}
+
+/**
+ * Resolve the localized message for an upload error.
+ *
+ * @param {UploadError} error The typed upload error.
+ * @returns {Promise<string>} the localized message
+ */
+const uploadErrorMessage = (error) => getString(UPLOAD_ERROR_STRINGKEYS[error.kind], 'local_ai_task_guide', error.data);
+
+/**
+ * Convert a Blob into a `data:<mimetype>;base64,...` URI.
+ *
+ * @param {Blob} blob The blob to encode.
+ * @returns {Promise<string>} the data URI
+ */
+const blobToDataUri = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+});
+
+/**
+ * Downscale (max 1920px per side) and re-encode an image file as a JPEG blob — mirrors the
+ * "lebende Referenz" `moo-bot.js::_compressImage` (Issue #5 handoff).
+ *
+ * @param {File} file The image file to compress.
+ * @returns {Promise<Blob>} the compressed JPEG blob
+ */
+const compressImage = (file) => new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+
+    img.onload = () => {
+        URL.revokeObjectURL(url);
+
+        let width = img.naturalWidth;
+        let height = img.naturalHeight;
+        if (width > MAX_IMAGE_DIMENSION_PX || height > MAX_IMAGE_DIMENSION_PX) {
+            if (width >= height) {
+                height = Math.round(height * MAX_IMAGE_DIMENSION_PX / width);
+                width = MAX_IMAGE_DIMENSION_PX;
+            } else {
+                width = Math.round(width * MAX_IMAGE_DIMENSION_PX / height);
+                height = MAX_IMAGE_DIMENSION_PX;
+            }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new UploadError('processing')), 'image/jpeg', IMAGE_JPEG_QUALITY);
+    };
+    img.onerror = () => reject(new UploadError('processing'));
+    img.src = url;
+});
+
+/**
+ * Render the first page of a single-page PDF as a JPEG blob (max 1920px per side) via a
+ * dynamically CDN-loaded pdf.js — Moodle bundles no pdf.js (Issue #5 handoff). Mirrors the
+ * "lebende Referenz" `moo-bot.js::_pdfToJpeg`. Multi-page PDFs are rejected outright.
+ *
+ * @param {File} file The PDF file to render.
+ * @returns {Promise<Blob>} the rendered JPEG blob of the (single) page
+ * @throws {UploadError} 'library' if pdf.js could not be loaded, 'multipage' if the PDF has
+ *                       more than one page (with the page count as `{$a}`), or 'processing'
+ *                       if the rendered canvas could not be encoded.
+ */
+const pdfToJpeg = async(file) => {
+    let pdfjsLib;
+    try {
+        pdfjsLib = await import(`${PDFJS_BASE_URL}/pdf.mjs`);
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE_URL}/pdf.worker.mjs`;
+    } catch (error) {
+        throw new UploadError('library');
+    }
+
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+    if (pdf.numPages > 1) {
+        throw new UploadError('multipage', pdf.numPages);
+    }
+
+    const page = await pdf.getPage(1);
+    const baseViewport = page.getViewport({scale: 1.0});
+    const scale = Math.min(MAX_IMAGE_DIMENSION_PX / baseViewport.width, MAX_IMAGE_DIMENSION_PX / baseViewport.height, 1.0);
+    const viewport = page.getViewport({scale});
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    await page.render({canvasContext: canvas.getContext('2d'), viewport}).promise;
+
+    return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new UploadError('processing')), 'image/jpeg', IMAGE_JPEG_QUALITY);
+    });
+};
+
+/**
+ * Send a message — optionally with an attachment — to the Aufgabenbot via the
+ * local_ai_task_guide_send_message external function.
  *
  * @param {number} cmid The course module id of the activity.
  * @param {string} message The text message to send.
+ * @param {string} [attachment] Optional attachment as a data URI, or '' for none.
+ * @param {string} [attachmenttype] Optional attachment type ('image'/'pdf'), or '' for none.
  * @returns {Promise<{studentmessage: object, botmessage: object}|null>} the stored exchange, or null on error
  */
-export const sendMessage = async(cmid, message) => {
+export const sendMessage = async(cmid, message, attachment = '', attachmenttype = '') => {
     try {
         return await fetchMany([{
             methodname: 'local_ai_task_guide_send_message',
-            args: {cmid, message},
+            args: {cmid, message, attachment, attachmenttype},
         }])[0];
     } catch (error) {
         await displayException(error);
@@ -62,16 +224,31 @@ export const sendMessage = async(cmid, message) => {
 };
 
 /**
- * Append a message bubble to the message list.
+ * Append a message bubble — optionally carrying an attachment thumbnail — to the message list.
  *
  * @param {Element} messagesEl The message list container.
  * @param {string} sender 'student' or 'bot'.
  * @param {string} text The message text.
+ * @param {string} [attachment] Optional attachment as a data URI, or '' for none.
  */
-const appendMessage = (messagesEl, sender, text) => {
+const appendMessage = (messagesEl, sender, text, attachment = '') => {
     const item = document.createElement('li');
     item.className = `aufgabenbot-message aufgabenbot-message-${sender}`;
-    item.textContent = text;
+
+    if (attachment !== '') {
+        const img = document.createElement('img');
+        img.className = 'aufgabenbot-message-attachment';
+        img.src = attachment;
+        img.alt = '';
+        item.appendChild(img);
+    }
+
+    if (text !== '') {
+        const textEl = document.createElement('span');
+        textEl.textContent = text;
+        item.appendChild(textEl);
+    }
+
     messagesEl.appendChild(item);
     messagesEl.scrollTop = messagesEl.scrollHeight;
 };
@@ -100,6 +277,149 @@ const togglePanel = (root) => {
 };
 
 /**
+ * Show the attachment-preview region with the given attachment's thumbnail and label.
+ *
+ * @param {Element} root The widget root element.
+ * @param {string} dataUri The attachment data URI to preview.
+ * @param {string} attachmenttype The attachment type ('image'/'pdf'), driving the display label.
+ */
+const showAttachmentPreview = async(root, dataUri, attachmenttype) => {
+    const preview = root.querySelector(SELECTORS.ATTACHMENT_PREVIEW);
+    const thumb = root.querySelector(SELECTORS.ATTACHMENT_THUMB);
+    const label = root.querySelector(SELECTORS.ATTACHMENT_LABEL);
+    if (!preview || !thumb || !label) {
+        return;
+    }
+
+    thumb.src = dataUri;
+    label.textContent = await getString(ATTACHMENT_LABEL_STRINGKEYS[attachmenttype], 'local_ai_task_guide');
+    preview.removeAttribute('hidden');
+};
+
+/**
+ * Hide the attachment-preview region and reset the upload input so the same file can be
+ * re-selected.
+ *
+ * @param {Element} root The widget root element.
+ */
+const clearAttachmentPreview = (root) => {
+    const preview = root.querySelector(SELECTORS.ATTACHMENT_PREVIEW);
+    const thumb = root.querySelector(SELECTORS.ATTACHMENT_THUMB);
+    const label = root.querySelector(SELECTORS.ATTACHMENT_LABEL);
+    const uploadInput = root.querySelector(SELECTORS.UPLOAD_INPUT);
+
+    preview?.setAttribute('hidden', '');
+    if (thumb) {
+        thumb.removeAttribute('src');
+    }
+    if (label) {
+        label.textContent = '';
+    }
+    if (uploadInput) {
+        uploadInput.value = '';
+    }
+};
+
+/**
+ * Wire up the upload affordances (button, clipboard paste, drag&drop) for a single widget.
+ *
+ * Validates each dropped/pasted/selected file against its MIME type and the active Upload-Modus
+ * (Issue #5 acceptance criteria), processes it client-side (compress image / render single-page
+ * PDF to image — see {@see compressImage}/{@see pdfToJpeg}) and stores the resulting data URI
+ * as the widget's pending attachment, ready to be sent alongside the next text message.
+ *
+ * @param {Element} root The widget root element.
+ * @param {string} uploadMode The active Aufgabenprofil's Upload-Modus ('off'/'images'/'files').
+ * @returns {{getAttachment: function(): ({dataUri: string, attachmenttype: string}|null), reset: function(): void}}
+ *          accessors the form submit handler uses to read and clear the pending attachment
+ */
+const initUpload = (root, uploadMode) => {
+    const uploadButton = root.querySelector(SELECTORS.UPLOAD_BUTTON);
+    const uploadInput = root.querySelector(SELECTORS.UPLOAD_INPUT);
+    const attachmentRemove = root.querySelector(SELECTORS.ATTACHMENT_REMOVE);
+
+    let pending = null;
+
+    const reset = () => {
+        pending = null;
+        clearAttachmentPreview(root);
+    };
+
+    if (uploadMode === UPLOADMODE_OFF || !uploadButton || !uploadInput) {
+        return {getAttachment: () => null, reset};
+    }
+
+    const processFile = async(file) => {
+        try {
+            const isImage = file.type.startsWith('image/');
+            const isPdf = file.type === 'application/pdf';
+
+            if (!isImage && !isPdf) {
+                throw new UploadError('unsupportedtype');
+            }
+            if (isPdf && uploadMode !== UPLOADMODE_FILES) {
+                throw new UploadError('pdfnotallowed');
+            }
+
+            const blob = isPdf ? await pdfToJpeg(file) : await compressImage(file);
+            const dataUri = await blobToDataUri(blob);
+            const attachmenttype = isPdf ? ATTACHMENTTYPE_PDF : ATTACHMENTTYPE_IMAGE;
+
+            pending = {dataUri, attachmenttype};
+            await showAttachmentPreview(root, dataUri, attachmenttype);
+        } catch (error) {
+            const message = error instanceof UploadError
+                ? await uploadErrorMessage(error)
+                : await getString('aufgabenbot_upload_error_processing', 'local_ai_task_guide');
+            addNotification({message, type: 'error'});
+        } finally {
+            uploadInput.value = '';
+        }
+    };
+
+    uploadButton.addEventListener('click', () => uploadInput.click());
+    uploadInput.addEventListener('change', () => {
+        const file = uploadInput.files[0];
+        if (file) {
+            processFile(file);
+        }
+    });
+    attachmentRemove?.addEventListener('click', () => reset());
+
+    root.addEventListener('dragover', (event) => {
+        event.preventDefault();
+    });
+    root.addEventListener('drop', (event) => {
+        event.preventDefault();
+        const file = event.dataTransfer?.files?.[0];
+        if (file) {
+            processFile(file);
+        }
+    });
+    root.addEventListener('paste', (event) => {
+        const items = event.clipboardData?.items;
+        if (!items) {
+            return;
+        }
+        for (const item of items) {
+            if (item.kind === 'file') {
+                const file = item.getAsFile();
+                if (file) {
+                    event.preventDefault();
+                    processFile(file);
+                    break;
+                }
+            }
+        }
+    });
+
+    return {
+        getAttachment: () => pending,
+        reset,
+    };
+};
+
+/**
  * Wire up a single Aufgabenbot widget instance.
  *
  * @param {Element} root The widget root element (data-region="aufgabenbot").
@@ -112,6 +432,9 @@ const initWidget = (root) => {
     const input = root.querySelector(SELECTORS.INPUT);
     const messagesEl = root.querySelector(SELECTORS.MESSAGES);
     const sendButton = root.querySelector(SELECTORS.SEND);
+    const uploadButton = root.querySelector(SELECTORS.UPLOAD_BUTTON);
+
+    const upload = initUpload(root, root.dataset.uploadmode || UPLOADMODE_OFF);
 
     launcher.addEventListener('click', () => togglePanel(root));
     closeButton.addEventListener('click', () => togglePanel(root));
@@ -124,13 +447,19 @@ const initWidget = (root) => {
             return;
         }
 
+        const attachment = upload.getAttachment();
+
         input.value = '';
         input.disabled = true;
         sendButton.disabled = true;
+        if (uploadButton) {
+            uploadButton.disabled = true;
+        }
 
-        appendMessage(messagesEl, 'student', message);
+        appendMessage(messagesEl, 'student', message, attachment?.dataUri ?? '');
+        upload.reset();
 
-        const result = await sendMessage(cmid, message);
+        const result = await sendMessage(cmid, message, attachment?.dataUri ?? '', attachment?.attachmenttype ?? '');
 
         if (result && result.botmessage) {
             appendMessage(messagesEl, 'bot', result.botmessage.message);
@@ -141,6 +470,9 @@ const initWidget = (root) => {
 
         input.disabled = false;
         sendButton.disabled = false;
+        if (uploadButton) {
+            uploadButton.disabled = false;
+        }
         input.focus();
     });
 };

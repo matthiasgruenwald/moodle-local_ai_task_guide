@@ -71,17 +71,56 @@ final class send_message_test extends \advanced_testcase {
      * Activate an Aufgabenprofil for the given activity with a non-empty prompt.
      *
      * @param int $cmid
+     * @param string $uploadmode One of {@see aufgabenprofil::get_uploadmode_options()}, default 'off'.
      * @return aufgabenprofil
      */
-    private function activate_profile_for(int $cmid): aufgabenprofil {
+    private function activate_profile_for(int $cmid, string $uploadmode = aufgabenprofil::UPLOADMODE_OFF): aufgabenprofil {
         $profile = new aufgabenprofil(0, (object) [
             'cmid' => $cmid,
             'prompt' => 'Hilf bei dieser Aufgabe.',
+            'uploadmode' => $uploadmode,
         ]);
         $profile->create();
         $profile->activate();
 
         return $profile;
+    }
+
+    /**
+     * A minimal valid PNG image data URI, usable as a stand-in attachment payload.
+     *
+     * @return string
+     */
+    private function image_data_uri(): string {
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
+    }
+
+    /**
+     * A minimal PDF data URI, usable as a stand-in attachment payload (already client-side rendered to an image
+     * in the real flow — the backend only needs to gate on `attachmenttype`, not decode the payload).
+     *
+     * @return string
+     */
+    private function pdf_data_uri(): string {
+        return 'data:application/pdf;base64,JVBERi0xLjQK';
+    }
+
+    /**
+     * Set up a student enrolled in a course with an active Aufgabenprofil and the given upload mode,
+     * returning the cmid ready for {@see send_message::execute()}.
+     *
+     * @param string $uploadmode One of {@see aufgabenprofil::get_uploadmode_options()}.
+     * @return int the cmid
+     */
+    private function setup_student_with_uploadmode(string $uploadmode): int {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $this->activate_profile_for($cmid, $uploadmode);
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        return $cmid;
     }
 
     /**
@@ -176,5 +215,117 @@ final class send_message_test extends \advanced_testcase {
         send_message::execute($cmid, str_repeat('a', message::MAX_MESSAGE_LENGTH + 1));
 
         $this->assertNull(conversation::get_for_cmid_and_user($cmid, (int) $student->id));
+    }
+
+    /**
+     * Upload-Modus "off": any attachment is rejected before a conversation is created
+     * (Acceptance criterion: "Tests für Upload-Validierung je Modus: off lehnt ab").
+     */
+    public function test_attachment_rejected_when_uploadmode_is_off(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_OFF);
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_upload_error_uploadnotallowed', 'local_ai_task_guide'), '/') . '/'
+        );
+        send_message::execute($cmid, 'Hier ist mein Bild.', $this->image_data_uri(), message::ATTACHMENTTYPE_IMAGE);
+
+        $this->assertNull(conversation::get_for_cmid_and_user($cmid, (int) $USER->id));
+    }
+
+    /**
+     * Upload-Modus "images": an image attachment is accepted and stored on the student message
+     * (Acceptance criterion: "images akzeptiert Bilder").
+     */
+    public function test_image_attachment_accepted_when_uploadmode_is_images(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
+        $datauri = $this->image_data_uri();
+
+        // The student message is persisted before the AI round trip is attempted (see
+        // send_message::execute()), so validation having let the request through can be
+        // observed via the stored record even in a test environment with no AI tool
+        // configured for the `itt`/`chat` purposes (pre-existing, documented limitation —
+        // see test_user_without_capability_is_rejected's neighbouring known failures).
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Hier ist mein Bild.', $datauri, message::ATTACHMENTTYPE_IMAGE)
+        );
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
+        $this->assertNotNull($conversation);
+        $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
+        $this->assertSame($datauri, $stored->get('attachment'));
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored->get('attachmenttype'));
+    }
+
+    /**
+     * Upload-Modus "images": a PDF attachment is rejected — only images are allowed in this mode
+     * (Acceptance criterion: "images [...] lehnt PDF ab").
+     */
+    public function test_pdf_attachment_rejected_when_uploadmode_is_images(): void {
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_upload_error_pdfnotallowed', 'local_ai_task_guide'), '/') . '/'
+        );
+        send_message::execute($cmid, 'Hier ist mein PDF.', $this->pdf_data_uri(), message::ATTACHMENTTYPE_PDF);
+    }
+
+    /**
+     * Upload-Modus "files": both images and PDFs are accepted
+     * (Acceptance criterion: "files akzeptiert beides").
+     */
+    public function test_image_and_pdf_attachments_accepted_when_uploadmode_is_files(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_FILES);
+
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Hier ist mein Bild.', $this->image_data_uri(), message::ATTACHMENTTYPE_IMAGE)
+        );
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Hier ist mein PDF.', $this->pdf_data_uri(), message::ATTACHMENTTYPE_PDF)
+        );
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
+        $stored = message::get_for_conversation((int) $conversation->get('id'));
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored[0]->get('attachmenttype'));
+        $this->assertSame(message::ATTACHMENTTYPE_PDF, $stored[1]->get('attachmenttype'));
+    }
+
+    /**
+     * Run a `send_message::execute()` call that is expected to pass attachment validation and reach
+     * the AI round trip, tolerating the documented pre-existing test environment limitation ("there is
+     * no AI tool assigned for the purpose ...") — but rethrowing anything else, so a validation
+     * regression still fails the test loudly.
+     *
+     * @param callable $callback The `send_message::execute()` invocation to run.
+     */
+    private function expect_attachment_validation_to_pass(callable $callback): void {
+        try {
+            $callback();
+        } catch (\moodle_exception $e) {
+            if (!str_contains($e->getMessage(), 'no AI tool assigned')) {
+                throw $e;
+            }
+        }
+    }
+
+    /**
+     * An unknown attachmenttype is rejected before any conversation is created or AI request attempted —
+     * defense in depth, mirrors the persistent's own validation.
+     */
+    public function test_unknown_attachmenttype_is_rejected(): void {
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_FILES);
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_upload_error_unsupportedtype', 'local_ai_task_guide'), '/') . '/'
+        );
+        send_message::execute($cmid, 'Hier ist mein Anhang.', $this->image_data_uri(), 'video');
     }
 }

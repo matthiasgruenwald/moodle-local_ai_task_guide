@@ -59,6 +59,9 @@ $string['error_invalidcmid'] = 'Ungültige Aktivität (cmid) für das Aufgabenpr
 $string['error_invalidstatus'] = 'Ungültiger Profilstatus. Erlaubt sind „draft" und „active".';
 $string['error_invaliduploadmode'] = 'Ungültiger Upload-Modus. Erlaubt sind „off", „images" und „files".';
 $string['error_noprofile'] = 'Für diese Aktivität existiert noch kein Aufgabenprofil.';
+$string['error_invalidattachmenttype'] = 'Ungültiger Anhangstyp. Erlaubt sind „image" und „pdf".';
+$string['error_attachmentwithouttype'] = 'Ein Anhang erfordert einen Anhangstyp.';
+$string['error_attachmenttypewithoutattachment'] = 'Ein Anhangstyp erfordert einen Anhang.';
 
 // Aufgabenbot: Anzeige und Chat (#3).
 $string['error_invalidsender'] = 'Ungültiger Absender. Erlaubt sind „student" und „bot".';
@@ -82,3 +85,16 @@ $string['aufgabenbot_turnlabel_bot'] = 'Aufgabenbot';
 $string['aufgabenbot_turnlabel_system'] = 'System';
 $string['activitycontext_image_unsupportedtype'] = 'Bildformat wird nicht unterstützt';
 $string['activitycontext_image_unreadable'] = 'Bild konnte nicht gelesen werden';
+
+// Aufgabenbot: Schüler-Uploads (#5).
+$string['aufgabenbot_upload_title_images'] = 'Bild anhängen';
+$string['aufgabenbot_upload_title_files'] = 'Bild oder PDF anhängen';
+$string['aufgabenbot_attachment_remove'] = 'Anhang entfernen';
+$string['aufgabenbot_attachment_label_image'] = 'Bild';
+$string['aufgabenbot_attachment_label_pdf'] = 'PDF (als Bild)';
+$string['aufgabenbot_upload_error_uploadnotallowed'] = 'Anhänge sind für diese Aufgabe nicht aktiviert.';
+$string['aufgabenbot_upload_error_unsupportedtype'] = 'Nur Bilder und einseitige PDFs können angehängt werden.';
+$string['aufgabenbot_upload_error_pdfnotallowed'] = 'PDF-Anhänge sind für diese Aufgabe nicht aktiviert (nur Bilder).';
+$string['aufgabenbot_upload_error_multipage'] = 'Nur einseitige PDFs können angehängt werden. Diese Datei hat {$a} Seiten.';
+$string['aufgabenbot_upload_error_pdflibrary'] = 'Die PDF-Bibliothek konnte nicht geladen werden.';
+$string['aufgabenbot_upload_error_processing'] = 'Die Datei konnte nicht verarbeitet werden.';

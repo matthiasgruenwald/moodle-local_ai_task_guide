@@ -59,6 +59,9 @@ $string['error_invalidcmid'] = 'Invalid activity (cmid) for the Aufgabenprofil.'
 $string['error_invalidstatus'] = 'Invalid Profilstatus. Allowed values are "draft" and "active".';
 $string['error_invaliduploadmode'] = 'Invalid Upload-Modus. Allowed values are "off", "images" and "files".';
 $string['error_noprofile'] = 'No Aufgabenprofil exists for this activity yet.';
+$string['error_invalidattachmenttype'] = 'Invalid attachment type. Allowed values are "image" and "pdf".';
+$string['error_attachmentwithouttype'] = 'An attachment requires an attachment type.';
+$string['error_attachmenttypewithoutattachment'] = 'An attachment type requires an attachment.';
 
 // Aufgabenbot: Anzeige und Chat (#3).
 $string['error_invalidsender'] = 'Invalid sender. Allowed values are "student" and "bot".';
@@ -82,3 +85,16 @@ $string['aufgabenbot_turnlabel_bot'] = 'Aufgabenbot';
 $string['aufgabenbot_turnlabel_system'] = 'System';
 $string['activitycontext_image_unsupportedtype'] = 'Image format is not supported';
 $string['activitycontext_image_unreadable'] = 'Image could not be read';
+
+// Aufgabenbot: student uploads (#5).
+$string['aufgabenbot_upload_title_images'] = 'Attach image';
+$string['aufgabenbot_upload_title_files'] = 'Attach image or PDF';
+$string['aufgabenbot_attachment_remove'] = 'Remove attachment';
+$string['aufgabenbot_attachment_label_image'] = 'Image';
+$string['aufgabenbot_attachment_label_pdf'] = 'PDF (as image)';
+$string['aufgabenbot_upload_error_uploadnotallowed'] = 'Attachments are not enabled for this task.';
+$string['aufgabenbot_upload_error_unsupportedtype'] = 'Only images and single-page PDFs can be attached.';
+$string['aufgabenbot_upload_error_pdfnotallowed'] = 'PDF attachments are not enabled for this task (images only).';
+$string['aufgabenbot_upload_error_multipage'] = 'Only single-page PDFs can be attached. This file has {$a} pages.';
+$string['aufgabenbot_upload_error_pdflibrary'] = 'The PDF library could not be loaded.';
+$string['aufgabenbot_upload_error_processing'] = 'The file could not be processed.';

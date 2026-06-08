@@ -171,4 +171,123 @@ final class conversation_store_test extends \advanced_testcase {
         $errors = $message->get_errors();
         $this->assertArrayHasKey('message', $errors);
     }
+
+    /**
+     * Issue #5: a message can carry a single attachment (data URI + original kind),
+     * stored and retrievable as-is (acceptance criterion: "Conversation-Store speichert
+     * Bild- und PDF-als-Bild-Anhaenge korrekt mit Originaltyp").
+     */
+    public function test_message_with_attachment_is_stored_with_data_and_type(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Was zeigt dieses Bild?',
+            'attachment' => 'data:image/png;base64,aGVsbG8=',
+            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
+        ]);
+        $message->create();
+
+        $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
+
+        $this->assertSame('data:image/png;base64,aGVsbG8=', $stored->get('attachment'));
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored->get('attachmenttype'));
+    }
+
+    /**
+     * Issue #5: a single-page PDF attachment is stored as a rendered image, but its
+     * original kind ('pdf') is preserved so the UI can label it correctly (AC: "Originaltyp
+     * bleibt erhalten — analog zum bestehenden moo-gpt-Verhalten").
+     */
+    public function test_pdf_attachment_preserves_original_type(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Was steht auf Seite 1?',
+            'attachment' => 'data:image/jpeg;base64,aGVsbG8=',
+            'attachmenttype' => message::ATTACHMENTTYPE_PDF,
+        ]);
+        $message->create();
+
+        $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
+
+        $this->assertSame(message::ATTACHMENTTYPE_PDF, $stored->get('attachmenttype'));
+    }
+
+    /**
+     * A message without an attachment stores empty attachment fields — defense in
+     * depth: the persistent must not require attachment data for ordinary text turns.
+     */
+    public function test_message_without_attachment_has_empty_attachment_fields(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Nur Text, kein Anhang.',
+        ]);
+        $message->create();
+
+        $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
+
+        $this->assertSame('', $stored->get('attachment'));
+        $this->assertSame('', $stored->get('attachmenttype'));
+    }
+
+    /**
+     * An attachment without a declared type is rejected — defense in depth against
+     * half-filled, ambiguous attachment records.
+     */
+    public function test_attachment_without_type_is_rejected(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Was zeigt dieses Bild?',
+            'attachment' => 'data:image/png;base64,aGVsbG8=',
+        ]);
+
+        $this->assertFalse($message->is_valid());
+        $this->assertArrayHasKey('attachmenttype', $message->get_errors());
+    }
+
+    /**
+     * A declared attachment type without attachment data is rejected — same defense
+     * in depth, the other way round.
+     */
+    public function test_attachment_type_without_attachment_is_rejected(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Was zeigt dieses Bild?',
+            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
+        ]);
+
+        $this->assertFalse($message->is_valid());
+        $this->assertArrayHasKey('attachmenttype', $message->get_errors());
+    }
+
+    /**
+     * An unknown attachment type is rejected — only 'image' and 'pdf' are valid kinds.
+     */
+    public function test_invalid_attachment_type_is_rejected(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Was zeigt dieser Anhang?',
+            'attachment' => 'data:application/pdf;base64,aGVsbG8=',
+            'attachmenttype' => 'video',
+        ]);
+
+        $this->assertFalse($message->is_valid());
+        $this->assertArrayHasKey('attachmenttype', $message->get_errors());
+    }
 }

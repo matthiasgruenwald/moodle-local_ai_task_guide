@@ -86,6 +86,7 @@ class aufgabenbot_widget implements renderable, templatable {
         $title = trim((string) $this->profile->get('title'));
         $hint = trim((string) $this->profile->get('opener'));
         $icon = trim((string) $this->profile->get('icon'));
+        $uploadmode = (string) $this->profile->get('uploadmode');
 
         $data = new stdClass();
         $data->cmid = $this->cmid;
@@ -96,6 +97,14 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->closetitle = get_string('aufgabenbot_close', 'local_ai_task_guide');
         $data->sendtitle = get_string('aufgabenbot_send', 'local_ai_task_guide');
         $data->messageplaceholder = get_string('aufgabenbot_messageplaceholder', 'local_ai_task_guide');
+        $data->uploadmode = $uploadmode;
+        $data->showupload = $uploadmode !== aufgabenprofil::UPLOADMODE_OFF;
+        $data->uploadaccept = $uploadmode === aufgabenprofil::UPLOADMODE_FILES ? 'image/*,application/pdf' : 'image/*';
+        $data->uploadtitle = $uploadmode === aufgabenprofil::UPLOADMODE_FILES
+            ? get_string('aufgabenbot_upload_title_files', 'local_ai_task_guide')
+            : get_string('aufgabenbot_upload_title_images', 'local_ai_task_guide');
+        $data->uploadallowspdf = $uploadmode === aufgabenprofil::UPLOADMODE_FILES;
+        $data->attachmentremovetitle = get_string('aufgabenbot_attachment_remove', 'local_ai_task_guide');
 
         return $data;
     }

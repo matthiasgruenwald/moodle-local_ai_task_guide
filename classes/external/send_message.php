@@ -64,6 +64,8 @@ class send_message extends external_api {
         return new external_function_parameters([
             'cmid' => new external_value(PARAM_INT, 'The course module id of the activity'),
             'message' => new external_value(PARAM_RAW, 'The text message to send to the Aufgabenbot'),
+            'attachment' => new external_value(PARAM_RAW, 'Optional attachment as a data URI', VALUE_DEFAULT, ''),
+            'attachmenttype' => new external_value(PARAM_ALPHA, 'Optional attachment type (image or pdf)', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -78,17 +80,28 @@ class send_message extends external_api {
      *
      * @param int $cmid The course module id of the activity.
      * @param string $message The text message to send.
+     * @param string $attachment Optional attachment as a `data:<mimetype>;base64,...` URI, or '' for none.
+     * @param string $attachmenttype Optional attachment type ({@see message::ATTACHMENTTYPE_IMAGE} or
+     *                               {@see message::ATTACHMENTTYPE_PDF}), or '' for none.
      * @return array The stored student message and the bot's reply.
      */
-    public static function execute(int $cmid, string $message): array {
+    public static function execute(int $cmid, string $message, string $attachment = '', string $attachmenttype = ''): array {
         global $USER;
 
-        ['cmid' => $cmid, 'message' => $message] = self::validate_parameters(self::execute_parameters(), [
+        [
             'cmid' => $cmid,
             'message' => $message,
+            'attachment' => $attachment,
+            'attachmenttype' => $attachmenttype,
+        ] = self::validate_parameters(self::execute_parameters(), [
+            'cmid' => $cmid,
+            'message' => $message,
+            'attachment' => $attachment,
+            'attachmenttype' => $attachmenttype,
         ]);
 
         $message = trim($message);
+        $attachment = trim($attachment);
 
         $course = self::get_course_module($cmid)->get_course();
         $modinfo = get_fast_modinfo($course, $USER->id);
@@ -112,9 +125,11 @@ class send_message extends external_api {
 
         $profile = aufgabenprofil::get_for_cmid($cm->id);
 
+        self::validate_attachment($attachment, $attachmenttype, $profile);
+
         $conversation = conversation::get_or_create_for_cmid_and_user($cm->id, (int) $USER->id);
 
-        $studentmessage = self::store_message($conversation, message::SENDER_STUDENT, $message);
+        $studentmessage = self::store_message($conversation, message::SENDER_STUDENT, $message, $attachment, $attachmenttype);
 
         $history = array_map(
             fn(message $msg) => [
@@ -125,9 +140,10 @@ class send_message extends external_api {
         );
 
         $activitycontext = activity_context_extractor::extract($cm);
+        $image = self::resolve_image_for_reply($attachment, $activitycontext);
 
-        $result = $activitycontext->has_readable_images()
-            ? self::request_image_aware_reply($activitycontext, $profile, $history, $message, $context->id)
+        $result = $image !== null
+            ? self::request_image_aware_reply($activitycontext, $profile, $history, $message, $context->id, $image)
             : self::request_text_reply($activitycontext, $profile, $history, $message, $context->id);
 
         if ($result->get_code() !== 200) {
@@ -140,6 +156,60 @@ class send_message extends external_api {
             'studentmessage' => self::message_to_external($studentmessage),
             'botmessage' => self::message_to_external($botmessage),
         ];
+    }
+
+    /**
+     * Validate a student-supplied attachment against the active Aufgabenprofil's Upload-Modus.
+     *
+     * Empty attachment and type are always allowed (no attachment); a present type must be one
+     * of the known kinds, and the Upload-Modus gates which kinds are permitted at all — "off"
+     * rejects every attachment, "images" additionally rejects PDFs, "files" allows both (Issue #5
+     * acceptance criterion: "Tests für Upload-Validierung je Modus: off lehnt ab, images akzeptiert
+     * Bilder/lehnt PDF ab, files akzeptiert beides").
+     *
+     * @param string $attachment The attachment data URI, or '' for none.
+     * @param string $attachmenttype The attachment type, or '' for none.
+     * @param aufgabenprofil $profile The active Aufgabenprofil providing the Upload-Modus.
+     */
+    private static function validate_attachment(string $attachment, string $attachmenttype, aufgabenprofil $profile): void {
+        if ($attachment === '' && $attachmenttype === '') {
+            return;
+        }
+
+        if ($attachmenttype !== '' && !in_array($attachmenttype, message::get_attachmenttype_options(), true)) {
+            throw new moodle_exception('aufgabenbot_upload_error_unsupportedtype', 'local_ai_task_guide');
+        }
+
+        $uploadmode = $profile->get('uploadmode');
+
+        if ($uploadmode === aufgabenprofil::UPLOADMODE_OFF) {
+            throw new moodle_exception('aufgabenbot_upload_error_uploadnotallowed', 'local_ai_task_guide');
+        }
+
+        if ($uploadmode === aufgabenprofil::UPLOADMODE_IMAGES && $attachmenttype === message::ATTACHMENTTYPE_PDF) {
+            throw new moodle_exception('aufgabenbot_upload_error_pdfnotallowed', 'local_ai_task_guide');
+        }
+    }
+
+    /**
+     * Resolve which image data URI, if any, should accompany the `itt` request.
+     *
+     * A student-supplied attachment takes precedence over images embedded in the activity
+     * (Issue #5: "bei vorhandenem Anhang IMMER über itt routen"); a single-page PDF attachment
+     * has already been rendered to an image client-side, so the server only ever sees an
+     * `image/...` data URI here regardless of `attachmenttype`.
+     *
+     * @param string $attachment The attachment data URI, or '' for none.
+     * @param activity_context $activitycontext The extracted Aktivitaetskontext.
+     * @return string|null The image data URI to send, or null when neither an attachment nor a
+     *                      readable embedded image is present (the `chat` purpose is used instead).
+     */
+    private static function resolve_image_for_reply(string $attachment, activity_context $activitycontext): ?string {
+        if ($attachment !== '') {
+            return $attachment;
+        }
+
+        return $activitycontext->has_readable_images() ? $activitycontext->readable_images()[0]->datauri : null;
     }
 
     /**
@@ -200,6 +270,9 @@ class send_message extends external_api {
      * @param array $history Prior messages as [['sender' => ..., 'message' => ...], ...], oldest first.
      * @param string $message The student's current message.
      * @param int $contextid The Moodle context id of the activity.
+     * @param string $imagedatauri The image data URI to send alongside the prompt — either the
+     *                             student's attachment ({@see resolve_image_for_reply}) or the
+     *                             activity's first readable embedded image.
      * @return prompt_response The AI manager's response.
      */
     private static function request_image_aware_reply(
@@ -207,15 +280,15 @@ class send_message extends external_api {
         aufgabenprofil $profile,
         array $history,
         string $message,
-        int $contextid
+        int $contextid,
+        string $imagedatauri
     ): prompt_response {
         $combinedprompt = prompt_builder::build_image_aware_prompt($profile, $activitycontext, $history, $message);
-        $image = $activitycontext->readable_images()[0];
 
         $aimanager = new \local_ai_manager\manager('itt');
 
         return $aimanager->perform_request($combinedprompt, 'local_ai_task_guide', $contextid, [
-            'image' => $image->datauri,
+            'image' => $imagedatauri,
         ]);
     }
 
@@ -225,13 +298,23 @@ class send_message extends external_api {
      * @param conversation $conversation The conversation to append to.
      * @param string $sender The sender (message::SENDER_STUDENT or message::SENDER_BOT).
      * @param string $text The message text.
+     * @param string $attachment Optional attachment data URI, or '' for none.
+     * @param string $attachmenttype Optional attachment type, or '' for none.
      * @return message The persisted message.
      */
-    private static function store_message(conversation $conversation, string $sender, string $text): message {
+    private static function store_message(
+        conversation $conversation,
+        string $sender,
+        string $text,
+        string $attachment = '',
+        string $attachmenttype = ''
+    ): message {
         $message = new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => $sender,
             'message' => $text,
+            'attachment' => $attachment,
+            'attachmenttype' => $attachmenttype,
         ]);
         $message->create();
 
@@ -249,6 +332,8 @@ class send_message extends external_api {
             'id' => (int) $message->get('id'),
             'sender' => $message->get('sender'),
             'message' => $message->get('message'),
+            'attachment' => (string) $message->get('attachment'),
+            'attachmenttype' => (string) $message->get('attachmenttype'),
             'timecreated' => (int) $message->get('timecreated'),
         ];
     }
@@ -263,6 +348,8 @@ class send_message extends external_api {
             'id' => new external_value(PARAM_INT, 'Message id'),
             'sender' => new external_value(PARAM_ALPHA, 'Sender: student or bot'),
             'message' => new external_value(PARAM_RAW, 'Message text'),
+            'attachment' => new external_value(PARAM_RAW, 'Attachment as a data URI, or empty string for none'),
+            'attachmenttype' => new external_value(PARAM_ALPHA, 'Attachment type (image or pdf), or empty string for none'),
             'timecreated' => new external_value(PARAM_INT, 'Unix timestamp the message was created at'),
         ]);
     }

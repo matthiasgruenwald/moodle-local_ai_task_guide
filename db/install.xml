@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/ai_task_guide/db" VERSION="20260607" COMMENT="XMLDB file for Moodle local/ai_task_guide"
+<XMLDB PATH="local/ai_task_guide/db" VERSION="2026060705" COMMENT="XMLDB file for Moodle local/ai_task_guide"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -41,12 +41,14 @@
         <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
-    <TABLE NAME="local_ai_task_guide_msg" COMMENT="Aufgabenbot-Message: a single text message in an Aufgabenbot conversation, sent by either the student or the bot.">
+    <TABLE NAME="local_ai_task_guide_msg" COMMENT="Aufgabenbot-Message: a single message in an Aufgabenbot conversation, sent by either the student or the bot, with at most one optional image/PDF-as-image attachment.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="conversationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The conversation this message belongs to."/>
         <FIELD NAME="sender" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="Who sent the message: student or bot."/>
-        <FIELD NAME="message" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="The text content of the message. V1 is textbasiert; image/PDF attachments follow in #4/#5."/>
+        <FIELD NAME="message" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="The text content of the message."/>
+        <FIELD NAME="attachment" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="At most one attachment as a data:&lt;mimetype&gt;;base64,... URI (PDFs are rendered to an image client-side before upload, Issue #5 V1-Grenze: ein Anhang pro Nachricht)."/>
+        <FIELD NAME="attachmenttype" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Original kind of the attachment: image or pdf — preserved for display even though PDFs are stored as rendered images (AC: Originaltyp erhalten)."/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

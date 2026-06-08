@@ -32,10 +32,12 @@ defined('MOODLE_INTERNAL') || die();
 /**
  * Message: one text message in an Aufgabenbot conversation, sent by student or bot.
  *
- * V1 is bewusst textbasiert (PRD: "Bewusst textbasiert in diesem Slice — Bilder/
- * Multimodalitaet folgen in #4/#5"). The 'message' column stores plain text;
- * attachment columns are intentionally absent here and will be added when #4/#5
- * introduce multimodal messages, to avoid speculative schema (YAGNI).
+ * Issue #3 was bewusst textbasiert; Issue #5 ("Schueler-Uploads") extends the
+ * store with a single optional attachment per message — a `data:<mimetype>;base64,...`
+ * data URI plus its `attachmenttype` ('image' or a single-page 'pdf' rendered to an
+ * image client-side, original kind preserved for display — PRD/Issue #5 acceptance
+ * criterion "Conversation-Store speichert Bild- und PDF-als-Bild-Anhaenge korrekt mit
+ * Originaltyp"). V1 keeps this to *one* attachment per message (Issue #5 V1-Grenze).
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -51,6 +53,12 @@ class message extends persistent {
     /** Sender: the Aufgabenbot itself (AI response). */
     const SENDER_BOT = 'bot';
 
+    /** Attachment type: an uploaded image. */
+    const ATTACHMENTTYPE_IMAGE = 'image';
+
+    /** Attachment type: a single-page PDF rendered to an image client-side (original kind preserved). */
+    const ATTACHMENTTYPE_PDF = 'pdf';
+
     /** Maximum length of a student message in characters (defense in depth on top of client-side validation). */
     const MAX_MESSAGE_LENGTH = 4000;
 
@@ -61,6 +69,15 @@ class message extends persistent {
      */
     public static function get_sender_options(): array {
         return [self::SENDER_STUDENT, self::SENDER_BOT];
+    }
+
+    /**
+     * Return the list of valid non-empty attachment type values.
+     *
+     * @return string[]
+     */
+    public static function get_attachmenttype_options(): array {
+        return [self::ATTACHMENTTYPE_IMAGE, self::ATTACHMENTTYPE_PDF];
     }
 
     /**
@@ -78,6 +95,16 @@ class message extends persistent {
             ],
             'message' => [
                 'type' => PARAM_RAW,
+            ],
+            'attachment' => [
+                'type' => PARAM_RAW,
+                'default' => '',
+                'null' => NULL_ALLOWED,
+            ],
+            'attachmenttype' => [
+                'type' => PARAM_ALPHA,
+                'default' => '',
+                'null' => NULL_ALLOWED,
             ],
         ];
     }
@@ -116,6 +143,31 @@ class message extends persistent {
         }
 
         return true;
+    }
+
+    /**
+     * Validate the attachment type.
+     *
+     * Empty means "no attachment"; defense in depth ensures attachment and
+     * attachmenttype are always set together and the type is one of the known
+     * kinds — never a half-filled, ambiguous attachment record.
+     *
+     * @param string|null $value The attachment type value to validate.
+     * @return bool|lang_string True if valid, a lang_string describing the problem otherwise.
+     */
+    protected function validate_attachmenttype($value) {
+        $type = (string) $value;
+        $hasattachment = trim((string) $this->raw_get('attachment')) !== '';
+
+        if ($type === '') {
+            return $hasattachment ? new lang_string('error_attachmentwithouttype', 'local_ai_task_guide') : true;
+        }
+
+        if (!in_array($type, self::get_attachmenttype_options(), true)) {
+            return new lang_string('error_invalidattachmenttype', 'local_ai_task_guide');
+        }
+
+        return $hasattachment ? true : new lang_string('error_attachmenttypewithoutattachment', 'local_ai_task_guide');
     }
 
     /**

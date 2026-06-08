@@ -32,6 +32,12 @@
     * closetitle - string - accessible label for the close button
     * sendtitle - string - accessible label for the send button
     * messageplaceholder - string - placeholder text for the message input
+    * uploadmode - string - the active Aufgabenprofil's Upload-Modus (off/images/files)
+    * showupload - bool - whether the upload button should be shown at all (uploadmode != off)
+    * uploadaccept - string - the file input's `accept` attribute value (image/* or image/*,application/pdf)
+    * uploadtitle - string - accessible label/title for the upload button
+    * uploadallowspdf - bool - whether PDF attachments are allowed (uploadmode == files)
+    * attachmentremovetitle - string - accessible label for the attachment-remove button
 
     Example context (json):
     {
@@ -42,10 +48,16 @@
         "opentitle": "Aufgabenbot öffnen",
         "closetitle": "Schließen",
         "sendtitle": "Senden",
-        "messageplaceholder": "Deine Frage zur Aufgabe …"
+        "messageplaceholder": "Deine Frage zur Aufgabe …",
+        "uploadmode": "files",
+        "showupload": true,
+        "uploadaccept": "image/*,application/pdf",
+        "uploadtitle": "Bild oder PDF anhängen",
+        "uploadallowspdf": true,
+        "attachmentremovetitle": "Anhang entfernen"
     }
 }}
-<div class="local-ai-task-guide-aufgabenbot" data-region="aufgabenbot" data-cmid="{{cmid}}">
+<div class="local-ai-task-guide-aufgabenbot" data-region="aufgabenbot" data-cmid="{{cmid}}" data-uploadmode="{{uploadmode}}">
     <button type="button"
             class="aufgabenbot-launcher"
             data-action="aufgabenbot-toggle"
@@ -74,7 +86,35 @@
 
         <ul class="aufgabenbot-messages" data-region="aufgabenbot-messages" aria-live="polite"></ul>
 
+        {{#showupload}}
+        <div class="aufgabenbot-attachment-preview" data-region="aufgabenbot-attachment-preview" hidden>
+            <img class="aufgabenbot-attachment-thumb" data-region="aufgabenbot-attachment-thumb" alt="">
+            <span class="aufgabenbot-attachment-label" data-region="aufgabenbot-attachment-label"></span>
+            <button type="button"
+                    class="aufgabenbot-attachment-remove"
+                    data-action="aufgabenbot-attachment-remove"
+                    title="{{attachmentremovetitle}}">
+                <span aria-hidden="true">&times;</span>
+                <span class="sr-only">{{attachmentremovetitle}}</span>
+            </button>
+        </div>
+        {{/showupload}}
+
         <form class="aufgabenbot-form" data-region="aufgabenbot-form">
+            {{#showupload}}
+            <input type="file"
+                   class="aufgabenbot-upload-input"
+                   data-region="aufgabenbot-upload-input"
+                   accept="{{uploadaccept}}"
+                   hidden>
+            <button type="button"
+                    class="aufgabenbot-upload"
+                    data-action="aufgabenbot-upload"
+                    data-allows-pdf="{{#uploadallowspdf}}1{{/uploadallowspdf}}{{^uploadallowspdf}}0{{/uploadallowspdf}}"
+                    title="{{uploadtitle}}">
+                <span class="sr-only">{{uploadtitle}}</span>
+            </button>
+            {{/showupload}}
             <label class="sr-only" for="aufgabenbot-input-{{cmid}}">{{messageplaceholder}}</label>
             <textarea id="aufgabenbot-input-{{cmid}}"
                       class="aufgabenbot-input"
