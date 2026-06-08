@@ -29,9 +29,12 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_ai_manager\local\prompt_response;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\activity_context;
+use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\prompt_builder;
 use local_ai_task_guide\message;
 use moodle_exception;
@@ -121,12 +124,11 @@ class send_message extends external_api {
             message::get_for_conversation((int) $conversation->get('id'))
         );
 
-        $conversationcontext = prompt_builder::build_conversation_context($profile, $cm->get_formatted_name(), $history);
+        $activitycontext = activity_context_extractor::extract($cm);
 
-        $aimanager = new \local_ai_manager\manager('chat');
-        $result = $aimanager->perform_request($message, 'local_ai_task_guide', $context->id, [
-            'conversationcontext' => $conversationcontext,
-        ]);
+        $result = $activitycontext->has_readable_images()
+            ? self::request_image_aware_reply($activitycontext, $profile, $history, $message, $context->id)
+            : self::request_text_reply($activitycontext, $profile, $history, $message, $context->id);
 
         if ($result->get_code() !== 200) {
             throw new moodle_exception('aufgabenbot_error_generic', 'local_ai_task_guide', '', null, $result->get_errormessage());
@@ -153,6 +155,68 @@ class send_message extends external_api {
         $modinfo = get_fast_modinfo($cmrecord->course);
 
         return $modinfo->get_cm($cmid);
+    }
+
+    /**
+     * Send the request through the `chat` purpose's text-only conversationcontext flow.
+     *
+     * Used whenever the activity has no readable embedded images (see class docblock
+     * of {@see prompt_builder} for why `chat` and `itt` are mutually exclusive paths).
+     *
+     * @param activity_context $activitycontext The extracted Aktivitaetskontext.
+     * @param aufgabenprofil $profile The active Aufgabenprofil.
+     * @param array $history Prior messages as [['sender' => ..., 'message' => ...], ...], oldest first.
+     * @param string $message The student's current message.
+     * @param int $contextid The Moodle context id of the activity.
+     * @return prompt_response The AI manager's response.
+     */
+    private static function request_text_reply(
+        activity_context $activitycontext,
+        aufgabenprofil $profile,
+        array $history,
+        string $message,
+        int $contextid
+    ): prompt_response {
+        $conversationcontext = prompt_builder::build_conversation_context($profile, $activitycontext, $history);
+
+        $aimanager = new \local_ai_manager\manager('chat');
+
+        return $aimanager->perform_request($message, 'local_ai_task_guide', $contextid, [
+            'conversationcontext' => $conversationcontext,
+        ]);
+    }
+
+    /**
+     * Send the request through the `itt` purpose's single-image flow.
+     *
+     * Used whenever the activity has at least one readable embedded image: the `itt`
+     * purpose only understands one `prompttext` plus one `image` data URI and does not
+     * understand `conversationcontext` (see class docblock of {@see prompt_builder} and
+     * Issue #4 comment "Erkenntnisse aus Spike #1"), so the system prompt, history and
+     * current message are folded into a single combined prompt text instead.
+     *
+     * @param activity_context $activitycontext The extracted Aktivitaetskontext.
+     * @param aufgabenprofil $profile The active Aufgabenprofil.
+     * @param array $history Prior messages as [['sender' => ..., 'message' => ...], ...], oldest first.
+     * @param string $message The student's current message.
+     * @param int $contextid The Moodle context id of the activity.
+     * @return prompt_response The AI manager's response.
+     */
+    private static function request_image_aware_reply(
+        activity_context $activitycontext,
+        aufgabenprofil $profile,
+        array $history,
+        string $message,
+        int $contextid
+    ): prompt_response {
+        $combinedprompt = prompt_builder::build_image_aware_prompt($profile, $activitycontext, $history, $message);
+        $image = $activitycontext->readable_images()[0];
+
+        $aimanager = new \local_ai_manager\manager('itt');
+
+        return $aimanager->perform_request($combinedprompt, 'local_ai_task_guide', $contextid, [
+            'image' => $image->datauri,
+        ]);
     }
 
     /**

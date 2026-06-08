@@ -74,4 +74,11 @@ $string['aufgabenbot_error_generic'] = 'Der Aufgabenbot konnte gerade nicht antw
 $string['aufgabenbot_error_noaccess'] = 'Du hast keinen Zugriff auf den Aufgabenbot dieser Aktivität.';
 $string['aufgabenbot_systemprompt_intro'] = 'Du bist der Aufgabenbot für die folgende Moodle-Aktivität. Beziehe dich ausschließlich auf diese Aufgabe.';
 $string['aufgabenbot_systemprompt_title'] = 'Titel der Aktivität: {$a}';
+$string['aufgabenbot_systemprompt_description'] = 'Beschreibung/Instruktion der Aktivität:
+{$a}';
 $string['aufgabenbot_systemprompt_mathmode'] = 'Schreibe mathematische Ausdrücke in LaTeX: inline mit $...$, abgesetzt mit $$...$$.';
+$string['aufgabenbot_turnlabel_student'] = 'Schüler:in';
+$string['aufgabenbot_turnlabel_bot'] = 'Aufgabenbot';
+$string['aufgabenbot_turnlabel_system'] = 'System';
+$string['activitycontext_image_unsupportedtype'] = 'Bildformat wird nicht unterstützt';
+$string['activitycontext_image_unreadable'] = 'Bild konnte nicht gelesen werden';

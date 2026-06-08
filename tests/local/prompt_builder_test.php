@@ -18,9 +18,11 @@
  * Unit tests for the Aufgabenbot system prompt assembly.
  *
  * Covers acceptance criterion "Textnachricht an den Bot wird ueber
- * local_ai_manager mit dem Aufgabenprompt als Kontext beantwortet" from issue #3:
- * verifies the *shape* of the request payload (system prompt + history) that is
- * handed to local_ai_manager, without performing a real AI request.
+ * local_ai_manager mit dem Aufgabenprompt als Kontext beantwortet" from issue #3,
+ * and — extending it for issue #4 ("Aktivitaetskontext-Extraktion") — that the
+ * extracted description and embedded images are folded into the request "analog
+ * zum im Spike (#1) bewiesenen multimodalen Payload-Format". Verifies the *shape*
+ * of the request payload handed to local_ai_manager, without performing a real AI request.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -63,13 +65,25 @@ final class prompt_builder_test extends \advanced_testcase {
     }
 
     /**
+     * Build an activity_context value object directly (in-memory, no extraction).
+     *
+     * @param string $title The activity title.
+     * @param string $description The extracted description (may be empty).
+     * @param activity_context_image[] $images Embedded images.
+     * @return activity_context
+     */
+    private function context(string $title, string $description = '', array $images = []): activity_context {
+        return new activity_context($title, $description, $images);
+    }
+
+    /**
      * The system prompt must contain the Aufgabenprompt and the activity title — the bot
      * "knows the current task description" (PRD user story 2).
      */
     public function test_system_prompt_contains_aufgabenprompt_and_activity_title(): void {
         $profile = $this->profile(['prompt' => 'Erklaere nur, gib keine Loesungen vor.']);
 
-        $systemprompt = prompt_builder::build_system_prompt($profile, 'Bruchrechnen Übung 3');
+        $systemprompt = prompt_builder::build_system_prompt($profile, $this->context('Bruchrechnen Übung 3'));
 
         $this->assertStringContainsString('Erklaere nur, gib keine Loesungen vor.', $systemprompt);
         $this->assertStringContainsString('Bruchrechnen Übung 3', $systemprompt);
@@ -79,11 +93,36 @@ final class prompt_builder_test extends \advanced_testcase {
      * Math-Modus adds a LaTeX formatting instruction to the system prompt.
      */
     public function test_system_prompt_includes_mathmode_hint_when_enabled(): void {
-        $withmath = prompt_builder::build_system_prompt($this->profile(['mathmode' => true]), 'Aufgabe');
-        $withoutmath = prompt_builder::build_system_prompt($this->profile(['mathmode' => false]), 'Aufgabe');
+        $withmath = prompt_builder::build_system_prompt($this->profile(['mathmode' => true]), $this->context('Aufgabe'));
+        $withoutmath = prompt_builder::build_system_prompt($this->profile(['mathmode' => false]), $this->context('Aufgabe'));
 
         $this->assertStringContainsString('LaTeX', $withmath);
         $this->assertStringNotContainsString('LaTeX', $withoutmath);
+    }
+
+    /**
+     * Issue #4: a non-empty extracted description is folded into the system prompt, so the
+     * bot "knows" the activity's instruction, not just its title (acceptance criterion:
+     * "Extraktionsergebnis (Text + Bilder) wird in den AI-Manager-Request eingebunden").
+     */
+    public function test_system_prompt_includes_extracted_description_when_present(): void {
+        $context = $this->context('Aufgabe 1', 'Loese die Aufgaben auf Seite 12 und begruende deinen Loesungsweg.');
+
+        $systemprompt = prompt_builder::build_system_prompt($this->profile(), $context);
+
+        $this->assertStringContainsString('Loese die Aufgaben auf Seite 12 und begruende deinen Loesungsweg.', $systemprompt);
+    }
+
+    /**
+     * Issue #4 fixture "fehlende Instruktion": an empty description must not leave a stray
+     * empty section in the prompt — handled explicitly, not as a formatting artifact.
+     */
+    public function test_system_prompt_omits_description_section_when_description_is_empty(): void {
+        $withdescription = prompt_builder::build_system_prompt($this->profile(), $this->context('Aufgabe', 'Eine Beschreibung.'));
+        $withoutdescription = prompt_builder::build_system_prompt($this->profile(), $this->context('Aufgabe', ''));
+
+        $this->assertStringContainsString('Eine Beschreibung.', $withdescription);
+        $this->assertGreaterThan(strlen($withoutdescription), strlen($withdescription));
     }
 
     /**
@@ -98,7 +137,7 @@ final class prompt_builder_test extends \advanced_testcase {
             ['sender' => 'assistant', 'message' => 'Schauen wir uns das gemeinsam an.'],
         ];
 
-        $context = prompt_builder::build_conversation_context($profile, 'Aufgabe 1', $history);
+        $context = prompt_builder::build_conversation_context($profile, $this->context('Aufgabe 1'), $history);
 
         $this->assertCount(3, $context);
         $this->assertSame('system', $context[0]['sender']);
@@ -114,10 +153,57 @@ final class prompt_builder_test extends \advanced_testcase {
     public function test_conversation_context_still_includes_system_entry_with_minimal_profile(): void {
         $profile = $this->profile(['prompt' => 'x']);
 
-        $context = prompt_builder::build_conversation_context($profile, 'Aufgabe 1', []);
+        $context = prompt_builder::build_conversation_context($profile, $this->context('Aufgabe 1'), []);
 
         $this->assertNotEmpty($context);
         $this->assertSame('system', $context[0]['sender']);
         $this->assertStringContainsString('Aufgabe 1', $context[0]['message']);
+    }
+
+    /**
+     * Issue #4: when the activity has readable images, the bot must be routed through the
+     * `itt` purpose instead, whose connector understands neither `conversationcontext` nor
+     * multiple messages (see Issue #4 comment "Erkenntnisse aus Spike #1": only `prompttext`
+     * + a single `image`). The combined prompt therefore folds the system prompt and every
+     * conversation turn — history and the current message — into one text block, in order.
+     */
+    public function test_image_aware_prompt_combines_system_prompt_history_and_current_message_in_order(): void {
+        $profile = $this->profile(['prompt' => 'Hilf bei dieser Aufgabe.']);
+        $context = $this->context('Aufgabe mit Bild', 'Schau dir die Skizze an.');
+        $history = [
+            ['sender' => 'user', 'message' => 'Was zeigt die Skizze?'],
+            ['sender' => 'assistant', 'message' => 'Ich beschreibe sie dir gleich.'],
+        ];
+
+        $prompt = prompt_builder::build_image_aware_prompt($profile, $context, $history, 'Welche Beschriftung steht oben links?');
+
+        $this->assertStringContainsString('Hilf bei dieser Aufgabe.', $prompt);
+        $this->assertStringContainsString('Schau dir die Skizze an.', $prompt);
+
+        $systemprompt = prompt_builder::build_system_prompt($profile, $context);
+        $positionsystem = strpos($prompt, $systemprompt);
+        $positionfirstturn = strpos($prompt, 'Was zeigt die Skizze?');
+        $positionsecondturn = strpos($prompt, 'Ich beschreibe sie dir gleich.');
+        $positioncurrent = strpos($prompt, 'Welche Beschriftung steht oben links?');
+
+        $this->assertNotFalse($positionsystem);
+        $this->assertNotFalse($positionfirstturn);
+        $this->assertNotFalse($positionsecondturn);
+        $this->assertNotFalse($positioncurrent);
+        $this->assertTrue($positionsystem < $positionfirstturn);
+        $this->assertTrue($positionfirstturn < $positionsecondturn);
+        $this->assertTrue($positionsecondturn < $positioncurrent);
+    }
+
+    /**
+     * Without any history, the combined prompt still contains system prompt and current message.
+     */
+    public function test_image_aware_prompt_works_without_history(): void {
+        $profile = $this->profile();
+        $context = $this->context('Aufgabe mit Bild');
+
+        $prompt = prompt_builder::build_image_aware_prompt($profile, $context, [], 'Was siehst du auf dem Bild?');
+
+        $this->assertStringContainsString('Was siehst du auf dem Bild?', $prompt);
     }
 }

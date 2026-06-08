@@ -74,4 +74,11 @@ $string['aufgabenbot_error_generic'] = 'The Aufgabenbot could not respond right 
 $string['aufgabenbot_error_noaccess'] = 'You do not have access to the Aufgabenbot of this activity.';
 $string['aufgabenbot_systemprompt_intro'] = 'You are the Aufgabenbot for the following Moodle activity. Refer only to this task.';
 $string['aufgabenbot_systemprompt_title'] = 'Activity title: {$a}';
+$string['aufgabenbot_systemprompt_description'] = 'Activity description/instruction:
+{$a}';
 $string['aufgabenbot_systemprompt_mathmode'] = 'Write mathematical expressions in LaTeX: inline with $...$, displayed with $$...$$.';
+$string['aufgabenbot_turnlabel_student'] = 'Student';
+$string['aufgabenbot_turnlabel_bot'] = 'Aufgabenbot';
+$string['aufgabenbot_turnlabel_system'] = 'System';
+$string['activitycontext_image_unsupportedtype'] = 'Image format is not supported';
+$string['activitycontext_image_unreadable'] = 'Image could not be read';
