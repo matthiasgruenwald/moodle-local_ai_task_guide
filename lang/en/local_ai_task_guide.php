@@ -142,3 +142,13 @@ $string['summary_prompt_activitytitle'] = 'Activity: {$a}';
 $string['summary_prompt_studentlabel'] = 'Student {$a}';
 $string['summary_prompt_nochats'] = 'There are no Schülerchats for this activity yet.';
 $string['summary_prompt_attachment'] = 'Attachment';
+
+// Course cockpit: overview of all activities and Aufgabenprofile (#8).
+$string['cockpit_title'] = 'Course Cockpit: {$a}';
+$string['cockpit_empty'] = 'No supported activities found in this course.';
+$string['cockpit_status_noprofile'] = 'No profile';
+$string['cockpit_col_name'] = 'Activity';
+$string['cockpit_col_module'] = 'Type';
+$string['cockpit_col_status'] = 'Profile status';
+$string['cockpit_col_actions'] = 'Actions';
+$string['cockpit_editprofile'] = 'Edit Aufgabenprofil';

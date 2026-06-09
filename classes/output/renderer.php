@@ -88,4 +88,18 @@ class renderer extends plugin_renderer_base {
 
         return $this->render_from_template('local_ai_task_guide/plenumsphase_control', $widget->export_for_template($this));
     }
+
+    /**
+     * Render the Kurs-Cockpit activity/profile overview.
+     *
+     * @param int $courseid The course id.
+     * @param array $items Activity items, each ['cmid', 'name', 'modname', 'profilestatus'].
+     * @param bool $canmanageprofile Whether the current user may edit Aufgabenprofile.
+     * @return string The rendered HTML.
+     */
+    public function render_course_cockpit(int $courseid, array $items, bool $canmanageprofile): string {
+        $widget = new course_cockpit($courseid, $items, $canmanageprofile);
+
+        return $this->render_from_template('local_ai_task_guide/course_cockpit', $widget->export_for_template($this));
+    }
 }
