@@ -143,6 +143,20 @@ $string['summary_prompt_studentlabel'] = 'Schüler:in {$a}';
 $string['summary_prompt_nochats'] = 'Es liegen noch keine Schülerchats zu dieser Aktivität vor.';
 $string['summary_prompt_attachment'] = 'Anhang';
 
+// Kontextdiagnose + Kontext-Vorschau (#9).
+$string['diagnosis_title'] = 'Kontextdiagnose';
+$string['diagnosis_preview_title'] = 'Kontext-Vorschau';
+$string['diagnosis_level_green'] = 'Grün – Kontext vollständig';
+$string['diagnosis_level_yellow'] = 'Gelb – Kontext unvollständig';
+$string['diagnosis_level_red'] = 'Rot – Kontext nicht verwendbar';
+$string['diagnosis_noprompt'] = 'Kein Aufgabenprompt vorhanden (Aktivierung blockiert)';
+$string['diagnosis_noinstruction'] = 'Keine Instruktion in der Aktivität gefunden';
+$string['diagnosis_unreadableimage'] = 'Mindestens ein eingebettetes Bild konnte nicht gelesen werden';
+$string['diagnosis_unavailable'] = 'Aktivität nicht abrufbar (kein Datenbankrecord)';
+$string['diagnosis_preview_notitle'] = '(kein Titel)';
+$string['diagnosis_preview_nodescription'] = '(keine Instruktion)';
+$string['diagnosis_preview_images'] = 'Eingebettete Bilder ({$a})';
+
 // Kurs-Cockpit: Übersicht aller Aktivitäten und Aufgabenprofile (#8).
 $string['cockpit_title'] = 'Kurs-Cockpit: {$a}';
 $string['cockpit_empty'] = 'Keine unterstützten Aktivitäten in diesem Kurs gefunden.';

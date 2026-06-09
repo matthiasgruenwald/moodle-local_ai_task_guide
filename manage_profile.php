@@ -28,6 +28,8 @@
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\form\aufgabenprofil_form;
+use local_ai_task_guide\local\activity_context_extractor;
+use local_ai_task_guide\local\context_diagnosis;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -119,5 +121,15 @@ if ($profile) {
 }
 
 $form->display();
+
+$cminfo = get_fast_modinfo($cm->course)->get_cm($cmid);
+$activitycontext = activity_context_extractor::extract($cminfo);
+$activityavailable = trim($activitycontext->title) !== '' || trim($activitycontext->description) !== '';
+$prompt = $profile !== null ? (string) $profile->get('prompt') : null;
+$diagnosis = context_diagnosis::build($activitycontext, $prompt, $activityavailable);
+
+/** @var \local_ai_task_guide\output\renderer $renderer */
+$renderer = $PAGE->get_renderer('local_ai_task_guide');
+echo $renderer->render_context_preview($activitycontext, $diagnosis);
 
 echo $OUTPUT->footer();

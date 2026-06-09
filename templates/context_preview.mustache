@@ -1,0 +1,109 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_ai_task_guide/context_preview
+
+    Kontext-Vorschau and Kontextdiagnose widget for the Aufgabenprofil editor.
+    Read-only — shows what the AI sees (title, description, image thumbnails,
+    extraction errors) alongside the traffic-light diagnosis.
+
+    Context variables required:
+    * previewtitle   - string - section heading for the preview block
+    * title          - string - activity title (or placeholder if empty)
+    * description    - string - extracted plain-text instruction
+    * hasimages      - bool   - whether there are any readable images
+    * images         - array  - each: {src: string}
+    * haserrors      - bool   - whether there are any extraction errors
+    * errors         - array  - each: {message: string}
+    * diagnosistitle - string - section heading for the diagnosis block
+    * diagnosis      - object
+    *   .level       - string - "green", "yellow" or "red"
+    *   .isgreen     - bool
+    *   .isyellow    - bool
+    *   .isred       - bool
+    *   .findings    - array  - each: {text: string, level: string}
+
+    Example context (json):
+    {
+        "previewtitle": "Kontext-Vorschau",
+        "title": "Bruchrechnen",
+        "description": "Löse die Aufgabe.",
+        "hasimages": true,
+        "images": [{"src": "data:image/png;base64,abc"}],
+        "haserrors": false,
+        "errors": [],
+        "diagnosistitle": "Kontextdiagnose",
+        "diagnosis": {
+            "level": "green",
+            "isgreen": true,
+            "isyellow": false,
+            "isred": false,
+            "findings": []
+        }
+    }
+}}
+<div class="local-ai-task-guide-context-preview" data-region="context-preview">
+    <h3 class="context-preview-heading">{{previewtitle}}</h3>
+
+    <div class="context-preview-body">
+        <p class="context-preview-title"><strong>{{title}}</strong></p>
+        <pre class="context-preview-description">{{description}}</pre>
+
+        {{#hasimages}}
+        <div class="context-preview-images">
+            {{#images}}
+            <img src="{{src}}" class="context-preview-thumb" alt="">
+            {{/images}}
+        </div>
+        {{/hasimages}}
+
+        {{#haserrors}}
+        <ul class="context-preview-errors">
+            {{#errors}}
+            <li class="context-preview-error-item">{{message}}</li>
+            {{/errors}}
+        </ul>
+        {{/haserrors}}
+    </div>
+
+    <h3 class="context-diagnosis-heading">{{diagnosistitle}}</h3>
+
+    <div class="context-diagnosis-body">
+        <div class="context-diagnosis-badge
+            {{#diagnosis}}
+            {{#isgreen}}context-diagnosis-green{{/isgreen}}
+            {{#isyellow}}context-diagnosis-yellow{{/isyellow}}
+            {{#isred}}context-diagnosis-red{{/isred}}
+            {{/diagnosis}}">
+            {{#diagnosis}}
+            {{#isgreen}}{{#str}}diagnosis_level_green, local_ai_task_guide{{/str}}{{/isgreen}}
+            {{#isyellow}}{{#str}}diagnosis_level_yellow, local_ai_task_guide{{/str}}{{/isyellow}}
+            {{#isred}}{{#str}}diagnosis_level_red, local_ai_task_guide{{/str}}{{/isred}}
+            {{/diagnosis}}
+        </div>
+
+        {{#diagnosis}}
+        {{#findings}}
+        <ul class="context-diagnosis-findings">
+            {{#findings}}
+            <li class="context-diagnosis-finding context-diagnosis-finding-{{level}}">{{text}}</li>
+            {{/findings}}
+        </ul>
+        {{/findings}}
+        {{/diagnosis}}
+    </div>
+</div>

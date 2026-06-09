@@ -143,6 +143,20 @@ $string['summary_prompt_studentlabel'] = 'Student {$a}';
 $string['summary_prompt_nochats'] = 'There are no Schülerchats for this activity yet.';
 $string['summary_prompt_attachment'] = 'Attachment';
 
+// Context diagnosis + context preview (#9).
+$string['diagnosis_title'] = 'Context Diagnosis';
+$string['diagnosis_preview_title'] = 'Context Preview';
+$string['diagnosis_level_green'] = 'Green – context complete';
+$string['diagnosis_level_yellow'] = 'Yellow – context incomplete';
+$string['diagnosis_level_red'] = 'Red – context unusable';
+$string['diagnosis_noprompt'] = 'No Aufgabenprompt set (activation blocked)';
+$string['diagnosis_noinstruction'] = 'No instruction found in the activity';
+$string['diagnosis_unreadableimage'] = 'At least one embedded image could not be read';
+$string['diagnosis_unavailable'] = 'Activity not available (no database record)';
+$string['diagnosis_preview_notitle'] = '(no title)';
+$string['diagnosis_preview_nodescription'] = '(no instruction)';
+$string['diagnosis_preview_images'] = 'Embedded images ({$a})';
+
 // Course cockpit: overview of all activities and Aufgabenprofile (#8).
 $string['cockpit_title'] = 'Course Cockpit: {$a}';
 $string['cockpit_empty'] = 'No supported activities found in this course.';

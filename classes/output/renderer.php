@@ -25,6 +25,8 @@
 namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\local\activity_context;
+use local_ai_task_guide\local\context_diagnosis;
 use local_ai_task_guide\summary;
 use plugin_renderer_base;
 
@@ -87,6 +89,19 @@ class renderer extends plugin_renderer_base {
         $widget = new plenumsphase_control($cmid, $profile, $returnurl);
 
         return $this->render_from_template('local_ai_task_guide/plenumsphase_control', $widget->export_for_template($this));
+    }
+
+    /**
+     * Render the Kontext-Vorschau + Kontextdiagnose widget.
+     *
+     * @param activity_context  $context   The extracted activity context.
+     * @param context_diagnosis $diagnosis The traffic-light diagnosis for this context.
+     * @return string The rendered HTML.
+     */
+    public function render_context_preview(activity_context $context, context_diagnosis $diagnosis): string {
+        $widget = new context_preview($context, $diagnosis);
+
+        return $this->render_from_template('local_ai_task_guide/context_preview', $widget->export_for_template($this));
     }
 
     /**
