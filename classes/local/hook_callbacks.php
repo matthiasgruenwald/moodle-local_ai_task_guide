@@ -65,11 +65,14 @@ class hook_callbacks {
             return;
         }
 
+        $context = context_module::instance($cm->id);
+
+        self::inject_plenumsphase_control($cm, $context);
+
         if (!aufgabenbot::is_visible_for($cm, (int) $USER->id)) {
             return;
         }
 
-        $context = context_module::instance($cm->id);
         if (!has_capability('local/ai_task_guide:use', $context)) {
             return;
         }
@@ -84,5 +87,34 @@ class hook_callbacks {
         $renderer = $PAGE->get_renderer('local_ai_task_guide');
         echo $renderer->render_aufgabenbot((int) $cm->id, $profile);
         $PAGE->requires->js_call_amd('local_ai_task_guide/aufgabenbot', 'init');
+    }
+
+    /**
+     * Inject the Plenumsphase lock/unlock control directly on the activity page.
+     *
+     * This is the "Lehrer-Shortcut direkt an der Aktivitaet" entry point from
+     * issue #7 — teachers with `manageplenumsphase` needn't open the
+     * Lehreransicht just to start/end a Plenumsphase. Requires an Aufgabenprofil
+     * to exist (there is nothing to lock otherwise); active vs. draft does not
+     * matter here, unlike the student-facing Aufgabenbot.
+     *
+     * @param \stdClass $cm The course module the current page belongs to.
+     * @param context_module $context The course module's context.
+     */
+    private static function inject_plenumsphase_control(\stdClass $cm, context_module $context): void {
+        global $PAGE;
+
+        if (!has_capability('local/ai_task_guide:manageplenumsphase', $context)) {
+            return;
+        }
+
+        $profile = aufgabenprofil::get_for_cmid($cm->id);
+        if ($profile === null) {
+            return;
+        }
+
+        $returnurl = $PAGE->url;
+        $renderer = $PAGE->get_renderer('local_ai_task_guide');
+        echo $renderer->render_plenumsphase_control((int) $cm->id, $profile, $returnurl);
     }
 }

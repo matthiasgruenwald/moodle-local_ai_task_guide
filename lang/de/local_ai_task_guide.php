@@ -30,6 +30,7 @@ $string['pluginname'] = 'KI-Aufgabenbegleiter';
 $string['ai_task_guide:manageprofile'] = 'Aufgabenprofil und Kontextdiagnose verwalten';
 $string['ai_task_guide:viewstudentchats'] = 'Schülerchats einer Aktivität einsehen';
 $string['ai_task_guide:generatesummary'] = 'Unterrichts-Zusammenfassung erzeugen und aktualisieren';
+$string['ai_task_guide:manageplenumsphase'] = 'Plenumsphase (Aufgabenbot-Sperre) aktivieren und beenden';
 $string['ai_task_guide:use'] = 'Den Aufgabenbot auf Aktivitätsseiten nutzen';
 
 // Aufgabenprofil: Editor und Statuswechsel.
@@ -108,7 +109,6 @@ $string['teacherview_tab_summary'] = 'Zusammenfassung';
 $string['teacherview_editprofile'] = 'Aufgabenprofil bearbeiten';
 $string['teacherview_status_noprofile'] = 'Noch kein Aufgabenprofil angelegt';
 $string['teacherview_plenumsphase'] = 'Plenumsphase';
-$string['teacherview_plenumsphase_comingsoon'] = 'Die Plenumsphase folgt in einem späteren Schritt (Issue #7).';
 $string['teacherview_chats_empty'] = 'Noch keine Schülerchats für diese Aktivität vorhanden.';
 $string['teacherview_chats_messagecount'] = '{$a} Nachricht(en)';
 $string['teacherview_summary_empty'] = 'Noch keine Zusammenfassung vorhanden.';
@@ -118,6 +118,23 @@ $string['teacherview_summary_meta'] = 'Erstellt von {$a->creator} am {$a->date}'
 $string['teacherview_summary_generated'] = 'Zusammenfassung wurde aktualisiert.';
 $string['teacherview_summary_error_nochats'] = 'Es gibt noch keine Schülerchats, die zusammengefasst werden könnten.';
 $string['teacherview_summary_error_generic'] = 'Die Zusammenfassung konnte gerade nicht erstellt werden. Bitte versuche es später erneut.';
+
+// Plenumsphase: Sperre + optionale Auto-Entsperrung, Lehrer-Shortcut + Lehreransicht (#7).
+$string['plenumsphase_lock'] = 'Plenumsphase starten';
+$string['plenumsphase_unlock'] = 'Plenumsphase beenden';
+$string['plenumsphase_status_locked'] = 'Plenumsphase aktiv – der Aufgabenbot ist für Schüler:innen gesperrt.';
+$string['plenumsphase_status_locked_until'] = 'Plenumsphase aktiv – automatische Entsperrung um {$a}.';
+$string['plenumsphase_status_unlocked'] = 'Plenumsphase nicht aktiv.';
+$string['plenumsphase_duration_label'] = 'Automatische Entsperrung nach (Minuten, leer = unbegrenzt)';
+$string['plenumsphase_duration_help'] = 'Maximal {$a} Minuten. Leer lassen für eine unbegrenzte Sperre, die du jederzeit manuell beenden kannst.';
+$string['plenumsphase_locked_notification'] = 'Plenumsphase gestartet. Der Aufgabenbot ist für Schüler:innen jetzt gesperrt.';
+$string['plenumsphase_unlocked_notification'] = 'Plenumsphase beendet. Der Aufgabenbot ist für Schüler:innen wieder verfügbar.';
+$string['plenumsphase_error_invalidduration'] = 'Die Dauer muss eine Zahl zwischen 1 und {$a} Minuten sein (oder leer für eine unbegrenzte Sperre).';
+
+// Aufgabenbot-Widget: Sperr-Overlay waehrend der Plenumsphase (#7).
+$string['aufgabenbot_locked_title'] = 'Plenumsphase aktiv';
+$string['aufgabenbot_locked_message'] = 'Die Lehrperson hat den Chat vorübergehend gesperrt.';
+$string['aufgabenbot_error_locked'] = 'Der Aufgabenbot ist während der Plenumsphase gesperrt.';
 
 // Unterrichts-Zusammenfassung: Prompt-Aufbau (#6).
 $string['summary_prompt_instruction'] = 'Du unterstützt eine Lehrkraft. Fasse die folgenden Schülerchats zur Aktivität thematisch zusammen: Welche Themen und Fragen kamen am häufigsten vor? Gib keine wörtlichen Zitate wieder, sondern eine inhaltliche Übersicht, die bei der Vorbereitung einer Plenumsphase hilft.';

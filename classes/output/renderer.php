@@ -74,4 +74,18 @@ class renderer extends plugin_renderer_base {
 
         return $this->render_from_template('local_ai_task_guide/teacherview_summary', $widget->export_for_template($this));
     }
+
+    /**
+     * Render the Plenumsphase lock/unlock control.
+     *
+     * @param int $cmid The course module id.
+     * @param aufgabenprofil $profile The Aufgabenprofil whose lock state is controlled.
+     * @param \moodle_url $returnurl Where to redirect back to after toggling the lock.
+     * @return string The rendered HTML.
+     */
+    public function render_plenumsphase_control(int $cmid, aufgabenprofil $profile, \moodle_url $returnurl): string {
+        $widget = new plenumsphase_control($cmid, $profile, $returnurl);
+
+        return $this->render_from_template('local_ai_task_guide/plenumsphase_control', $widget->export_for_template($this));
+    }
 }

@@ -38,6 +38,9 @@
     * uploadtitle - string - accessible label/title for the upload button
     * uploadallowspdf - bool - whether PDF attachments are allowed (uploadmode == files)
     * attachmentremovetitle - string - accessible label for the attachment-remove button
+    * locked - bool - whether the Plenumsphase currently locks the Aufgabenbot for students
+    * lockedtitle - string - heading shown on the lock overlay
+    * lockedmessage - string - explanatory text shown on the lock overlay
 
     Example context (json):
     {
@@ -54,7 +57,10 @@
         "uploadaccept": "image/*,application/pdf",
         "uploadtitle": "Bild oder PDF anhängen",
         "uploadallowspdf": true,
-        "attachmentremovetitle": "Anhang entfernen"
+        "attachmentremovetitle": "Anhang entfernen",
+        "locked": false,
+        "lockedtitle": "Plenumsphase aktiv",
+        "lockedmessage": "Die Lehrperson hat den Chat vorübergehend gesperrt."
     }
 }}
 <div class="local-ai-task-guide-aufgabenbot" data-region="aufgabenbot" data-cmid="{{cmid}}" data-uploadmode="{{uploadmode}}">
@@ -73,6 +79,7 @@
     <section id="aufgabenbot-panel-{{cmid}}"
              class="aufgabenbot-panel"
              data-region="aufgabenbot-panel"
+             data-locked="{{#locked}}1{{/locked}}{{^locked}}0{{/locked}}"
              hidden>
         <header class="aufgabenbot-header">
             <span class="aufgabenbot-header-title">{{title}}</span>
@@ -81,6 +88,20 @@
                 <span class="sr-only">{{closetitle}}</span>
             </button>
         </header>
+
+        {{!
+            Plenumsphase (issue #7): covers the whole panel body — including any
+            messages already rendered into it during this session — instead of
+            just disabling the input. "Vollstaendig verdeckt, kein Teil-Zugriff",
+            1:1 aus moo-gpts Lock-Overlay uebernommen.
+        }}
+        <div class="aufgabenbot-lock-overlay"
+             data-region="aufgabenbot-lock-overlay"
+             {{^locked}}hidden{{/locked}}>
+            <span class="aufgabenbot-lock-overlay-icon" aria-hidden="true">&#128274;</span>
+            <p class="aufgabenbot-lock-overlay-title">{{lockedtitle}}</p>
+            <p class="aufgabenbot-lock-overlay-message">{{lockedmessage}}</p>
+        </div>
 
         <p class="aufgabenbot-hint">{{hint}}</p>
 

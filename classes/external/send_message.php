@@ -116,14 +116,26 @@ class send_message extends external_api {
             throw new moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');
         }
 
+        $profile = aufgabenprofil::get_for_cmid($cm->id);
+        if ($profile === null) {
+            // Defensive: aufgabenbot::is_visible_for() already checked this, but
+            // never trust a re-fetch to be guaranteed non-null under concurrent edits.
+            throw new moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');
+        }
+
+        if ($profile->is_locked()) {
+            // Plenumsphase (issue #7): the actual security boundary — "Schüler
+            // können während Sperre nicht senden/lesen". The widget's lock
+            // overlay is UX on top of this; this check is what makes it real.
+            throw new moodle_exception('aufgabenbot_error_locked', 'local_ai_task_guide');
+        }
+
         if ($message === '') {
             throw new moodle_exception('aufgabenbot_emptymessage', 'local_ai_task_guide');
         }
         if (\core_text::strlen($message) > message::MAX_MESSAGE_LENGTH) {
             throw new moodle_exception('aufgabenbot_messagetoolong', 'local_ai_task_guide', message::MAX_MESSAGE_LENGTH);
         }
-
-        $profile = aufgabenprofil::get_for_cmid($cm->id);
 
         self::validate_attachment($attachment, $attachmenttype, $profile);
 

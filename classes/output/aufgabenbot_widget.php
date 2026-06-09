@@ -83,6 +83,14 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->uploadallowspdf = $uploadmode === aufgabenprofil::UPLOADMODE_FILES;
         $data->attachmentremovetitle = get_string('aufgabenbot_attachment_remove', 'local_ai_task_guide');
 
+        // Plenumsphase (issue #7): "Chat-Oberflaeche vollstaendig verdeckt, wie in
+        // moo-gpt, kein Teil-Zugriff" — the template covers the whole panel with
+        // an overlay carrying these texts, concealing any messages already
+        // rendered into it during this session, not just blocking new input.
+        $data->locked = $this->profile->is_locked();
+        $data->lockedtitle = get_string('aufgabenbot_locked_title', 'local_ai_task_guide');
+        $data->lockedmessage = get_string('aufgabenbot_locked_message', 'local_ai_task_guide');
+
         return $data;
     }
 }

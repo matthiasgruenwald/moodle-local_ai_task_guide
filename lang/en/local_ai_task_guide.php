@@ -30,6 +30,7 @@ $string['pluginname'] = 'AI Task Guide';
 $string['ai_task_guide:manageprofile'] = 'Manage Aufgabenprofil and context diagnostics';
 $string['ai_task_guide:viewstudentchats'] = 'View Schülerchats for an activity';
 $string['ai_task_guide:generatesummary'] = 'Generate and update Unterrichts-Zusammenfassung';
+$string['ai_task_guide:manageplenumsphase'] = 'Start and end the Plenumsphase (Aufgabenbot lock)';
 $string['ai_task_guide:use'] = 'Use the Aufgabenbot on activity pages';
 
 // Aufgabenprofil: editor and status changes.
@@ -108,7 +109,6 @@ $string['teacherview_tab_summary'] = 'Zusammenfassung';
 $string['teacherview_editprofile'] = 'Edit Aufgabenprofil';
 $string['teacherview_status_noprofile'] = 'No Aufgabenprofil created yet';
 $string['teacherview_plenumsphase'] = 'Plenumsphase';
-$string['teacherview_plenumsphase_comingsoon'] = 'Plenumsphase will be added in a later step (issue #7).';
 $string['teacherview_chats_empty'] = 'No Schülerchats for this activity yet.';
 $string['teacherview_chats_messagecount'] = '{$a} message(s)';
 $string['teacherview_summary_empty'] = 'No Zusammenfassung yet.';
@@ -118,6 +118,23 @@ $string['teacherview_summary_meta'] = 'Created by {$a->creator} on {$a->date}';
 $string['teacherview_summary_generated'] = 'Zusammenfassung updated.';
 $string['teacherview_summary_error_nochats'] = 'There are no Schülerchats yet to summarize.';
 $string['teacherview_summary_error_generic'] = 'The Zusammenfassung could not be generated right now. Please try again later.';
+
+// Plenumsphase: lock + optional auto-unlock, activity shortcut + Lehreransicht (#7).
+$string['plenumsphase_lock'] = 'Start Plenumsphase';
+$string['plenumsphase_unlock'] = 'End Plenumsphase';
+$string['plenumsphase_status_locked'] = 'Plenumsphase active – the Aufgabenbot is locked for students.';
+$string['plenumsphase_status_locked_until'] = 'Plenumsphase active – automatic unlock at {$a}.';
+$string['plenumsphase_status_unlocked'] = 'Plenumsphase not active.';
+$string['plenumsphase_duration_label'] = 'Automatic unlock after (minutes, empty = unbounded)';
+$string['plenumsphase_duration_help'] = 'At most {$a} minutes. Leave empty for an unbounded lock that you can end manually at any time.';
+$string['plenumsphase_locked_notification'] = 'Plenumsphase started. The Aufgabenbot is now locked for students.';
+$string['plenumsphase_unlocked_notification'] = 'Plenumsphase ended. The Aufgabenbot is available for students again.';
+$string['plenumsphase_error_invalidduration'] = 'The duration must be a number between 1 and {$a} minutes (or empty for an unbounded lock).';
+
+// Aufgabenbot widget: lock overlay during the Plenumsphase (#7).
+$string['aufgabenbot_locked_title'] = 'Plenumsphase active';
+$string['aufgabenbot_locked_message'] = 'Your teacher has temporarily locked the chat.';
+$string['aufgabenbot_error_locked'] = 'The Aufgabenbot is locked during the Plenumsphase.';
 
 // Unterrichts-Zusammenfassung: prompt assembly (#6).
 $string['summary_prompt_instruction'] = 'You are supporting a teacher. Summarize the following Schülerchats for the activity thematically: which topics and questions came up most often? Do not quote verbatim, give a content overview that helps prepare a Plenumsphase.';

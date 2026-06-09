@@ -69,6 +69,23 @@ $capabilities = [
         ],
     ],
 
+    // Activate/deactivate the Plenumsphase (lock state) of an activity's Aufgabenbot,
+    // both as a shortcut directly at the activity and from the Lehreransicht (issue
+    // #7); RISK_CONFIG since it changes the Aufgabenbot's behaviour for every
+    // student. Same broad teacher access as viewstudentchats/generatesummary —
+    // a live-classroom action any teacher monitoring the activity may need, not
+    // restricted to those who may edit the Aufgabenprofil itself (manageprofile).
+    'local/ai_task_guide:manageplenumsphase' => [
+        'riskbitmask' => RISK_CONFIG,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_MODULE,
+        'archetypes' => [
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
     // Use the Aufgabenbot as a student on an active activity page (stories 1-12).
     'local/ai_task_guide:use' => [
         'riskbitmask' => RISK_PERSONAL,

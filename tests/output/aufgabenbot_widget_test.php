@@ -90,4 +90,41 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertSame(get_string('aufgabenbot_defaulthint', 'local_ai_task_guide'), $data->hint);
         $this->assertNull($data->icon);
     }
+
+    /**
+     * An unlocked Aufgabenbot exports `locked = false` and no overlay text — the
+     * default case, chat fully usable (issue #7).
+     */
+    public function test_widget_exports_unlocked_state_by_default(): void {
+        global $PAGE;
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
+
+        $widget = new aufgabenbot_widget(7, $profile);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertFalse($data->locked);
+    }
+
+    /**
+     * During the Plenumsphase, the widget exports `locked = true` plus the overlay
+     * texts — "Chat-Oberfläche vollständig verdeckt, wie in moo-gpt" (issue #7
+     * acceptance criteria): the template needs this to cover the whole panel,
+     * including any messages already rendered into it during this session.
+     */
+    public function test_widget_exports_locked_state_with_overlay_texts(): void {
+        global $PAGE;
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $profile->save();
+        $profile->activate();
+        $profile->lock();
+
+        $widget = new aufgabenbot_widget(7, $profile);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertTrue($data->locked);
+        $this->assertSame(get_string('aufgabenbot_locked_title', 'local_ai_task_guide'), $data->lockedtitle);
+        $this->assertSame(get_string('aufgabenbot_locked_message', 'local_ai_task_guide'), $data->lockedmessage);
+    }
 }

@@ -72,5 +72,21 @@ function xmldb_local_ai_task_guide_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026060706, 'local', 'ai_task_guide');
     }
 
+    if ($oldversion < 2026060707) {
+        $table = new xmldb_table('local_ai_task_guide_profile');
+
+        $locked = new xmldb_field('locked', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'mathmode');
+        if (!$dbman->field_exists($table, $locked)) {
+            $dbman->add_field($table, $locked);
+        }
+
+        $lockeduntil = new xmldb_field('lockeduntil', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'locked');
+        if (!$dbman->field_exists($table, $lockeduntil)) {
+            $dbman->add_field($table, $lockeduntil);
+        }
+
+        upgrade_plugin_savepoint(true, 2026060707, 'local', 'ai_task_guide');
+    }
+
     return true;
 }

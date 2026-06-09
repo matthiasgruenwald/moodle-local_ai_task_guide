@@ -166,6 +166,56 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
+     * During the Plenumsphase (issue #7), students can neither send nor read — the
+     * Aufgabenbot rejects the message even though the profile is active and the
+     * activity is visible (Acceptance criterion: "Schüler können während Sperre
+     * nicht senden/lesen"). This is the actual security boundary; the overlay in
+     * the widget is UX on top of it.
+     */
+    public function test_message_rejected_while_plenumsphase_is_locked(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $profile = $this->activate_profile_for($cmid);
+        $profile->lock();
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_locked', 'local_ai_task_guide'), '/') . '/'
+        );
+        send_message::execute($cmid, 'Hallo Aufgabenbot!');
+    }
+
+    /**
+     * Manual unlock immediately restores access — "jederzeit auch manuell
+     * vorzeitig entsperrbar".
+     */
+    public function test_message_accepted_again_after_manual_unlock(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $profile = $this->activate_profile_for($cmid);
+        $profile->lock(30);
+        $profile->unlock();
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        // Past the lock gate, the request reaches the AI round trip and fails there
+        // (local_ai_manager isn't configured in this test) — any exception other
+        // than the "locked" one proves the lock gate let the request through,
+        // which is what this test is about (the AI round trip itself is out of
+        // scope, see the class doc comment).
+        try {
+            send_message::execute($cmid, 'Hallo Aufgabenbot!');
+            $this->fail('Expected an exception from the (unconfigured) AI round trip.');
+        } catch (\moodle_exception $e) {
+            $this->assertNotSame(get_string('aufgabenbot_error_locked', 'local_ai_task_guide'), $e->getMessage());
+        }
+    }
+
+    /**
      * A hidden activity keeps the bot unusable, even with an active profile and capability —
      * no second access channel (PRD: "must use Moodle visibility and availability rules").
      *

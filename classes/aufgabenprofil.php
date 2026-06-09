@@ -119,6 +119,14 @@ class aufgabenprofil extends persistent {
                 'type' => PARAM_BOOL,
                 'default' => false,
             ],
+            'locked' => [
+                'type' => PARAM_BOOL,
+                'default' => false,
+            ],
+            'lockeduntil' => [
+                'type' => PARAM_INT,
+                'default' => 0,
+            ],
         ];
     }
 
@@ -217,6 +225,75 @@ class aufgabenprofil extends persistent {
         $this->save();
 
         return $this;
+    }
+
+    /**
+     * Maximum auto-unlock duration in minutes (mirrors moo-gpt's LockManager bound).
+     */
+    const MAX_AUTOUNLOCK_MINUTES = 120;
+
+    /**
+     * Lock the Aufgabenbot for students (Plenumsphase), optionally with an auto-unlock timer.
+     *
+     * 1:1 aus moo-gpt uebernommen (lock-manager.js): Sperrt sofort und merkt sich
+     * optional einen Ablaufzeitpunkt, gegen den is_locked() bei jedem Zugriff
+     * lazily prueft — kein Hintergrundprozess noetig (PRD: "kein Verlangsamen,
+     * sondern 1:1-Uebernahme bestehenden Verhaltens"). Re-locking (z. B. um die
+     * Dauer zu verlaengern) ersetzt einen vorherigen Ablaufzeitpunkt komplett.
+     *
+     * @param int $autounlockminutes Minutes until auto-unlock, or 0 for an unbounded lock.
+     * @return $this
+     */
+    public function lock(int $autounlockminutes = 0): self {
+        $minutes = min(self::MAX_AUTOUNLOCK_MINUTES, max(0, $autounlockminutes));
+
+        $this->set('locked', true);
+        $this->set('lockeduntil', $minutes > 0 ? time() + $minutes * MINSECS : 0);
+        $this->save();
+
+        return $this;
+    }
+
+    /**
+     * Unlock the Aufgabenbot for students, ending the Plenumsphase early or on schedule.
+     *
+     * Always available manually, "jederzeit auch manuell vorzeitig entsperrbar"
+     * (issue #7 acceptance criteria) — independent of any configured auto-unlock.
+     *
+     * @return $this
+     */
+    public function unlock(): self {
+        $this->set('locked', false);
+        $this->set('lockeduntil', 0);
+        $this->save();
+
+        return $this;
+    }
+
+    /**
+     * Whether the Plenumsphase is currently active for this Aufgabenprofil.
+     *
+     * Lazily evaluates the configured auto-unlock: once the expiry timestamp
+     * lies in the past, the lock is cleared and persisted right here, so every
+     * subsequent check (page load, send_message, …) is reliably correct without
+     * a scheduled task — "Auto-Entsperrung greift zuverlaessig nach Ablauf der
+     * konfigurierten Zeit" (issue #7 acceptance criteria).
+     *
+     * @return bool True if students are currently locked out of the Aufgabenbot.
+     */
+    public function is_locked(): bool {
+        if (!(bool) $this->get('locked')) {
+            return false;
+        }
+
+        $lockeduntil = (int) $this->get('lockeduntil');
+        if ($lockeduntil > 0 && time() >= $lockeduntil) {
+            $this->unlock();
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

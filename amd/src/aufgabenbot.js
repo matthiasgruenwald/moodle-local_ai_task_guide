@@ -52,7 +52,15 @@ const SELECTORS = {
     ATTACHMENT_THUMB: '[data-region="aufgabenbot-attachment-thumb"]',
     ATTACHMENT_LABEL: '[data-region="aufgabenbot-attachment-label"]',
     ATTACHMENT_REMOVE: '[data-action="aufgabenbot-attachment-remove"]',
+    LOCK_OVERLAY: '[data-region="aufgabenbot-lock-overlay"]',
 };
+
+/**
+ * Errorcode {@see send_message::execute()} throws while the Plenumsphase locks
+ * the Aufgabenbot — distinguished from other failures so the widget can show
+ * the lock overlay (issue #7) instead of a generic error notification.
+ */
+const LOCKED_ERRORCODE = 'aufgabenbot_error_locked';
 
 /** Upload-Modus values, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
 const UPLOADMODE_OFF = 'off';
@@ -218,6 +226,12 @@ export const sendMessage = async(cmid, message, attachment = '', attachmenttype 
             args: {cmid, message, attachment, attachmenttype},
         }])[0];
     } catch (error) {
+        if (error?.errorcode === LOCKED_ERRORCODE) {
+            // Plenumsphase started while the chat was open and the student tried
+            // to send anyway — surface this as a lock signal, not a generic error
+            // notification, so the caller can show the lock overlay instead.
+            return {locked: true};
+        }
         await displayException(error);
         return null;
     }
@@ -251,6 +265,36 @@ const appendMessage = (messagesEl, sender, text, attachment = '') => {
 
     messagesEl.appendChild(item);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+};
+
+/**
+ * Show or hide the Plenumsphase lock overlay and (de)activate the chat controls.
+ *
+ * 1:1 aus moo-gpts `_showLockOverlay`/`_hideLockOverlay` uebernommen: das Overlay
+ * verdeckt das gesamte Panel — inklusive bereits angezeigter Nachrichten dieser
+ * Sitzung — statt nur die Eingabe zu deaktivieren ("kein Teil-Zugriff").
+ *
+ * @param {Element} root The widget root element.
+ * @param {boolean} locked Whether the Plenumsphase currently locks the Aufgabenbot.
+ */
+const setLocked = (root, locked) => {
+    const panel = root.querySelector(SELECTORS.PANEL);
+    const overlay = root.querySelector(SELECTORS.LOCK_OVERLAY);
+    const input = root.querySelector(SELECTORS.INPUT);
+    const sendButton = root.querySelector(SELECTORS.SEND);
+    const uploadButton = root.querySelector(SELECTORS.UPLOAD_BUTTON);
+
+    if (panel) {
+        panel.dataset.locked = locked ? '1' : '0';
+    }
+    if (overlay) {
+        overlay.toggleAttribute('hidden', !locked);
+    }
+    [input, sendButton, uploadButton].forEach((control) => {
+        if (control) {
+            control.disabled = locked;
+        }
+    });
 };
 
 /**
@@ -436,6 +480,12 @@ const initWidget = (root) => {
 
     const upload = initUpload(root, root.dataset.uploadmode || UPLOADMODE_OFF);
 
+    // Plenumsphase (issue #7): server-rendered initial state covers the common
+    // case (page load/reload while locked) without any extra request.
+    if (root.querySelector(SELECTORS.PANEL)?.dataset.locked === '1') {
+        setLocked(root, true);
+    }
+
     launcher.addEventListener('click', () => togglePanel(root));
     closeButton.addEventListener('click', () => togglePanel(root));
 
@@ -460,6 +510,13 @@ const initWidget = (root) => {
         upload.reset();
 
         const result = await sendMessage(cmid, message, attachment?.dataUri ?? '', attachment?.attachmenttype ?? '');
+
+        if (result && result.locked) {
+            // The Plenumsphase started while the chat was open — conceal it now,
+            // reactively, exactly as the overlay would have on a fresh page load.
+            setLocked(root, true);
+            return;
+        }
 
         if (result && result.botmessage) {
             appendMessage(messagesEl, 'bot', result.botmessage.message);

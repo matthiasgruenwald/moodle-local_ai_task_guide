@@ -48,6 +48,7 @@ require_capability('local/ai_task_guide:viewstudentchats', $context);
 
 $canmanageprofile = has_capability('local/ai_task_guide:manageprofile', $context);
 $cangeneratesummary = has_capability('local/ai_task_guide:generatesummary', $context);
+$canmanageplenumsphase = has_capability('local/ai_task_guide:manageplenumsphase', $context);
 
 $pageurl = new moodle_url('/local/ai_task_guide/teacher_view.php', ['cmid' => $cmid]);
 
@@ -115,6 +116,7 @@ if ($canmanageprofile) {
 }
 
 $selectedtab = ($tab === 'summary' && $cangeneratesummary) ? 'summary' : 'chats';
+$renderer = $PAGE->get_renderer('local_ai_task_guide');
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('teacherview_title', 'local_ai_task_guide', $cm->name));
@@ -140,20 +142,18 @@ if ($canmanageprofile && $profile !== null) {
     echo $OUTPUT->single_button($toggleurl, $togglelabel, 'post');
 }
 
-// Plenumsphase itself is issue #7 — this is only the entry-point button, kept
-// disabled with an explanatory tooltip until that issue lands.
-echo $OUTPUT->single_button(
-    new moodle_url($pageurl),
-    get_string('teacherview_plenumsphase', 'local_ai_task_guide'),
-    'get',
-    ['disabled' => true, 'tooltip' => get_string('teacherview_plenumsphase_comingsoon', 'local_ai_task_guide')]
-);
-
 echo \html_writer::end_div();
+
+// Plenumsphase control (issue #7): same renderable/template as the
+// activity-page shortcut (DRY) — only differs in `returnurl`, so a teacher
+// staying on the Lehreransicht is redirected back here after toggling.
+if ($canmanageplenumsphase && $profile !== null) {
+    echo $OUTPUT->heading(get_string('teacherview_plenumsphase', 'local_ai_task_guide'), 3);
+    echo $renderer->render_plenumsphase_control($cmid, $profile, $pageurl);
+}
 
 echo $OUTPUT->tabtree($tabs, $selectedtab);
 
-$renderer = $PAGE->get_renderer('local_ai_task_guide');
 $groups = schuelerchat_overview::for_cmid($cmid);
 
 if ($selectedtab === 'summary') {
