@@ -122,6 +122,14 @@ if ($profile) {
 
 $form->display();
 
+if ($profile && trim((string) $profile->get('prompt')) !== '') {
+    echo $OUTPUT->single_button(
+        new moodle_url('/local/ai_task_guide/improve_prompt.php', ['cmid' => $cmid]),
+        get_string('improve_prompt_button', 'local_ai_task_guide'),
+        'get'
+    );
+}
+
 $cminfo = get_fast_modinfo($cm->course)->get_cm($cmid);
 $activitycontext = activity_context_extractor::extract($cminfo);
 $activityavailable = trim($activitycontext->title) !== '' || trim($activitycontext->description) !== '';

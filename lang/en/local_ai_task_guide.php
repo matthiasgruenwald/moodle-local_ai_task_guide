@@ -157,6 +157,17 @@ $string['diagnosis_preview_notitle'] = '(no title)';
 $string['diagnosis_preview_nodescription'] = '(no instruction)';
 $string['diagnosis_preview_images'] = 'Embedded images ({$a})';
 
+// Prompt tool: check & improve (#10).
+$string['improve_prompt_button']          = 'Check & improve prompt';
+$string['improve_prompt_title']           = 'Prompt improvement suggestion';
+$string['improve_prompt_original']        = 'Current prompt';
+$string['improve_prompt_suggestion']      = 'Improvement suggestion';
+$string['improve_prompt_accept']          = 'Accept suggestion';
+$string['improve_prompt_cancel']          = 'Cancel';
+$string['improve_prompt_accepted']        = 'Improvement suggestion accepted.';
+$string['improve_prompt_error_noprompt']  = 'The prompt tool requires a non-empty Aufgabenprompt.';
+$string['improve_prompt_error_generic']   = 'The improvement suggestion could not be generated. Please try again later.';
+
 // Course cockpit: overview of all activities and Aufgabenprofile (#8).
 $string['cockpit_title'] = 'Course Cockpit: {$a}';
 $string['cockpit_empty'] = 'No supported activities found in this course.';

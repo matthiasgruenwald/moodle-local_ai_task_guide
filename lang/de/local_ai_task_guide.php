@@ -157,6 +157,17 @@ $string['diagnosis_preview_notitle'] = '(kein Titel)';
 $string['diagnosis_preview_nodescription'] = '(keine Instruktion)';
 $string['diagnosis_preview_images'] = 'Eingebettete Bilder ({$a})';
 
+// Prompt-Werkzeug: Prüfen & verbessern (#10).
+$string['improve_prompt_button']          = 'Prompt prüfen & verbessern';
+$string['improve_prompt_title']           = 'Prompt-Verbesserungsvorschlag';
+$string['improve_prompt_original']        = 'Aktueller Prompt';
+$string['improve_prompt_suggestion']      = 'Verbesserungsvorschlag';
+$string['improve_prompt_accept']          = 'Vorschlag übernehmen';
+$string['improve_prompt_cancel']          = 'Abbrechen';
+$string['improve_prompt_accepted']        = 'Verbesserungsvorschlag übernommen.';
+$string['improve_prompt_error_noprompt']  = 'Prompt-Werkzeug erfordert einen nicht-leeren Aufgabenprompt.';
+$string['improve_prompt_error_generic']   = 'Der Verbesserungsvorschlag konnte nicht erstellt werden. Bitte versuche es später erneut.';
+
 // Kurs-Cockpit: Übersicht aller Aktivitäten und Aufgabenprofile (#8).
 $string['cockpit_title'] = 'Kurs-Cockpit: {$a}';
 $string['cockpit_empty'] = 'Keine unterstützten Aktivitäten in diesem Kurs gefunden.';
