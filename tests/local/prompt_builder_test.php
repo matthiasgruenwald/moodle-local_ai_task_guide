@@ -126,9 +126,9 @@ final class prompt_builder_test extends \advanced_testcase {
     }
 
     /**
-     * The conversation context prepends the system prompt as a 'system' sender entry,
-     * mirroring how block_ai_chat\manager::request_ai prepends its persona prompt —
-     * the chat purpose (aipurpose_chat\purpose) expects {sender, message} pairs.
+     * The conversation context prepends the system prompt and normalizes bot turns
+     * to local_ai_manager's 'ai' sender value. The ChatGPT connector rejects the
+     * OpenAI-style 'assistant' sender in conversationcontext.
      */
     public function test_conversation_context_prepends_system_prompt(): void {
         $profile = $this->profile();
@@ -143,7 +143,7 @@ final class prompt_builder_test extends \advanced_testcase {
         $this->assertSame('system', $context[0]['sender']);
         $this->assertStringContainsString('Hilf den Schuelerinnen und Schuelern beim Bruchrechnen.', $context[0]['message']);
         $this->assertSame($history[0], $context[1]);
-        $this->assertSame($history[1], $context[2]);
+        $this->assertSame(['sender' => 'ai', 'message' => $history[1]['message']], $context[2]);
     }
 
     /**

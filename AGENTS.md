@@ -1,0 +1,77 @@
+# local_ai_task_guide Agent Guide
+
+This repository is the Moodle local plugin `local_ai_task_guide`. Keep this file as a
+navigation layer for agents; do not copy large project documentation into it.
+
+## Start Here
+
+- Local plugin overview: [README.md](README.md)
+- Historical repo/reference decision: [ADR 0009](docs/adr/0009-local-ai-task-guide-eigenes-repo-moo-gpt-lebende-referenz.md)
+
+## Project
+
+- `local_ai_task_guide` is the project. Treat this repository as the source of truth.
+- `/opt/moodle` is the Moodle checkout/runtime reference on this LXC.
+- Some older local docs still describe `moo-gpt` as a live reference. For agent work
+  in this repo, treat that as historical context unless the user explicitly asks for it.
+
+## Legacy Reference
+
+`moo-gpt` is an older reference, not the current project. Use it only when a local
+task explicitly needs historical behaviour or prior art that has not yet been
+documented in this repo.
+
+- Legacy PRD: [/opt/ref/moo-gpt/docs/plans/prd-local-ai-task-guide-aufgabenbot.md](/opt/ref/moo-gpt/docs/plans/prd-local-ai-task-guide-aufgabenbot.md)
+- Legacy domain glossary: [/opt/ref/moo-gpt/CONTEXT.md](/opt/ref/moo-gpt/CONTEXT.md)
+- Legacy Moodle notes: [/opt/ref/moo-gpt/docs/moodle.md](/opt/ref/moo-gpt/docs/moodle.md)
+
+## Agent Skills
+
+### Issue tracker
+
+Issues are tracked in GitHub for `matthiasgruenwald/local_ai_task_guide`. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Use the canonical triage labels unless the repo labels are changed later. See [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+
+### Domain docs
+
+This is a single-context repo. Local docs lead; legacy moo-gpt docs are secondary. See [docs/agents/domain.md](docs/agents/domain.md).
+
+## Work Rules
+
+- Read a file before editing it.
+- Before changing a function or public entry point, search for callers.
+- Keep changes surgical and Moodle-native.
+- Do not edit `/opt/ref/moo-gpt`; use it only as legacy reference material.
+- Do not push, release, or create GitHub objects unless explicitly asked.
+
+## Test Commands
+
+Claude's local permissions allow Docker/Moodle test execution from this LXC. Use the
+same path here when Docker access is available:
+
+```bash
+cd /opt/moodle-docker
+./mdc exec -T webserver vendor/bin/phpunit \
+  local/ai_task_guide/tests/local/hook_callbacks_test.php
+```
+
+Initialize PHPUnit when needed:
+
+```bash
+cd /opt/moodle-docker
+./mdc exec -T webserver php admin/tool/phpunit/cli/init.php
+```
+
+Syntax-check plugin PHP through the container:
+
+```bash
+cd /opt/moodle-docker
+./mdc exec -T webserver php -l local/ai_task_guide/classes/local/hook_callbacks.php
+```
+
+The relevant Claude allowlist entries are in [.claude/settings.json](.claude/settings.json)
+and [.claude/settings.local.json](.claude/settings.local.json). The Bash path guard is
+[.claude/hooks/bash_path_guard.py](.claude/hooks/bash_path_guard.py).

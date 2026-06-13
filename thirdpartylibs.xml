@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>thirdparty/pdfjs</location>
+    <name>pdf.js</name>
+    <description>PDF rendering library used to render a single uploaded PDF page to an image before sending it to the Aufgabenbot.</description>
+    <version>3.11.174</version>
+    <license>Apache-2.0</license>
+    <repository>https://github.com/mozilla/pdf.js</repository>
+    <copyrights>
+      <copyright>Mozilla and individual contributors</copyright>
+    </copyrights>
+  </library>
+</libraries>

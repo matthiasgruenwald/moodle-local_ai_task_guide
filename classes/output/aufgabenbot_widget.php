@@ -25,6 +25,8 @@
 namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\conversation;
+use local_ai_task_guide\message;
 use renderable;
 use templatable;
 use stdClass;
@@ -60,6 +62,8 @@ class aufgabenbot_widget implements renderable, templatable {
 
     #[\Override]
     public function export_for_template(\renderer_base $output): stdClass {
+        global $USER;
+
         $title = trim((string) $this->profile->get('title'));
         $hint = trim((string) $this->profile->get('opener'));
         $icon = trim((string) $this->profile->get('icon'));
@@ -82,6 +86,7 @@ class aufgabenbot_widget implements renderable, templatable {
             : get_string('aufgabenbot_upload_title_images', 'local_ai_task_guide');
         $data->uploadallowspdf = $uploadmode === aufgabenprofil::UPLOADMODE_FILES;
         $data->attachmentremovetitle = get_string('aufgabenbot_attachment_remove', 'local_ai_task_guide');
+        $data->messages = $this->export_messages((int) $USER->id);
 
         // Plenumsphase (issue #7): "Chat-Oberflaeche vollstaendig verdeckt, wie in
         // moo-gpt, kein Teil-Zugriff" — the template covers the whole panel with
@@ -92,5 +97,32 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->lockedmessage = get_string('aufgabenbot_locked_message', 'local_ai_task_guide');
 
         return $data;
+    }
+
+    /**
+     * Export persisted messages for the current user's conversation, oldest first.
+     *
+     * @param int $userid The current Moodle user id.
+     * @return stdClass[] Message template data.
+     */
+    private function export_messages(int $userid): array {
+        $conversation = conversation::get_for_cmid_and_user($this->cmid, $userid);
+        if ($conversation === null) {
+            return [];
+        }
+
+        return array_map(function(message $message): stdClass {
+            $sender = (string) $message->get('sender');
+
+            $data = new stdClass();
+            $data->sender = $sender;
+            $data->message = (string) $message->get('message');
+            $data->attachment = (string) $message->get('attachment');
+            $data->hasattachment = $data->attachment !== '';
+            $data->isstudent = $sender === message::SENDER_STUDENT;
+            $data->isbot = $sender === message::SENDER_BOT;
+
+            return $data;
+        }, message::get_for_conversation((int) $conversation->get('id')));
     }
 }

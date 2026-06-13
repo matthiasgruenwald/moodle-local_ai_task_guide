@@ -105,7 +105,16 @@
 
         <p class="aufgabenbot-hint">{{hint}}</p>
 
-        <ul class="aufgabenbot-messages" data-region="aufgabenbot-messages" aria-live="polite"></ul>
+        <ul class="aufgabenbot-messages" data-region="aufgabenbot-messages" aria-live="polite">
+            {{#messages}}
+                <li class="aufgabenbot-message {{#isstudent}}aufgabenbot-message-student{{/isstudent}}{{#isbot}}aufgabenbot-message-bot{{/isbot}}">
+                    {{#hasattachment}}
+                        <img class="aufgabenbot-message-attachment" src="{{attachment}}" alt="">
+                    {{/hasattachment}}
+                    <span>{{message}}</span>
+                </li>
+            {{/messages}}
+        </ul>
 
         {{#showupload}}
         <div class="aufgabenbot-attachment-preview" data-region="aufgabenbot-attachment-preview" hidden>

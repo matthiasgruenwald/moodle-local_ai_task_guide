@@ -24,6 +24,7 @@
 
 namespace local_ai_task_guide\local;
 
+use cm_info;
 use context_module;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
@@ -98,10 +99,10 @@ class hook_callbacks {
      * to exist (there is nothing to lock otherwise); active vs. draft does not
      * matter here, unlike the student-facing Aufgabenbot.
      *
-     * @param \stdClass $cm The course module the current page belongs to.
+     * @param cm_info $cm The course module the current page belongs to.
      * @param context_module $context The course module's context.
      */
-    private static function inject_plenumsphase_control(\stdClass $cm, context_module $context): void {
+    private static function inject_plenumsphase_control(cm_info $cm, context_module $context): void {
         global $PAGE;
 
         if (!has_capability('local/ai_task_guide:manageplenumsphase', $context)) {

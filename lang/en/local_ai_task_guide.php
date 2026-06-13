@@ -53,6 +53,7 @@ $string['profile_activated'] = 'Aufgabenprofil activated. The Aufgabenbot is now
 $string['profile_deactivate'] = 'Deactivate Aufgabenbot (back to draft)';
 $string['profile_deactivated'] = 'Aufgabenprofil set back to draft. Chats, summaries and profile data are kept.';
 $string['profile_saved'] = 'Aufgabenprofil saved.';
+$string['profile_editor_shortcut'] = 'Edit Aufgabenprofil';
 
 // Aufgabenprofil: error messages.
 $string['error_activatewithoutprompt'] = 'Activation requires a non-empty Aufgabenprompt.';
@@ -102,6 +103,7 @@ $string['aufgabenbot_upload_error_pdflibrary'] = 'The PDF library could not be l
 $string['aufgabenbot_upload_error_processing'] = 'The file could not be processed.';
 
 // Lehreransicht: header, tabs, Schuelerchats, Zusammenfassung (#6).
+$string['teacherview_nav'] = 'Teacher view';
 $string['teacherview_title'] = 'Teacher view: {$a}';
 $string['teacherview_tab_profile'] = 'Aufgabenprofil';
 $string['teacherview_tab_chats'] = 'Schülerchats';

@@ -116,6 +116,14 @@ class prompt_builder {
             $context[] = ['sender' => 'system', 'message' => $systemprompt];
         }
 
+        $history = array_map(
+            fn(array $entry) => [
+                'sender' => self::format_conversation_context_sender((string) $entry['sender']),
+                'message' => $entry['message'],
+            ],
+            $history
+        );
+
         return array_merge($context, $history);
     }
 
@@ -171,6 +179,20 @@ class prompt_builder {
         };
 
         return $label . ': ' . $message;
+    }
+
+    /**
+     * Convert local/OpenAI-style sender names to local_ai_manager's chat connector format.
+     *
+     * @param string $sender The stored or intermediate sender name.
+     * @return string The sender value accepted by local_ai_manager's conversationcontext.
+     */
+    private static function format_conversation_context_sender(string $sender): string {
+        return match ($sender) {
+            'assistant', 'bot' => 'ai',
+            'system' => 'system',
+            default => 'user',
+        };
     }
 
     /**

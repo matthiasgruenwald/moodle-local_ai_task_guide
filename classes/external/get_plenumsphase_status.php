@@ -1,0 +1,90 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * External function: report whether the Plenumsphase currently locks the Aufgabenbot.
+ *
+ * @package    local_ai_task_guide
+ * @copyright  2026 Matthias Grünwald
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_ai_task_guide\external;
+
+use context_module;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
+use local_ai_task_guide\aufgabenprofil;
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * get_plenumsphase_status: lets the Aufgabenbot widget poll for Plenumsphase lock/unlock changes.
+ *
+ * Issue #19 UAT (Phase 6) found the widget only reflected a Plenumsphase
+ * started or ended elsewhere (activity-page shortcut, Lehreransicht) after a
+ * full page reload — the student kept reading/writing until their next send
+ * attempt, and auto-unlock never re-enabled the chat without a manual reload.
+ * This read-only status check is polled by the widget so it can show the lock
+ * overlay immediately and reload once the Plenumsphase ends.
+ *
+ * @copyright 2026 Matthias Grünwald
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class get_plenumsphase_status extends external_api {
+
+    /**
+     * Describes the input parameters.
+     *
+     * @return external_function_parameters the parameters that the function accepts
+     */
+    public static function execute_parameters(): external_function_parameters {
+        return new external_function_parameters([
+            'cmid' => new external_value(PARAM_INT, 'The course module id of the activity'),
+        ]);
+    }
+
+    /**
+     * Report whether the Plenumsphase currently locks the Aufgabenbot for students.
+     *
+     * @param int $cmid The course module id of the activity.
+     * @return array{locked: bool}
+     */
+    public static function execute(int $cmid): array {
+        ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
+
+        $context = context_module::instance($cmid);
+        self::validate_context($context);
+        require_capability('local/ai_task_guide:use', $context);
+
+        $profile = aufgabenprofil::get_for_cmid($cmid);
+
+        return ['locked' => $profile !== null && $profile->is_locked()];
+    }
+
+    /**
+     * Describes the return structure.
+     *
+     * @return external_single_structure the structure containing the lock status
+     */
+    public static function execute_returns(): external_single_structure {
+        return new external_single_structure([
+            'locked' => new external_value(PARAM_BOOL, 'Whether the Plenumsphase currently locks the Aufgabenbot'),
+        ]);
+    }
+}

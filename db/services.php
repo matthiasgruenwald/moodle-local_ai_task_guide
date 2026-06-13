@@ -36,6 +36,16 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'local/ai_task_guide:use, local/ai_manager:use',
     ],
+    'local_ai_task_guide_get_plenumsphase_status' => [
+        'classname' => 'local_ai_task_guide\external\get_plenumsphase_status',
+        'methodname' => 'execute',
+        'description' => 'Check whether the Plenumsphase currently locks the Aufgabenbot of an activity for students.',
+        // 'write' (not 'read'): is_locked() may persist an auto-unlock once the
+        // configured duration has elapsed (aufgabenprofil::is_locked()).
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'local/ai_task_guide:use',
+    ],
     'local_ai_task_guide_generate_summary' => [
         'classname' => 'local_ai_task_guide\external\generate_summary',
         'methodname' => 'execute',

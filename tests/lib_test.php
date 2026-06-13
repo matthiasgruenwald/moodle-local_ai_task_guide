@@ -1,0 +1,135 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Tests for local_ai_task_guide navigation callbacks.
+ *
+ * @package    local_ai_task_guide
+ * @copyright  2026 Matthias Grünwald
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_ai_task_guide;
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * Tests for callbacks in lib.php.
+ *
+ * @covers ::local_ai_task_guide_extend_settings_navigation
+ */
+final class lib_test extends \advanced_testcase {
+
+    /**
+     * Set up before every test.
+     */
+    public function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+    }
+
+    /**
+     * Editing teachers can open the shared Aufgabenprofil editor from the
+     * activity settings navigation before any profile exists.
+     */
+    public function test_activity_settings_navigation_contains_profile_editor_for_editing_teacher(): void {
+        global $CFG, $PAGE;
+
+        require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $context = \context_module::instance($cm->id);
+        $PAGE->set_cm($cm, $course);
+        $PAGE->set_context($context);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+
+        \local_ai_task_guide_extend_settings_navigation($PAGE->settingsnav, $context);
+        $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
+        $node = $modulesettings->get('local_ai_task_guide_profile_editor');
+
+        $this->assertInstanceOf(\navigation_node::class, $node);
+        $this->assertStringContainsString('/local/ai_task_guide/manage_profile.php', (string) $node->action);
+        $this->assertSame($cm->id, $node->action->param('cmid'));
+    }
+
+    /**
+     * Non-editing teachers must not receive an Aufgabenprofil editing entry.
+     */
+    public function test_activity_settings_navigation_hides_profile_editor_without_capability(): void {
+        global $CFG, $PAGE;
+
+        require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $context = \context_module::instance($cm->id);
+        $PAGE->set_cm($cm, $course);
+        $PAGE->set_context($context);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+
+        \local_ai_task_guide_extend_settings_navigation($PAGE->settingsnav, $context);
+        $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
+
+        $this->assertFalse($modulesettings->get('local_ai_task_guide_profile_editor'));
+    }
+
+    /**
+     * Non-editing teachers can open the teacher view from the activity settings navigation.
+     */
+    public function test_activity_settings_navigation_contains_teacher_view_for_teacher(): void {
+        global $CFG, $PAGE;
+
+        require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $context = \context_module::instance($cm->id);
+        $PAGE->set_cm($cm, $course);
+        $PAGE->set_context($context);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+
+        \local_ai_task_guide_extend_settings_navigation($PAGE->settingsnav, $context);
+        $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
+        $node = $modulesettings->get('local_ai_task_guide_teacher_view');
+
+        $this->assertInstanceOf(\navigation_node::class, $node);
+        $this->assertStringContainsString('/local/ai_task_guide/teacher_view.php', (string) $node->action);
+        $this->assertSame($cm->id, $node->action->param('cmid'));
+        $this->assertFalse($modulesettings->get('local_ai_task_guide_profile_editor'));
+    }
+}

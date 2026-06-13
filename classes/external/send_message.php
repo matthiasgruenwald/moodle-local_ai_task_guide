@@ -140,9 +140,6 @@ class send_message extends external_api {
         self::validate_attachment($attachment, $attachmenttype, $profile);
 
         $conversation = conversation::get_or_create_for_cmid_and_user($cm->id, (int) $USER->id);
-
-        $studentmessage = self::store_message($conversation, message::SENDER_STUDENT, $message, $attachment, $attachmenttype);
-
         $history = array_map(
             fn(message $msg) => [
                 'sender' => $msg->get('sender') === message::SENDER_BOT ? 'assistant' : 'user',
@@ -150,6 +147,8 @@ class send_message extends external_api {
             ],
             message::get_for_conversation((int) $conversation->get('id'))
         );
+
+        $studentmessage = self::store_message($conversation, message::SENDER_STUDENT, $message, $attachment, $attachmenttype);
 
         $activitycontext = activity_context_extractor::extract($cm);
         $image = self::resolve_image_for_reply($attachment, $activitycontext);

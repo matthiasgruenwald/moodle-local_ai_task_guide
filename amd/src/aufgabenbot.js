@@ -24,9 +24,9 @@
  * serverseitig (defense in depth, siehe send_message::validate_attachment()).
  *
  * Bilder werden vor dem Versand komprimiert (max. 1920px, JPEG 0.85), PDFs werden
- * — da Moodle kein pdf.js buendelt — per dynamischem CDN-Import zu einem JPEG der
- * ersten Seite gerendert; mehrseitige PDFs werden abgelehnt. Beides spiegelt die
- * "lebende Referenz" `moo-bot.js::handleFileUpload/_pdfToJpeg/_compressImage`.
+ * per mitgeliefertem pdf.js zu einem JPEG der ersten Seite gerendert; mehrseitige
+ * PDFs werden abgelehnt. Beides spiegelt die "lebende Referenz"
+ * `moo-bot.js::handleFileUpload/_pdfToJpeg/_compressImage`.
  *
  * @module     local_ai_task_guide/aufgabenbot
  * @copyright  2026 Matthias Grünwald
@@ -62,6 +62,12 @@ const SELECTORS = {
  */
 const LOCKED_ERRORCODE = 'aufgabenbot_error_locked';
 
+/**
+ * How often (ms) the widget polls local_ai_task_guide_get_plenumsphase_status
+ * for lock/unlock changes started elsewhere (issue #19 UAT, Phase 6).
+ */
+const PLENUMSPHASE_POLL_INTERVAL_MS = 5000;
+
 /** Upload-Modus values, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
 const UPLOADMODE_OFF = 'off';
 const UPLOADMODE_FILES = 'files';
@@ -76,8 +82,8 @@ const MAX_IMAGE_DIMENSION_PX = 1920;
 /** JPEG re-encoding quality used for both compressed images and rendered PDF pages. */
 const IMAGE_JPEG_QUALITY = 0.85;
 
-/** Moodle bundles no pdf.js — pdf.js is dynamically imported from this CDN build instead. */
-const PDFJS_BASE_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.9.155/build';
+/** pdf.js is shipped with the plugin so PDF uploads work without external CDN access. */
+const PDFJS_BASE_PATH = '/local/ai_task_guide/thirdparty/pdfjs';
 
 /** Maps {@see UploadError} kinds to their localized message string identifiers. */
 const UPLOAD_ERROR_STRINGKEYS = {
@@ -110,6 +116,55 @@ class UploadError extends Error {
         this.data = data;
     }
 }
+
+let pdfjsLoadPromise = null;
+
+/**
+ * Load a classic script once.
+ *
+ * @param {string} url The script URL.
+ * @returns {Promise<void>} resolves once the script has loaded.
+ */
+const loadScript = (url) => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    const define = window.define;
+    script.src = url;
+    script.async = true;
+    script.onload = () => {
+        window.define = define;
+        resolve();
+    };
+    script.onerror = () => {
+        window.define = define;
+        reject(new UploadError('library'));
+    };
+    window.define = undefined;
+    document.head.appendChild(script);
+});
+
+/**
+ * Load the bundled pdf.js build and configure its bundled worker.
+ *
+ * @returns {Promise<object>} the pdf.js global object
+ */
+const loadPdfJs = async() => {
+    if (window.pdfjsLib) {
+        return window.pdfjsLib;
+    }
+
+    if (!pdfjsLoadPromise) {
+        const baseUrl = PDFJS_BASE_PATH;
+        pdfjsLoadPromise = loadScript(`${baseUrl}/pdf.min.js`).then(() => {
+            if (!window.pdfjsLib) {
+                throw new UploadError('library');
+            }
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${baseUrl}/pdf.worker.min.js`;
+            return window.pdfjsLib;
+        });
+    }
+
+    return pdfjsLoadPromise;
+};
 
 /**
  * Resolve the localized message for an upload error.
@@ -169,9 +224,9 @@ const compressImage = (file) => new Promise((resolve, reject) => {
 });
 
 /**
- * Render the first page of a single-page PDF as a JPEG blob (max 1920px per side) via a
- * dynamically CDN-loaded pdf.js — Moodle bundles no pdf.js (Issue #5 handoff). Mirrors the
- * "lebende Referenz" `moo-bot.js::_pdfToJpeg`. Multi-page PDFs are rejected outright.
+ * Render the first page of a single-page PDF as a JPEG blob (max 1920px per side) via
+ * bundled pdf.js. Mirrors the "lebende Referenz" `moo-bot.js::_pdfToJpeg`.
+ * Multi-page PDFs are rejected outright.
  *
  * @param {File} file The PDF file to render.
  * @returns {Promise<Blob>} the rendered JPEG blob of the (single) page
@@ -182,8 +237,7 @@ const compressImage = (file) => new Promise((resolve, reject) => {
 const pdfToJpeg = async(file) => {
     let pdfjsLib;
     try {
-        pdfjsLib = await import(`${PDFJS_BASE_URL}/pdf.mjs`);
-        pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE_URL}/pdf.worker.mjs`;
+        pdfjsLib = await loadPdfJs();
     } catch (error) {
         throw new UploadError('library');
     }
@@ -233,6 +287,24 @@ export const sendMessage = async(cmid, message, attachment = '', attachmenttype 
             return {locked: true};
         }
         await displayException(error);
+        return null;
+    }
+};
+
+/**
+ * Fetch the current Plenumsphase lock status via the
+ * local_ai_task_guide_get_plenumsphase_status external function.
+ *
+ * @param {number} cmid The course module id of the activity.
+ * @returns {Promise<{locked: boolean}|null>} the status, or null on error
+ */
+export const getPlenumsphaseStatus = async(cmid) => {
+    try {
+        return await fetchMany([{
+            methodname: 'local_ai_task_guide_get_plenumsphase_status',
+            args: {cmid},
+        }])[0];
+    } catch (error) {
         return null;
     }
 };
@@ -295,6 +367,40 @@ const setLocked = (root, locked) => {
             control.disabled = locked;
         }
     });
+};
+
+/**
+ * Periodically poll for Plenumsphase lock/unlock changes started elsewhere — the
+ * activity-page shortcut or the Lehreransicht — so the widget reacts on its own
+ * instead of only on the next send attempt or page reload (issue #19 UAT, Phase 6:
+ * the lock overlay didn't appear until the student tried to send, and auto-unlock
+ * never restored access without a manual reload).
+ *
+ * Locking is applied immediately via {@see setLocked} — the overlay alone already
+ * conceals the chat ("kein Teil-Zugriff"), no reload needed. Unlocking instead
+ * reloads the page: it ends the locked session and also refreshes any other
+ * Plenumsphase-dependent UI (e.g. the teacher's lock control) in one step.
+ *
+ * @param {Element} root The widget root element.
+ * @param {number} cmid The course module id of the activity.
+ * @param {boolean} initiallyLocked The server-rendered initial lock state.
+ */
+const watchPlenumsphaseStatus = (root, cmid, initiallyLocked) => {
+    let locked = initiallyLocked;
+
+    setInterval(async() => {
+        const status = await getPlenumsphaseStatus(cmid);
+        if (!status || status.locked === locked) {
+            return;
+        }
+
+        if (status.locked) {
+            locked = true;
+            setLocked(root, true);
+        } else {
+            window.location.reload();
+        }
+    }, PLENUMSPHASE_POLL_INTERVAL_MS);
 };
 
 /**
@@ -482,9 +588,11 @@ const initWidget = (root) => {
 
     // Plenumsphase (issue #7): server-rendered initial state covers the common
     // case (page load/reload while locked) without any extra request.
-    if (root.querySelector(SELECTORS.PANEL)?.dataset.locked === '1') {
+    const initiallyLocked = root.querySelector(SELECTORS.PANEL)?.dataset.locked === '1';
+    if (initiallyLocked) {
         setLocked(root, true);
     }
+    watchPlenumsphaseStatus(root, cmid, initiallyLocked);
 
     launcher.addEventListener('click', () => togglePanel(root));
     closeButton.addEventListener('click', () => togglePanel(root));

@@ -29,6 +29,8 @@
 namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\conversation;
+use local_ai_task_guide\message;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -126,5 +128,39 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertTrue($data->locked);
         $this->assertSame(get_string('aufgabenbot_locked_title', 'local_ai_task_guide'), $data->lockedtitle);
         $this->assertSame(get_string('aufgabenbot_locked_message', 'local_ai_task_guide'), $data->lockedmessage);
+    }
+
+    /**
+     * Existing messages for the current student are exported so a page reload keeps
+     * the conversation visible instead of starting with an empty chat panel.
+     */
+    public function test_widget_exports_current_students_existing_conversation_messages(): void {
+        global $PAGE;
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $conversation = new conversation(0, (object) ['cmid' => 7, 'userid' => $student->id]);
+        $conversation->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Meine erste Frage.',
+        ]))->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_BOT,
+            'message' => 'Meine erste Antwort.',
+        ]))->create();
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $widget = new aufgabenbot_widget(7, $profile);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertCount(2, $data->messages);
+        $this->assertSame('student', $data->messages[0]->sender);
+        $this->assertSame('Meine erste Frage.', $data->messages[0]->message);
+        $this->assertSame('bot', $data->messages[1]->sender);
+        $this->assertSame('Meine erste Antwort.', $data->messages[1]->message);
     }
 }
