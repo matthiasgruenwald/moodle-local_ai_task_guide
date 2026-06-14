@@ -192,6 +192,27 @@ final class course_cockpit_test extends \advanced_testcase {
     }
 
     /**
+     * The rendered template must show the edit link's label text, not just an
+     * empty anchor — issue #19 UAT Phase 7 found the "Aktionen" column rendered
+     * with an empty `<a href="...manage_profile.php?cmid=...">` because the
+     * template referenced `{{../editlabel}}`, which does not resolve to the
+     * root context from inside the `{{#canmanageprofile}}` boolean section.
+     */
+    public function test_rendered_template_shows_edit_label_text_when_can_manage_profile(): void {
+        global $PAGE;
+
+        $renderer = $PAGE->get_renderer('local_ai_task_guide');
+        $html = $renderer->render_course_cockpit(1, [$this->make_item(7, null)], true);
+
+        $editlabel = get_string('cockpit_editprofile', 'local_ai_task_guide');
+        $this->assertStringContainsString($editlabel, $html);
+        $this->assertMatchesRegularExpression(
+            '/<a href="[^"]*manage_profile\.php\?cmid=7"[^>]*>\s*' . preg_quote($editlabel, '/') . '\s*<\/a>/',
+            $html
+        );
+    }
+
+    /**
      * All three status levels can appear in a single export — multi-activity
      * courses will have a mix of no-profile, draft, and active items.
      */
