@@ -196,6 +196,55 @@ class prompt_builder {
     }
 
     /**
+     * Build the single-shot prompt asking the AI to improve the given Aufgabenprompt.
+     *
+     * Issue #19 UAT found the previous version produced unusable suggestions: it never told
+     * the AI that the result is the system prompt of an "Aufgabenbot" chatbot for this Moodle
+     * activity, nor which sections a good Aufgabenprompt needs. Mirrors the structure of the
+     * "Prompt-Check" system prompt from the legacy moo-gpt reference
+     * (`routes/prompt-assist.js::buildPromptCheckSystem`).
+     *
+     * @param activity_context $activitycontext The extracted Aktivitaetskontext (title + description + images).
+     * @param string $prompt The current Aufgabenprompt to improve.
+     * @return string The assembled prompt text to send to the AI.
+     */
+    public static function build_improvement_prompt(activity_context $activitycontext, string $prompt): string {
+        $sections = 'Rolle | Ziel | Antwortstil | Didaktisches Verhalten | Verbote | '
+            . 'Beispiele (Schüler: … / Gut: … / Schlecht: …)';
+
+        $parts = [];
+        $parts[] = 'Du bist Experte für System-Prompts für KI-Lernassistenten ("Aufgabenbots") im Schulkontext.';
+        $parts[] = 'Der folgende Aufgabenprompt einer Lehrkraft ist Teil des System-Prompts für den Aufgabenbot'
+            . ' der unten beschriebenen Moodle-Aktivität. Erstelle daraus einen vollständigen, expliziten,'
+            . ' strukturierten Aufgabenprompt für diesen Aufgabenbot.';
+        $parts[] = '';
+        $parts[] = 'Wichtige Prinzipien:';
+        $parts[] = '- Übernimm alle konkreten Anforderungen der Lehrkraft möglichst wörtlich.';
+        $parts[] = '- Der Prompt darf lang und explizit sein – kurze Prompts führen zu schlechten Bot-Antworten.';
+        $parts[] = '- Genau eine Rückfrage oder ein Hinweis pro Bot-Antwort.';
+
+        if (!empty($activitycontext->readable_images())) {
+            $parts[] = '- Die Aufgabe enthält ein Bild: Der Aufgabenbot soll sich auf sichtbare Inhalte des Bildes'
+                . ' beziehen und sie wörtlich zitieren, keine Vermutungen anstellen.';
+        }
+
+        $parts[] = '';
+        $parts[] = 'Der Prompt MUSS diese Abschnitte enthalten: ' . $sections;
+        $parts[] = '';
+        $parts[] = 'Aktivitätskontext:';
+        $parts[] = 'Titel: ' . $activitycontext->title;
+        $parts[] = 'Beschreibung: ' . $activitycontext->description;
+        $parts[] = '';
+        $parts[] = 'Aktueller Aufgabenprompt der Lehrkraft:';
+        $parts[] = $prompt;
+        $parts[] = '';
+        $parts[] = 'Gib AUSSCHLIESSLICH den verbesserten Aufgabenprompt als Fließtext zurück – ohne Erklärung,'
+            . ' ohne Einleitung, ohne Anführungszeichen, ohne Markdown und ohne HTML-Tags.';
+
+        return implode("\n", $parts);
+    }
+
+    /**
      * Render the extracted activity description as a labelled section, or '' if there is none
      * (Issue #4 fixture "fehlende Instruktion" — handled explicitly, the section is simply omitted).
      *

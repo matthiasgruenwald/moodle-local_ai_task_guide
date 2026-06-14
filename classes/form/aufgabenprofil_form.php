@@ -67,6 +67,19 @@ class aufgabenprofil_form extends \core\form\persistent {
         $mform->setType('prompt', PARAM_RAW);
         $mform->addElement('static', 'prompt_help', '', get_string('profile_prompt_help', 'local_ai_task_guide'));
 
+        // Directly below the Aufgabenprompt field (Issue #19 UAT): saves the form and
+        // continues to the Prompt-Werkzeug. JS enables/disables this button live based on
+        // the textarea content, independent of the saved Profilstatus/prompt.
+        $mform->addGroup(
+            [$mform->createElement('submit', 'improveprompt', get_string('improve_prompt_button', 'local_ai_task_guide'),
+                ['class' => 'local-ai-task-guide-promptimprove-button'])],
+            'improvepromptgroup',
+            '',
+            ' ',
+            false
+        );
+        $mform->setType('improveprompt', PARAM_RAW);
+
         $mform->addElement('text', 'icon', get_string('profile_icon', 'local_ai_task_guide'));
         $mform->setType('icon', PARAM_ALPHANUMEXT);
 

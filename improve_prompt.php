@@ -27,6 +27,7 @@
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\local\activity_context_extractor;
+use local_ai_task_guide\local\prompt_builder;
 use local_ai_task_guide\output\prompt_improvement;
 
 require_once(__DIR__ . '/../../config.php');
@@ -69,7 +70,7 @@ $cminfo          = get_fast_modinfo($cm->course)->get_cm($cmid);
 $activitycontext = activity_context_extractor::extract($cminfo);
 $currentprompt   = (string) $profile->get('prompt');
 
-$improvementprompt = build_improvement_prompt($activitycontext->title, $activitycontext->description, $currentprompt);
+$improvementprompt = prompt_builder::build_improvement_prompt($activitycontext, $currentprompt);
 
 $aimanager = new \local_ai_manager\manager('singleprompt');
 $result    = $aimanager->perform_request($improvementprompt, 'local_ai_task_guide', $context->id);
@@ -79,7 +80,10 @@ if ($result->get_code() !== 200) {
         \core\output\notification::NOTIFY_ERROR);
 }
 
-$improvedprompt = trim($result->get_content());
+// The AI sometimes wraps its answer in HTML/Markdown despite being told not to (issue #19
+// UAT: raw <p> tags were visible in the comparison view). Strip any markup so the teacher
+// sees plain text and an accepted suggestion is stored as a plain-text Aufgabenprompt.
+$improvedprompt = trim(html_entity_decode(strip_tags($result->get_content()), ENT_QUOTES));
 
 $pageurl = new moodle_url('/local/ai_task_guide/improve_prompt.php', ['cmid' => $cmid]);
 $PAGE->set_url($pageurl);
@@ -94,26 +98,3 @@ $renderer = $PAGE->get_renderer('local_ai_task_guide');
 echo $OUTPUT->header();
 echo $renderer->render_prompt_improvement(new prompt_improvement($currentprompt, $improvedprompt, $cmid));
 echo $OUTPUT->footer();
-
-/**
- * Build the single-shot prompt asking the AI to improve the given Aufgabenprompt.
- *
- * @param string $title       Activity title.
- * @param string $description Activity description/instruction.
- * @param string $prompt      Current Aufgabenprompt to improve.
- * @return string The assembled prompt string.
- */
-function build_improvement_prompt(string $title, string $description, string $prompt): string {
-    $parts = [];
-    $parts[] = 'Du bist ein Didaktik-Assistent. Verbessere den folgenden Aufgabenprompt anhand des Aktivitätskontexts.'
-        . ' Gib NUR den verbesserten Prompt zurück, ohne Erklärung oder Präambel.';
-    $parts[] = '';
-    $parts[] = 'Aktivitätskontext:';
-    $parts[] = 'Titel: ' . $title;
-    $parts[] = 'Beschreibung: ' . $description;
-    $parts[] = '';
-    $parts[] = 'Aktueller Prompt:';
-    $parts[] = $prompt;
-
-    return implode("\n", $parts);
-}

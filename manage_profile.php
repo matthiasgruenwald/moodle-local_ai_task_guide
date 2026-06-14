@@ -50,6 +50,7 @@ $PAGE->set_context($context);
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('profile_editortitle', 'local_ai_task_guide'));
 $PAGE->set_heading($cm->name);
+$PAGE->requires->js_call_amd('local_ai_task_guide/promptimprove', 'init');
 
 $profile = aufgabenprofil::get_for_cmid($cmid);
 
@@ -95,6 +96,10 @@ if ($form->is_cancelled()) {
         $profile->save();
     }
 
+    if (!empty($data->improveprompt)) {
+        redirect(new moodle_url('/local/ai_task_guide/improve_prompt.php', ['cmid' => $cmid]));
+    }
+
     redirect($pageurl, get_string('profile_saved', 'local_ai_task_guide'), null,
         \core\output\notification::NOTIFY_SUCCESS);
 }
@@ -121,14 +126,6 @@ if ($profile) {
 }
 
 $form->display();
-
-if ($profile && trim((string) $profile->get('prompt')) !== '') {
-    echo $OUTPUT->single_button(
-        new moodle_url('/local/ai_task_guide/improve_prompt.php', ['cmid' => $cmid]),
-        get_string('improve_prompt_button', 'local_ai_task_guide'),
-        'get'
-    );
-}
 
 $cminfo = get_fast_modinfo($cm->course)->get_cm($cmid);
 $activitycontext = activity_context_extractor::extract($cminfo);

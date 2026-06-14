@@ -206,4 +206,65 @@ final class prompt_builder_test extends \advanced_testcase {
 
         $this->assertStringContainsString('Was siehst du auf dem Bild?', $prompt);
     }
+
+    /**
+     * Issue #19 UAT: das Prompt-Werkzeug muss der KI klarmachen, dass der überarbeitete Text
+     * der System-Prompt eines Aufgabenbot-Chatbots für genau diese Aktivität ist, und welche
+     * Abschnitte er enthalten muss — der bisherige Prompt nannte weder Bot noch Struktur und
+     * lieferte daher unbrauchbare Vorschläge.
+     */
+    public function test_improvement_prompt_describes_aufgabenbot_context_and_required_sections(): void {
+        $context = $this->context('Bruchrechnen Übung 3', 'Loese die Aufgaben auf Seite 12.');
+
+        $prompt = prompt_builder::build_improvement_prompt($context, 'Hilf bei Bruchrechnen.');
+
+        $this->assertStringContainsString('Aufgabenbot', $prompt);
+        $this->assertStringContainsString('Rolle', $prompt);
+        $this->assertStringContainsString('Ziel', $prompt);
+        $this->assertStringContainsString('Antwortstil', $prompt);
+        $this->assertStringContainsString('Didaktisches Verhalten', $prompt);
+        $this->assertStringContainsString('Verbote', $prompt);
+        $this->assertStringContainsString('Beispiele', $prompt);
+    }
+
+    /**
+     * The activity title, description and current prompt are all forwarded to the AI.
+     */
+    public function test_improvement_prompt_contains_context_and_current_prompt(): void {
+        $context = $this->context('Bruchrechnen Übung 3', 'Loese die Aufgaben auf Seite 12.');
+
+        $prompt = prompt_builder::build_improvement_prompt($context, 'Hilf bei Bruchrechnen.');
+
+        $this->assertStringContainsString('Bruchrechnen Übung 3', $prompt);
+        $this->assertStringContainsString('Loese die Aufgaben auf Seite 12.', $prompt);
+        $this->assertStringContainsString('Hilf bei Bruchrechnen.', $prompt);
+    }
+
+    /**
+     * The AI must not wrap the suggestion in HTML/Markdown — the teacher-facing comparison
+     * view shows the result as plain text (issue #19 UAT: raw HTML tags were visible).
+     */
+    public function test_improvement_prompt_forbids_html_and_markdown_output(): void {
+        $context = $this->context('Aufgabe');
+
+        $prompt = prompt_builder::build_improvement_prompt($context, 'Hilf bei Bruchrechnen.');
+
+        $this->assertStringContainsString('ohne Markdown', $prompt);
+        $this->assertStringContainsString('HTML', $prompt);
+    }
+
+    /**
+     * Issue #4: when the activity has a readable embedded image, the AI is told to make the
+     * bot refer to the visible image content literally instead of guessing.
+     */
+    public function test_improvement_prompt_adds_image_hint_only_when_readable_images_present(): void {
+        $withoutimage = prompt_builder::build_improvement_prompt($this->context('Aufgabe'), 'Prompt.');
+        $withimage = prompt_builder::build_improvement_prompt(
+            new activity_context('Aufgabe', '', [activity_context_image::readable('data:image/png;base64,abc')]),
+            'Prompt.'
+        );
+
+        $this->assertStringContainsString('Bild', $withimage);
+        $this->assertStringNotContainsString('Bild', $withoutimage);
+    }
 }

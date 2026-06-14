@@ -27,9 +27,9 @@
     * originalprompt - string - the current prompt stored in the Aufgabenprofil
     * improvedprompt - string - the AI-generated suggestion
     * accepturl     - string - POST target URL including action=accept and sesskey
-    * cancelurl     - string - URL back to manage_profile.php
-    * acceptlabel   - string - label for the accept button
-    * cancellabel   - string - label for the cancel link
+    * cancelurl     - string - URL back to manage_profile.php (keeps the original prompt)
+    * acceptlabel   - string - label for the button that accepts the suggestion
+    * cancellabel   - string - label for the link that keeps the original prompt
     * sesskey       - string - Moodle sesskey for CSRF protection
 
     Example context (json):
@@ -41,8 +41,8 @@
         "improvedprompt": "Du bist ein Mathematik-Tutor. Erkläre Bruchrechnen Schritt für Schritt.",
         "accepturl": "/local/ai_task_guide/improve_prompt.php?cmid=5&action=accept&sesskey=abc",
         "cancelurl": "/local/ai_task_guide/manage_profile.php?cmid=5",
-        "acceptlabel": "Vorschlag übernehmen",
-        "cancellabel": "Abbrechen",
+        "acceptlabel": "Verbesserungsvorschlag übernehmen",
+        "cancellabel": "Ursprüngliche Version übernehmen",
         "sesskey": "abc123"
     }
 }}
@@ -53,19 +53,20 @@
         <div class="prompt-improvement-col">
             <h4 class="prompt-improvement-col-heading">{{originallabel}}</h4>
             <pre class="prompt-improvement-text">{{originalprompt}}</pre>
+            <div class="prompt-improvement-col-actions">
+                <a href="{{cancelurl}}" class="btn btn-secondary">{{cancellabel}}</a>
+            </div>
         </div>
         <div class="prompt-improvement-col prompt-improvement-col-suggestion">
             <h4 class="prompt-improvement-col-heading">{{improvedlabel}}</h4>
             <pre class="prompt-improvement-text">{{improvedprompt}}</pre>
+            <div class="prompt-improvement-col-actions">
+                <form method="post" action="{{accepturl}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="improvedprompt" value="{{improvedprompt}}">
+                    <button type="submit" class="btn btn-primary">{{acceptlabel}}</button>
+                </form>
+            </div>
         </div>
-    </div>
-
-    <div class="prompt-improvement-actions">
-        <form method="post" action="{{accepturl}}">
-            <input type="hidden" name="sesskey" value="{{sesskey}}">
-            <input type="hidden" name="improvedprompt" value="{{improvedprompt}}">
-            <button type="submit" class="btn btn-primary">{{acceptlabel}}</button>
-        </form>
-        <a href="{{cancelurl}}" class="btn btn-secondary ml-2">{{cancellabel}}</a>
     </div>
 </div>
