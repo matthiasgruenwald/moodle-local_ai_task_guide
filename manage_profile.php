@@ -134,7 +134,10 @@ $cminfo = get_fast_modinfo($cm->course)->get_cm($cmid);
 $activitycontext = activity_context_extractor::extract($cminfo);
 $activityavailable = trim($activitycontext->title) !== '' || trim($activitycontext->description) !== '';
 $prompt = $profile !== null ? (string) $profile->get('prompt') : null;
-$diagnosis = context_diagnosis::build($activitycontext, $prompt, $activityavailable);
+$bottitle = $profile !== null ? (string) $profile->get('title') : null;
+$botopener = $profile !== null ? (string) $profile->get('opener') : null;
+$boticon = $profile !== null ? (string) $profile->get('icon') : null;
+$diagnosis = context_diagnosis::build($activitycontext, $prompt, $activityavailable, $bottitle, $botopener, $boticon);
 
 /** @var \local_ai_task_guide\output\renderer $renderer */
 $renderer = $PAGE->get_renderer('local_ai_task_guide');

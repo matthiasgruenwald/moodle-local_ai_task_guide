@@ -49,7 +49,7 @@ final class context_preview_test extends \advanced_testcase {
 
     private function green_diagnosis(): context_diagnosis {
         $ctx = new activity_context('T', 'D', []);
-        return context_diagnosis::build($ctx, 'Prompt.', true);
+        return context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
     }
 
     /**
@@ -73,7 +73,7 @@ final class context_preview_test extends \advanced_testcase {
             activity_context_image::readable('data:image/png;base64,abc'),
             activity_context_image::readable('data:image/jpeg;base64,xyz'),
         ]);
-        $diag = context_diagnosis::build($ctx, 'Prompt.', true);
+        $diag = context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $data = (new context_preview($ctx, $diag))->export_for_template($this->renderer());
 
@@ -90,7 +90,7 @@ final class context_preview_test extends \advanced_testcase {
         $ctx = new activity_context('T', 'D', [
             activity_context_image::unreadable('activitycontext_image_unreadable'),
         ]);
-        $diag = context_diagnosis::build($ctx, 'Prompt.', true);
+        $diag = context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $data = (new context_preview($ctx, $diag))->export_for_template($this->renderer());
 
@@ -104,7 +104,7 @@ final class context_preview_test extends \advanced_testcase {
      */
     public function test_export_carries_diagnosis_level_and_findings(): void {
         $ctx  = new activity_context('T', '', []);
-        $diag = context_diagnosis::build($ctx, '', true);
+        $diag = context_diagnosis::build($ctx, '', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $data = (new context_preview($ctx, $diag))->export_for_template($this->renderer());
 
@@ -121,7 +121,7 @@ final class context_preview_test extends \advanced_testcase {
             [context_diagnosis::LEVEL_YELLOW, new activity_context('T', '', []),  'Prompt.', true],
             [context_diagnosis::LEVEL_RED,    new activity_context('T', 'D', []), '',        true],
         ] as [$expectedlevel, $ctx, $prompt, $available]) {
-            $diag = context_diagnosis::build($ctx, $prompt, $available);
+            $diag = context_diagnosis::build($ctx, $prompt, $available, 'Mathebot', 'Hallo!', 'icon1');
             $data = (new context_preview($ctx, $diag))->export_for_template($this->renderer());
 
             $truecount = (int) $data->diagnosis->isgreen + (int) $data->diagnosis->isyellow + (int) $data->diagnosis->isred;

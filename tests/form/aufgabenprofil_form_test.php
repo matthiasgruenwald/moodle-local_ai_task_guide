@@ -1,0 +1,95 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Tests for {@see \local_ai_task_guide\form\aufgabenprofil_form}.
+ *
+ * @package    local_ai_task_guide
+ * @copyright  2026 Matthias Grünwald
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_ai_task_guide\form;
+
+use local_ai_task_guide\aufgabenprofil;
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * Tests for {@see aufgabenprofil_form}.
+ *
+ * @covers \local_ai_task_guide\form\aufgabenprofil_form
+ */
+final class aufgabenprofil_form_test extends \advanced_testcase {
+
+    /**
+     * Set up before every test.
+     */
+    public function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+    }
+
+    /**
+     * Clearing the Aufgabenprompt of an active profile must surface a visible
+     * validation error on the prompt field — issue #19 UAT Phase 8 found that
+     * submitting an empty prompt for an active profile produced neither a
+     * success notification nor an error, because the underlying
+     * validate_status() error was attached to the non-existent "status" form
+     * field and silently dropped.
+     */
+    public function test_clearing_prompt_on_active_profile_shows_error_on_prompt_field(): void {
+        global $CFG;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $page->cmid,
+            'title' => 'Bot',
+            'prompt' => 'Erkläre Bruchrechnen.',
+            'status' => aufgabenprofil::STATUS_DRAFT,
+        ]);
+        $profile->save();
+        $profile->activate();
+
+        $url = new \moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $page->cmid]);
+
+        aufgabenprofil_form::mock_submit([
+            'cmid' => $page->cmid,
+            'title' => 'Bot',
+            'prompt' => '',
+            'icon' => '',
+            'opener' => '',
+            'uploadmode' => aufgabenprofil::UPLOADMODE_OFF,
+            'mathmode' => 0,
+        ]);
+
+        $form = new aufgabenprofil_form($url, ['persistent' => $profile]);
+
+        $this->assertFalse($form->is_validated());
+        $this->assertNull($form->get_data());
+
+        $ref = new \ReflectionProperty($form, '_form');
+        $ref->setAccessible(true);
+        $mform = $ref->getValue($form);
+
+        $this->assertNotEmpty($mform->getElementError('prompt'));
+        $this->assertNull($mform->getElementError('status'));
+    }
+}

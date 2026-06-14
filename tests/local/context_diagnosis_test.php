@@ -45,7 +45,7 @@ final class context_diagnosis_test extends \advanced_testcase {
      */
     public function test_green_when_prompt_and_description_present_text_only(): void {
         $ctx = $this->readable_context();
-        $diag = context_diagnosis::build($ctx, 'Hilf bei Bruchrechnen.', true);
+        $diag = context_diagnosis::build($ctx, 'Hilf bei Bruchrechnen.', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $this->assertSame(context_diagnosis::LEVEL_GREEN, $diag->overall_level());
         $this->assertEmpty($diag->findings());
@@ -59,7 +59,7 @@ final class context_diagnosis_test extends \advanced_testcase {
         $ctx = new activity_context('Aufgabe', 'Beschreibung', [
             activity_context_image::readable('data:image/png;base64,abc'),
         ]);
-        $diag = context_diagnosis::build($ctx, 'Prompt.', true);
+        $diag = context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $this->assertSame(context_diagnosis::LEVEL_GREEN, $diag->overall_level());
         $this->assertEmpty($diag->findings());
@@ -70,7 +70,7 @@ final class context_diagnosis_test extends \advanced_testcase {
      */
     public function test_yellow_when_description_empty(): void {
         $ctx = new activity_context('Aufgabe', '', []);
-        $diag = context_diagnosis::build($ctx, 'Prompt.', true);
+        $diag = context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $this->assertSame(context_diagnosis::LEVEL_YELLOW, $diag->overall_level());
         $levels = array_column($diag->findings(), 'level');
@@ -86,7 +86,7 @@ final class context_diagnosis_test extends \advanced_testcase {
         $ctx = new activity_context('Aufgabe', 'Beschreibung', [
             activity_context_image::unreadable('activitycontext_image_unreadable'),
         ]);
-        $diag = context_diagnosis::build($ctx, 'Prompt.', true);
+        $diag = context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $this->assertSame(context_diagnosis::LEVEL_YELLOW, $diag->overall_level());
         $keys = array_column($diag->findings(), 'langkey');
@@ -98,7 +98,7 @@ final class context_diagnosis_test extends \advanced_testcase {
      */
     public function test_red_when_prompt_empty(): void {
         $ctx = $this->readable_context();
-        $diag = context_diagnosis::build($ctx, '', true);
+        $diag = context_diagnosis::build($ctx, '', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $this->assertSame(context_diagnosis::LEVEL_RED, $diag->overall_level());
         $keys = array_column($diag->findings(), 'langkey');
@@ -110,7 +110,7 @@ final class context_diagnosis_test extends \advanced_testcase {
      */
     public function test_red_when_prompt_null(): void {
         $ctx = $this->readable_context();
-        $diag = context_diagnosis::build($ctx, null, true);
+        $diag = context_diagnosis::build($ctx, null, true, 'Mathebot', 'Hallo!', 'icon1');
 
         $this->assertSame(context_diagnosis::LEVEL_RED, $diag->overall_level());
         $keys = array_column($diag->findings(), 'langkey');
@@ -122,7 +122,7 @@ final class context_diagnosis_test extends \advanced_testcase {
      */
     public function test_red_when_activity_unavailable(): void {
         $ctx = new activity_context('', '', []);
-        $diag = context_diagnosis::build($ctx, 'Prompt.', false);
+        $diag = context_diagnosis::build($ctx, 'Prompt.', false, 'Mathebot', 'Hallo!', 'icon1');
 
         $this->assertSame(context_diagnosis::LEVEL_RED, $diag->overall_level());
         $keys = array_column($diag->findings(), 'langkey');
@@ -134,7 +134,7 @@ final class context_diagnosis_test extends \advanced_testcase {
      */
     public function test_no_finding_for_text_only_without_images(): void {
         $ctx = new activity_context('Aufgabe', 'Beschreibung', []);
-        $diag = context_diagnosis::build($ctx, 'Prompt.', true);
+        $diag = context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $keys = array_column($diag->findings(), 'langkey');
         $this->assertNotContains('diagnosis_unreadableimage', $keys);
@@ -146,11 +146,38 @@ final class context_diagnosis_test extends \advanced_testcase {
      */
     public function test_red_beats_yellow_when_both_noprompt_and_noinstruction(): void {
         $ctx = new activity_context('Aufgabe', '', []);
-        $diag = context_diagnosis::build($ctx, '', true);
+        $diag = context_diagnosis::build($ctx, '', true, 'Mathebot', 'Hallo!', 'icon1');
 
         $this->assertSame(context_diagnosis::LEVEL_RED, $diag->overall_level());
         $keys = array_column($diag->findings(), 'langkey');
         $this->assertContains('diagnosis_noprompt', $keys);
         $this->assertContains('diagnosis_noinstruction', $keys);
+    }
+
+    /**
+     * Anzeigetitel, Opener und Icon alle leer → Gelb, Finding diagnosis_noidentity —
+     * issue #19 UAT Phase 8 found this stayed Grün, even though students then get
+     * no greeting and the bot has no recognizable name.
+     */
+    public function test_yellow_when_title_opener_and_icon_all_empty(): void {
+        $ctx = $this->readable_context();
+        $diag = context_diagnosis::build($ctx, 'Prompt.', true, '', '', '');
+
+        $this->assertSame(context_diagnosis::LEVEL_YELLOW, $diag->overall_level());
+        $keys = array_column($diag->findings(), 'langkey');
+        $this->assertContains('diagnosis_noidentity', $keys);
+    }
+
+    /**
+     * Sobald mindestens eines von Anzeigetitel/Opener/Icon gesetzt ist, entfällt
+     * diagnosis_noidentity.
+     */
+    public function test_no_noidentity_finding_when_title_is_set(): void {
+        $ctx = $this->readable_context();
+        $diag = context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', '', '');
+
+        $keys = array_column($diag->findings(), 'langkey');
+        $this->assertNotContains('diagnosis_noidentity', $keys);
+        $this->assertSame(context_diagnosis::LEVEL_GREEN, $diag->overall_level());
     }
 }

@@ -86,4 +86,28 @@ class aufgabenprofil_form extends \core\form\persistent {
 
         $this->add_action_buttons();
     }
+
+    /**
+     * Re-attach the "status" validation error to the "prompt" field.
+     *
+     * The persistent's validate_status() rejects an empty Aufgabenprompt while
+     * the profile is active, but "status" is not a field of this form (see
+     * $foreignfields), so {@see \core\form\persistent::validation()} would
+     * attach that error to a non-existent element and it would be silently
+     * dropped — submitting an empty prompt for an active profile then produced
+     * neither a success nor an error message.
+     *
+     * @param array $data Submitted form data.
+     * @param array $files Submitted files.
+     * @param array $errors Validation errors collected so far, keyed by field name.
+     * @return array Additional errors (always empty; $errors is amended in place).
+     */
+    protected function extra_validation($data, $files, array &$errors): array {
+        if (isset($errors['status'])) {
+            $errors['prompt'] = $errors['status'];
+            unset($errors['status']);
+        }
+
+        return [];
+    }
 }

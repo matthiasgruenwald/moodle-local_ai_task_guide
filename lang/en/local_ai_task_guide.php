@@ -154,6 +154,7 @@ $string['diagnosis_level_red'] = 'Red – context unusable';
 $string['diagnosis_noprompt'] = 'No Aufgabenprompt set (activation blocked)';
 $string['diagnosis_noinstruction'] = 'No instruction found in the activity';
 $string['diagnosis_unreadableimage'] = 'At least one embedded image could not be read';
+$string['diagnosis_noidentity'] = 'No display title, icon and opener set – students will not be greeted by the bot and see no name. The bot can currently only respond to questions.';
 $string['diagnosis_unavailable'] = 'Activity not available (no database record)';
 $string['diagnosis_preview_notitle'] = '(no title)';
 $string['diagnosis_preview_nodescription'] = '(no instruction)';

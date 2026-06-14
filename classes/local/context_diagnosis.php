@@ -73,16 +73,23 @@ final class context_diagnosis {
      * - empty description                                               → YELLOW diagnosis_noinstruction
      * - ≥1 unreadable image                                             → YELLOW diagnosis_unreadableimage
      * - no images at all                                                → no finding (text-only is fine)
+     * - title, opener and icon all empty                                → YELLOW diagnosis_noidentity
      *
      * @param activity_context $context          The extracted activity context.
      * @param string|null      $prompt           aufgabenprofil->get('prompt'), or null if no profile.
      * @param bool             $activityavailable Whether the DB record for the activity was found.
+     * @param string|null      $title             aufgabenprofil->get('title'), or null if no profile.
+     * @param string|null      $opener            aufgabenprofil->get('opener'), or null if no profile.
+     * @param string|null      $icon              aufgabenprofil->get('icon'), or null if no profile.
      * @return self
      */
     public static function build(
         activity_context $context,
         ?string $prompt,
         bool $activityavailable,
+        ?string $title,
+        ?string $opener,
+        ?string $icon,
     ): self {
         $findings = [];
 
@@ -107,6 +114,10 @@ final class context_diagnosis {
         }
         if ($hasunreadable) {
             $findings[] = ['level' => self::LEVEL_YELLOW, 'langkey' => 'diagnosis_unreadableimage'];
+        }
+
+        if (trim($title ?? '') === '' && trim($opener ?? '') === '' && trim($icon ?? '') === '') {
+            $findings[] = ['level' => self::LEVEL_YELLOW, 'langkey' => 'diagnosis_noidentity'];
         }
 
         $overalllevel = self::LEVEL_GREEN;

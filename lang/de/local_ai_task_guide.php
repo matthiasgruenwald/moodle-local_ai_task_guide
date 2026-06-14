@@ -154,6 +154,7 @@ $string['diagnosis_level_red'] = 'Rot – Kontext nicht verwendbar';
 $string['diagnosis_noprompt'] = 'Kein Aufgabenprompt vorhanden (Aktivierung blockiert)';
 $string['diagnosis_noinstruction'] = 'Keine Instruktion in der Aktivität gefunden';
 $string['diagnosis_unreadableimage'] = 'Mindestens ein eingebettetes Bild konnte nicht gelesen werden';
+$string['diagnosis_noidentity'] = 'Kein Anzeigetitel, Icon und Opener gesetzt – Schüler:innen werden vom Bot nicht begrüßt und sehen keinen Namen. Der Bot kann aktuell nur auf Fragen antworten.';
 $string['diagnosis_unavailable'] = 'Aktivität nicht abrufbar (kein Datenbankrecord)';
 $string['diagnosis_preview_notitle'] = '(kein Titel)';
 $string['diagnosis_preview_nodescription'] = '(keine Instruktion)';
