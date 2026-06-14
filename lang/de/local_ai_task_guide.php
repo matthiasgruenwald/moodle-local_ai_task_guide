@@ -171,6 +171,7 @@ $string['improve_prompt_error_noprompt']  = 'Prompt-Werkzeug erfordert einen nic
 $string['improve_prompt_error_generic']   = 'Der Verbesserungsvorschlag konnte nicht erstellt werden. Bitte versuche es später erneut.';
 
 // Kurs-Cockpit: Übersicht aller Aktivitäten und Aufgabenprofile (#8).
+$string['cockpit_nav'] = 'Kurs-Cockpit';
 $string['cockpit_title'] = 'Kurs-Cockpit: {$a}';
 $string['cockpit_empty'] = 'Keine unterstützten Aktivitäten in diesem Kurs gefunden.';
 $string['cockpit_status_noprofile'] = 'Kein Profil';

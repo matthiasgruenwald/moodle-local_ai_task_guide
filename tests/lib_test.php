@@ -132,4 +132,53 @@ final class lib_test extends \advanced_testcase {
         $this->assertSame($cm->id, $node->action->param('cmid'));
         $this->assertFalse($modulesettings->get('local_ai_task_guide_profile_editor'));
     }
+
+    /**
+     * Teachers can open the Kurs-Cockpit from the course administration ("Mehr") menu —
+     * issue #19 UAT Phase 7 found no entry point existed at all.
+     */
+    public function test_course_navigation_contains_cockpit_link_for_teacher(): void {
+        global $CFG;
+
+        require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $context = \context_course::instance($course->id);
+        $coursenode = \navigation_node::create('Kurseinstellungen', null, \navigation_node::TYPE_COURSE, null, 'courseadmin');
+
+        \local_ai_task_guide_extend_navigation_course($coursenode, $course, $context);
+        $node = $coursenode->get('local_ai_task_guide_course_cockpit');
+
+        $this->assertInstanceOf(\navigation_node::class, $node);
+        $this->assertStringContainsString('/local/ai_task_guide/course_cockpit.php', (string) $node->action);
+        $this->assertSame($course->id, $node->action->param('courseid'));
+    }
+
+    /**
+     * Students must not see the Kurs-Cockpit link, mirroring the page's own
+     * viewstudentchats capability gate.
+     */
+    public function test_course_navigation_hides_cockpit_link_without_capability(): void {
+        global $CFG;
+
+        require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $generator->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        $context = \context_course::instance($course->id);
+        $coursenode = \navigation_node::create('Kurseinstellungen', null, \navigation_node::TYPE_COURSE, null, 'courseadmin');
+
+        \local_ai_task_guide_extend_navigation_course($coursenode, $course, $context);
+
+        $this->assertFalse($coursenode->get('local_ai_task_guide_course_cockpit'));
+    }
 }

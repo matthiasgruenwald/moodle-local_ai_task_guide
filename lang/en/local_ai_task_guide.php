@@ -171,6 +171,7 @@ $string['improve_prompt_error_noprompt']  = 'The prompt tool requires a non-empt
 $string['improve_prompt_error_generic']   = 'The improvement suggestion could not be generated. Please try again later.';
 
 // Course cockpit: overview of all activities and Aufgabenprofile (#8).
+$string['cockpit_nav'] = 'Course Cockpit';
 $string['cockpit_title'] = 'Course Cockpit: {$a}';
 $string['cockpit_empty'] = 'No supported activities found in this course.';
 $string['cockpit_status_noprofile'] = 'No profile';

@@ -64,3 +64,24 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
         );
     }
 }
+
+/**
+ * Add a Kurs-Cockpit shortcut to the course administration ("Mehr") menu.
+ *
+ * @param navigation_node $coursenode The course administration navigation node.
+ * @param stdClass $course The course.
+ * @param context $context The course context.
+ */
+function local_ai_task_guide_extend_navigation_course(navigation_node $coursenode, stdClass $course, context $context): void {
+    if (!has_capability('local/ai_task_guide:viewstudentchats', $context)) {
+        return;
+    }
+
+    $coursenode->add(
+        get_string('cockpit_nav', 'local_ai_task_guide'),
+        new moodle_url('/local/ai_task_guide/course_cockpit.php', ['courseid' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'local_ai_task_guide_course_cockpit'
+    );
+}
