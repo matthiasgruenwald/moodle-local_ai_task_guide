@@ -29,7 +29,10 @@
  */
 
 const SELECTORS = {
-    BUTTON: '.local-ai-task-guide-promptimprove-button',
+    // Moodle moves a custom "class" attribute from createElement() onto this
+    // wrapping fitem div, not onto the <input> itself.
+    WRAPPER: '.local-ai-task-guide-promptimprove-button',
+    BUTTON: 'input[type="submit"], button[type="submit"]',
     PROMPT: '#id_prompt',
 };
 
@@ -47,15 +50,16 @@ const syncButtonState = (prompt, button) => {
  * Initialise all "Pruefen & verbessern" buttons currently present on the page.
  */
 export const init = () => {
-    document.querySelectorAll(SELECTORS.BUTTON).forEach((button) => {
-        if (button.dataset.promptimproveInitialised === '1') {
+    document.querySelectorAll(SELECTORS.WRAPPER).forEach((wrapper) => {
+        if (wrapper.dataset.promptimproveInitialised === '1') {
             return;
         }
-        button.dataset.promptimproveInitialised = '1';
+        wrapper.dataset.promptimproveInitialised = '1';
 
-        const form = button.closest('form');
+        const button = wrapper.querySelector(SELECTORS.BUTTON);
+        const form = wrapper.closest('form');
         const prompt = form ? form.querySelector(SELECTORS.PROMPT) : null;
-        if (!prompt) {
+        if (!button || !prompt) {
             return;
         }
 
@@ -63,7 +67,7 @@ export const init = () => {
         prompt.addEventListener('input', () => syncButtonState(prompt, button));
 
         button.addEventListener('click', () => {
-            button.classList.add('is-loading');
+            wrapper.classList.add('is-loading');
         });
     });
 };
