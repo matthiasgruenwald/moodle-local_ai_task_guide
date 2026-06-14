@@ -376,10 +376,8 @@ const setLocked = (root, locked) => {
  * the lock overlay didn't appear until the student tried to send, and auto-unlock
  * never restored access without a manual reload).
  *
- * Locking is applied immediately via {@see setLocked} — the overlay alone already
- * conceals the chat ("kein Teil-Zugriff"), no reload needed. Unlocking instead
- * reloads the page: it ends the locked session and also refreshes any other
- * Plenumsphase-dependent UI (e.g. the teacher's lock control) in one step.
+ * Both directions are applied in place via {@see setLocked} — neither needs a
+ * page reload, so an open chat panel and its messages stay visible/usable.
  *
  * @param {Element} root The widget root element.
  * @param {number} cmid The course module id of the activity.
@@ -394,12 +392,8 @@ const watchPlenumsphaseStatus = (root, cmid, initiallyLocked) => {
             return;
         }
 
-        if (status.locked) {
-            locked = true;
-            setLocked(root, true);
-        } else {
-            window.location.reload();
-        }
+        locked = status.locked;
+        setLocked(root, locked);
     }, PLENUMSPHASE_POLL_INTERVAL_MS);
 };
 
