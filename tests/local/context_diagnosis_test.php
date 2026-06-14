@@ -66,20 +66,6 @@ final class context_diagnosis_test extends \advanced_testcase {
     }
 
     /**
-     * Fehlende Instruktion → Gelb, Finding diagnosis_noinstruction.
-     */
-    public function test_yellow_when_description_empty(): void {
-        $ctx = new activity_context('Aufgabe', '', []);
-        $diag = context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
-
-        $this->assertSame(context_diagnosis::LEVEL_YELLOW, $diag->overall_level());
-        $levels = array_column($diag->findings(), 'level');
-        $keys   = array_column($diag->findings(), 'langkey');
-        $this->assertContains(context_diagnosis::LEVEL_YELLOW, $levels);
-        $this->assertContains('diagnosis_noinstruction', $keys);
-    }
-
-    /**
      * Mindestens 1 unreadable Bild → Gelb, Finding diagnosis_unreadableimage.
      */
     public function test_yellow_when_unreadable_images_present(): void {
@@ -142,16 +128,16 @@ final class context_diagnosis_test extends \advanced_testcase {
     }
 
     /**
-     * Rot schlägt Gelb: gleichzeitig leerer Prompt und leere Beschreibung → Rot.
+     * Rot schlägt Gelb: gleichzeitig leerer Prompt und fehlende Identität → Rot.
      */
-    public function test_red_beats_yellow_when_both_noprompt_and_noinstruction(): void {
-        $ctx = new activity_context('Aufgabe', '', []);
-        $diag = context_diagnosis::build($ctx, '', true, 'Mathebot', 'Hallo!', 'icon1');
+    public function test_red_beats_yellow_when_both_noprompt_and_noidentity(): void {
+        $ctx = $this->readable_context();
+        $diag = context_diagnosis::build($ctx, '', true, '', '', '');
 
         $this->assertSame(context_diagnosis::LEVEL_RED, $diag->overall_level());
         $keys = array_column($diag->findings(), 'langkey');
         $this->assertContains('diagnosis_noprompt', $keys);
-        $this->assertContains('diagnosis_noinstruction', $keys);
+        $this->assertContains('diagnosis_noidentity', $keys);
     }
 
     /**
