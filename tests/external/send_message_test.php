@@ -317,6 +317,27 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
+     * Upload-Modus "images": an image attachment without any text is accepted — sending an
+     * attachment alone must not be blocked by the empty-message check (issue #30).
+     */
+    public function test_message_with_attachment_only_is_accepted(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
+        $datauri = $this->image_data_uri();
+
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, '   ', $datauri, message::ATTACHMENTTYPE_IMAGE)
+        );
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
+        $this->assertNotNull($conversation);
+        $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
+        $this->assertSame($datauri, $stored->get('attachment'));
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored->get('attachmenttype'));
+    }
+
+    /**
      * Upload-Modus "images": a PDF attachment is rejected — only images are allowed in this mode
      * (Acceptance criterion: "images [...] lehnt PDF ab").
      */
@@ -350,6 +371,56 @@ final class send_message_test extends \advanced_testcase {
         $stored = message::get_for_conversation((int) $conversation->get('id'));
         $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored[0]->get('attachmenttype'));
         $this->assertSame(message::ATTACHMENTTYPE_PDF, $stored[1]->get('attachmenttype'));
+    }
+
+    /**
+     * Issue #24 ("exception_badmessageformat bei 2. Chatnachricht"): a second text message must
+     * reach request_text_reply()'s conversationcontext flow with the first exchange as non-empty
+     * history (Acceptance criterion: "Regressionstest für request_text_reply() mit nicht-leerem
+     * Verlauf").
+     */
+    public function test_second_text_message_reaches_conversationcontext_with_nonempty_history(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_OFF);
+
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Erste Frage an den Aufgabenbot.')
+        );
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Zweite Frage mit Verlauf.')
+        );
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
+        $stored = array_values(message::get_for_conversation((int) $conversation->get('id')));
+        $this->assertCount(2, $stored);
+        $this->assertSame('Erste Frage an den Aufgabenbot.', $stored[0]->get('message'));
+        $this->assertSame('Zweite Frage mit Verlauf.', $stored[1]->get('message'));
+    }
+
+    /**
+     * Issue #24: when the conversation history contains a message that originally had an image
+     * attachment, a subsequent text-only message must still reach request_text_reply()'s
+     * conversationcontext flow (Acceptance criterion: "Konversation mit ≥2 Nachrichten (mit [...]
+     * Bild-Anhang in der Historie) läuft ohne exception_badmessageformat").
+     */
+    public function test_second_text_message_with_image_attachment_in_history(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
+
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Hier ist mein Bild.', $this->image_data_uri(), message::ATTACHMENTTYPE_IMAGE)
+        );
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Und was bedeutet das?')
+        );
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
+        $stored = array_values(message::get_for_conversation((int) $conversation->get('id')));
+        $this->assertCount(2, $stored);
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored[0]->get('attachmenttype'));
+        $this->assertSame('', $stored[1]->get('attachmenttype'));
     }
 
     /**
