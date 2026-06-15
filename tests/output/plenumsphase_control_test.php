@@ -115,7 +115,9 @@ final class plenumsphase_control_test extends \advanced_testcase {
     /**
      * When the Plenumsphase is active with an auto-unlock expiry, the widget exports the
      * "locked until <time>" status text with the formatted expiry timestamp — surfacing
-     * the configured auto-unlock so the teacher can see when the chat reopens.
+     * the configured auto-unlock so the teacher can see when the chat reopens. Only the
+     * time of day is shown (no weekday/date, issue #32): the auto-unlock practically
+     * always happens on the same day.
      */
     public function test_control_exports_locked_state_with_expiry_in_status_text(): void {
         global $PAGE;
@@ -128,7 +130,7 @@ final class plenumsphase_control_test extends \advanced_testcase {
         $data = $control->export_for_template($PAGE->get_renderer('core'));
 
         $expected = get_string('plenumsphase_status_locked_until', 'local_ai_task_guide',
-            userdate($profile->get('lockeduntil')));
+            userdate($profile->get('lockeduntil'), get_string('strftimetime24', 'langconfig')));
         $this->assertTrue($data->locked);
         $this->assertSame($expected, $data->statustext);
     }

@@ -126,7 +126,7 @@ $string['teacherview_summary_error_generic'] = 'Die Zusammenfassung konnte gerad
 $string['plenumsphase_lock'] = 'Plenumsphase starten';
 $string['plenumsphase_unlock'] = 'Plenumsphase beenden';
 $string['plenumsphase_status_locked'] = 'Plenumsphase aktiv – der Aufgabenbot ist für Schüler:innen gesperrt.';
-$string['plenumsphase_status_locked_until'] = 'Plenumsphase aktiv – automatische Entsperrung um {$a}.';
+$string['plenumsphase_status_locked_until'] = 'Plenumsphase aktiv – automatische Entsperrung um {$a} Uhr.';
 $string['plenumsphase_status_unlocked'] = 'Plenumsphase nicht aktiv.';
 $string['plenumsphase_duration_label'] = 'Automatische Entsperrung nach (Minuten, leer = unbegrenzt)';
 $string['plenumsphase_duration_help'] = 'Maximal {$a} Minuten. Leer lassen für eine unbegrenzte Sperre, die du jederzeit manuell beenden kannst.';
