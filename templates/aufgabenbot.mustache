@@ -75,16 +75,13 @@
     </button>
 
     <section id="aufgabenbot-panel-{{cmid}}"
-             class="aufgabenbot-panel"
+             class="aufgabenbot-panel card"
              data-region="aufgabenbot-panel"
              data-locked="{{#locked}}1{{/locked}}{{^locked}}0{{/locked}}"
              hidden>
-        <header class="aufgabenbot-header">
-            <span class="aufgabenbot-header-title">{{title}}</span>
-            <button type="button" class="aufgabenbot-close" data-action="aufgabenbot-close" title="{{closetitle}}">
-                <span aria-hidden="true">&times;</span>
-                <span class="sr-only">{{closetitle}}</span>
-            </button>
+        <header class="aufgabenbot-header card-header d-flex align-items-center justify-content-between">
+            <span class="aufgabenbot-header-title fw-bold">{{title}}</span>
+            <button type="button" class="btn-close" data-action="aufgabenbot-close" aria-label="{{closetitle}}" title="{{closetitle}}"></button>
         </header>
 
         {{!
@@ -101,15 +98,16 @@
             <p class="aufgabenbot-lock-overlay-message">{{lockedmessage}}</p>
         </div>
 
-        <p class="aufgabenbot-hint">{{hint}}</p>
+        <div class="card-body">
+        <p class="aufgabenbot-hint text-muted small">{{hint}}</p>
 
-        <ul class="aufgabenbot-messages" data-region="aufgabenbot-messages" aria-live="polite">
+        <ul class="aufgabenbot-messages list-unstyled" data-region="aufgabenbot-messages" aria-live="polite">
             {{#messages}}
-                <li class="aufgabenbot-message {{#isstudent}}aufgabenbot-message-student{{/isstudent}}{{#isbot}}aufgabenbot-message-bot{{/isbot}}">
+                <li class="aufgabenbot-message alert mb-2 {{#isstudent}}alert-primary aufgabenbot-message-student{{/isstudent}}{{#isbot}}alert-light aufgabenbot-message-bot{{/isbot}}">
                     {{#hasattachment}}
-                        <img class="aufgabenbot-message-attachment" src="{{attachment}}" alt="">
+                        <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
                     {{/hasattachment}}
-                    <span>{{message}}</span>
+                    <span>{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</span>
                 </li>
             {{/messages}}
         </ul>
@@ -127,8 +125,9 @@
             </button>
         </div>
         {{/showupload}}
+        </div>
 
-        <form class="aufgabenbot-form" data-region="aufgabenbot-form">
+        <form class="aufgabenbot-form card-footer d-flex align-items-end gap-2" data-region="aufgabenbot-form">
             {{#showupload}}
             <input type="file"
                    class="aufgabenbot-upload-input"
@@ -136,7 +135,7 @@
                    accept="{{uploadaccept}}"
                    hidden>
             <button type="button"
-                    class="aufgabenbot-upload"
+                    class="aufgabenbot-upload btn btn-outline-secondary"
                     data-action="aufgabenbot-upload"
                     data-allows-pdf="{{#uploadallowspdf}}1{{/uploadallowspdf}}{{^uploadallowspdf}}0{{/uploadallowspdf}}"
                     title="{{uploadtitle}}">
@@ -145,11 +144,11 @@
             {{/showupload}}
             <label class="sr-only" for="aufgabenbot-input-{{cmid}}">{{messageplaceholder}}</label>
             <textarea id="aufgabenbot-input-{{cmid}}"
-                      class="aufgabenbot-input"
+                      class="aufgabenbot-input form-control"
                       data-region="aufgabenbot-input"
                       placeholder="{{messageplaceholder}}"
                       rows="2"></textarea>
-            <button type="submit" class="aufgabenbot-send" data-action="aufgabenbot-send">{{sendtitle}}</button>
+            <button type="submit" class="aufgabenbot-send btn btn-primary" data-action="aufgabenbot-send">{{sendtitle}}</button>
         </form>
     </section>
 </div>

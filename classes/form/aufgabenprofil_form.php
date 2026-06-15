@@ -65,7 +65,7 @@ class aufgabenprofil_form extends \core\form\persistent {
         $mform->addElement('textarea', 'prompt', get_string('profile_prompt', 'local_ai_task_guide'),
             ['rows' => 12, 'cols' => 60]);
         $mform->setType('prompt', PARAM_RAW);
-        $mform->addElement('static', 'prompt_help', '', get_string('profile_prompt_help', 'local_ai_task_guide'));
+        $mform->addHelpButton('prompt', 'profile_prompt', 'local_ai_task_guide');
 
         // Directly below the Aufgabenprompt field (Issue #19 UAT): saves the form and
         // continues to the Prompt-Werkzeug. JS enables/disables this button live based on

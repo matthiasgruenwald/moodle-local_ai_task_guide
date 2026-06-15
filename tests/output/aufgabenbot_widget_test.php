@@ -206,4 +206,39 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertSame('bot', $data->messages[1]->sender);
         $this->assertSame('Meine erste Antwort.', $data->messages[1]->message);
     }
+
+    /**
+     * Bot replies arrive as HTML from the AI tool and must be rendered as such —
+     * otherwise tags like `<p>` show up as visible raw text (issue #21, HITL
+     * 12.06 finding "Textdarstellung vom Bot ist anscheinend noch reiner Text").
+     * Student messages are user input and stay HTML-escaped (XSS protection).
+     */
+    public function test_widget_renders_bot_messages_as_html_and_escapes_student_messages(): void {
+        global $PAGE;
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $conversation = new conversation(0, (object) ['cmid' => 7, 'userid' => $student->id]);
+        $conversation->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => '<b>Hallo</b>',
+        ]))->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_BOT,
+            'message' => '<p>Antwort</p>',
+        ]))->create();
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $widget = new aufgabenbot_widget(7, $profile);
+        $renderer = $PAGE->get_renderer('core');
+        $data = $widget->export_for_template($renderer);
+        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+
+        $this->assertStringContainsString('<p>Antwort</p>', $html);
+        $this->assertStringContainsString('&lt;b&gt;Hallo&lt;/b&gt;', $html);
+    }
 }

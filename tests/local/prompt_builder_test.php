@@ -161,6 +161,47 @@ final class prompt_builder_test extends \advanced_testcase {
     }
 
     /**
+     * Issue #24 ("exception_badmessageformat bei 2. Chatnachricht"): the conversationcontext
+     * array built for a non-empty history must be accepted by
+     * `aitool_chatgpt\connector::get_prompt_data()` — its sender vocabulary ('user'/'ai'/'system')
+     * is exactly what {@see prompt_builder::build_conversation_context()} produces. Reproduces
+     * the request_text_reply() flow for a 2nd message whose history contains a student message
+     * (which originally carried an image attachment — irrelevant here, conversationcontext only
+     * forwards sender/message) and a bot reply.
+     */
+    public function test_conversation_context_is_accepted_by_chatgpt_connector_with_nonempty_history(): void {
+        $profile = $this->profile();
+        $history = [
+            ['sender' => 'user', 'message' => 'Hier ist mein Bild. Was zeigt es?'],
+            ['sender' => 'assistant', 'message' => 'Ich beschreibe es dir gleich.'],
+        ];
+
+        $conversationcontext = prompt_builder::build_conversation_context($profile, $this->context('Aufgabe 1'), $history);
+
+        $instance = $this->getMockBuilder(\aitool_chatgpt\instance::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $instance->method('get_model')->willReturn('gpt-4o');
+        $instance->method('azure_enabled')->willReturn(false);
+        $instance->method('get_temperature')->willReturn(0.7);
+        $connector = new \aitool_chatgpt\connector($instance);
+
+        $requestoptions = new \local_ai_manager\request_options(
+            new \aipurpose_chat\purpose(),
+            \context_system::instance(),
+            'local_ai_task_guide',
+            ['conversationcontext' => $conversationcontext]
+        );
+
+        $promptdata = $connector->get_prompt_data('Und jetzt?', $requestoptions);
+
+        $this->assertSame(
+            ['system', 'user', 'assistant', 'user'],
+            array_column($promptdata['messages'], 'role')
+        );
+    }
+
+    /**
      * Issue #4: when the activity has readable images, the bot must be routed through the
      * `itt` purpose instead, whose connector understands neither `conversationcontext` nor
      * multiple messages (see Issue #4 comment "Erkenntnisse aus Spike #1": only `prompttext`

@@ -134,7 +134,7 @@ class message extends persistent {
      * @return bool|lang_string True if valid, a lang_string describing the problem otherwise.
      */
     protected function validate_message($value) {
-        if (trim((string) $value) === '') {
+        if (trim((string) $value) === '' && trim((string) $this->get('attachment')) === '') {
             return new lang_string('aufgabenbot_emptymessage', 'local_ai_task_guide');
         }
 
