@@ -76,13 +76,19 @@ class hook_callbacks {
 
         $context = context_module::instance($cm->id);
 
+        self::inject_config_icon($cm, $context);
         self::inject_plenumsphase_control($cm, $context);
 
         if (!aufgabenbot::is_visible_for($cm, (int) $USER->id)) {
             return;
         }
 
-        if (!has_capability('local/ai_task_guide:use', $context)) {
+        // Issue #22: teachers with manageprofile/viewstudentchats see the same
+        // Aufgabenbot-Avatar as students, so they can test the bot in their own role.
+        $canusebot = has_capability('local/ai_task_guide:use', $context)
+            || has_capability('local/ai_task_guide:manageprofile', $context)
+            || has_capability('local/ai_task_guide:viewstudentchats', $context);
+        if (!$canusebot) {
             return;
         }
 
@@ -96,6 +102,27 @@ class hook_callbacks {
         $renderer = $PAGE->get_renderer('local_ai_task_guide');
         echo $renderer->render_aufgabenbot((int) $cm->id, $profile);
         $PAGE->requires->js_call_amd('local_ai_task_guide/aufgabenbot', 'init');
+    }
+
+    /**
+     * Inject the Gear-Icon entry point to the Aufgabenprofil-Editor.
+     *
+     * Shown next to the Aufgabenbot-Avatar for teachers with `manageprofile`,
+     * even before an Aufgabenprofil exists for the activity (issue #22) —
+     * unlike the Avatar itself, which requires an active profile.
+     *
+     * @param cm_info $cm The course module the current page belongs to.
+     * @param context_module $context The course module's context.
+     */
+    private static function inject_config_icon(cm_info $cm, context_module $context): void {
+        global $PAGE;
+
+        if (!has_capability('local/ai_task_guide:manageprofile', $context)) {
+            return;
+        }
+
+        $renderer = $PAGE->get_renderer('local_ai_task_guide');
+        echo $renderer->render_aufgabenbot_config_icon((int) $cm->id);
     }
 
     /**

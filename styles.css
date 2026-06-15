@@ -49,6 +49,30 @@
     opacity: 0.2;
 }
 
+/**
+ * Gear-Icon: eigener Einstiegspunkt zum Aufgabenprofil-Editor, gestapelt ueber
+ * dem Aufgabenbot-Avatar (analog MooGPT .config-icon) — Issue #22.
+ */
+.local-ai-task-guide-aufgabenbot-config {
+    position: fixed;
+    right: 1rem;
+    bottom: 4.5rem;
+    z-index: 400;
+}
+
+.local-ai-task-guide-aufgabenbot-config .aufgabenbot-config-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    background: var(--body-bg, #fff);
+    font-size: 1.25rem;
+    text-decoration: none;
+}
+
 .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     position: absolute;
     right: 0;
