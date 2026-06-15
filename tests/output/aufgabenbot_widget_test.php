@@ -131,6 +131,49 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
+     * The launcher shows the Bot-Titel above the (placeholder or avatar) icon —
+     * both always together, no "title instead of icon" toggle (issue #29).
+     *
+     * @dataProvider icon_provider
+     * @param string $icon
+     */
+    public function test_launcher_title_is_rendered_above_the_icon(string $icon): void {
+        global $PAGE;
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => 7,
+            'prompt' => 'Hilf bei Bruchrechnen.',
+            'title' => 'Mathe-Coach',
+            'icon' => $icon,
+        ]);
+
+        $widget = new aufgabenbot_widget(7, $profile);
+        $renderer = $PAGE->get_renderer('core');
+        $data = $widget->export_for_template($renderer);
+
+        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+
+        $titlepos = strpos($html, 'aufgabenbot-launcher-title');
+        $iconpos = strpos($html, 'aufgabenbot-icon');
+
+        $this->assertNotFalse($titlepos);
+        $this->assertNotFalse($iconpos);
+        $this->assertLessThan($iconpos, $titlepos, 'Bot-Titel muss vor (oberhalb) dem Icon stehen.');
+    }
+
+    /**
+     * Data provider with and without a configured avatar/icon.
+     *
+     * @return array
+     */
+    public static function icon_provider(): array {
+        return [
+            'ohne Avatar (Platzhalter-Icon)' => [''],
+            'mit Avatar' => ['robot'],
+        ];
+    }
+
+    /**
      * Existing messages for the current student are exported so a page reload keeps
      * the conversation visible instead of starting with an empty chat panel.
      */
