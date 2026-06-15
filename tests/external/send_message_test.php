@@ -317,6 +317,27 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
+     * Upload-Modus "images": an image attachment without any text is accepted — sending an
+     * attachment alone must not be blocked by the empty-message check (issue #30).
+     */
+    public function test_message_with_attachment_only_is_accepted(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
+        $datauri = $this->image_data_uri();
+
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, '   ', $datauri, message::ATTACHMENTTYPE_IMAGE)
+        );
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
+        $this->assertNotNull($conversation);
+        $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
+        $this->assertSame($datauri, $stored->get('attachment'));
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored->get('attachmenttype'));
+    }
+
+    /**
      * Upload-Modus "images": a PDF attachment is rejected — only images are allowed in this mode
      * (Acceptance criterion: "images [...] lehnt PDF ab").
      */
