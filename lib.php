@@ -37,6 +37,10 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
         return;
     }
 
+    if (!\local_ai_task_guide\kurseinstellung::is_enabled_for_course((int) $PAGE->cm->course)) {
+        return;
+    }
+
     $modulesettings = $nav->find('modulesettings', navigation_node::TYPE_SETTING);
     if (!$modulesettings) {
         return;
@@ -74,6 +78,10 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
  */
 function local_ai_task_guide_extend_navigation_course(navigation_node $coursenode, stdClass $course, context $context): void {
     if (!has_capability('local/ai_task_guide:viewstudentchats', $context)) {
+        return;
+    }
+
+    if (!\local_ai_task_guide\kurseinstellung::is_enabled_for_course((int) $course->id)) {
         return;
     }
 
