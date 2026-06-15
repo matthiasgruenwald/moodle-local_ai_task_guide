@@ -53,11 +53,12 @@ $string['profile_activated'] = 'Aufgabenprofil activated. The Aufgabenbot is now
 $string['profile_deactivate'] = 'Deactivate Aufgabenbot (back to draft)';
 $string['profile_deactivated'] = 'Aufgabenprofil set back to draft. Chats, summaries and profile data are kept.';
 $string['profile_saved'] = 'Aufgabenprofil saved.';
-$string['profile_editor_shortcut'] = 'Edit Aufgabenprofil';
+$string['profile_editor_shortcut'] = 'Aufgabenchatbot: Settings';
 
 // Aufgabenprofil: error messages.
 $string['error_activatewithoutprompt'] = 'Activation requires a non-empty Aufgabenprompt.';
 $string['error_invalidcmid'] = 'Invalid activity (cmid) for the Aufgabenprofil.';
+$string['error_invalidcourseid'] = 'Invalid course for the Aufgabenchatbot course setting.';
 $string['error_invalidstatus'] = 'Invalid Profilstatus. Allowed values are "draft" and "active".';
 $string['error_invaliduploadmode'] = 'Invalid Upload-Modus. Allowed values are "off", "images" and "files".';
 $string['error_noprofile'] = 'No Aufgabenprofil exists for this activity yet.';
@@ -103,7 +104,7 @@ $string['aufgabenbot_upload_error_pdflibrary'] = 'The PDF library could not be l
 $string['aufgabenbot_upload_error_processing'] = 'The file could not be processed.';
 
 // Lehreransicht: header, tabs, Schuelerchats, Zusammenfassung (#6).
-$string['teacherview_nav'] = 'Teacher view';
+$string['teacherview_nav'] = 'Aufgabenchatbot: Teacher view';
 $string['teacherview_title'] = 'Teacher view: {$a}';
 $string['teacherview_tab_profile'] = 'Aufgabenprofil';
 $string['teacherview_tab_chats'] = 'Schülerchats';
@@ -172,7 +173,7 @@ $string['improve_prompt_error_noprompt']  = 'The prompt tool requires a non-empt
 $string['improve_prompt_error_generic']   = 'The improvement suggestion could not be generated. Please try again later.';
 
 // Course cockpit: overview of all activities and Aufgabenprofile (#8).
-$string['cockpit_nav'] = 'Course Cockpit';
+$string['cockpit_nav'] = 'Aufgabenchatbot: Cockpit';
 $string['cockpit_title'] = 'Course Cockpit: {$a}';
 $string['cockpit_empty'] = 'No supported activities found in this course.';
 $string['cockpit_status_noprofile'] = 'No profile';
@@ -181,3 +182,8 @@ $string['cockpit_col_module'] = 'Type';
 $string['cockpit_col_status'] = 'Profile status';
 $string['cockpit_col_actions'] = 'Actions';
 $string['cockpit_editprofile'] = 'Edit Aufgabenprofil';
+
+// Kurseinstellung: enable Aufgabenchatbot per course (#23).
+$string['coursesetting_header'] = 'Aufgabenchatbot';
+$string['coursesetting_enabled'] = 'Use Aufgabenchatbot for activities in this course';
+$string['coursesetting_enabled_help'] = 'When disabled, no Aufgabenchatbot entries (gear menu, gear icon, Aufgabenbot avatar, course cockpit) appear on activities in this course.';

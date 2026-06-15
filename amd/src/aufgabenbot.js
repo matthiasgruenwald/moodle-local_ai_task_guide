@@ -602,11 +602,10 @@ const initWidget = (root) => {
         event.preventDefault();
 
         const message = input.value.trim();
-        if (message === '') {
+        const attachment = upload.getAttachment();
+        if (message === '' && !attachment) {
             return;
         }
-
-        const attachment = upload.getAttachment();
 
         input.value = '';
         input.disabled = true;

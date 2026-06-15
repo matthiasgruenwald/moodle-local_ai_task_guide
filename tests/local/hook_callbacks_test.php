@@ -25,7 +25,9 @@
 namespace local_ai_task_guide\local;
 
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\kurseinstellung;
 use core\hook\output\before_footer_html_generation;
+use core_course\hook\after_form_submission;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -45,12 +47,147 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
-     * The activity page hook receives Moodle's resolved cm_info object via $PAGE->cm.
+     * Set up a course, a page activity, an enrolled user and (optionally) an Aufgabenprofil,
+     * then point $PAGE at that activity the way Moodle does on a real activity page.
      *
-     * Teachers with `manageplenumsphase` should see the activity-page shortcut
-     * without a TypeError from the Plenumsphase injection helper.
+     * @param string $rolearchetype Role shortname to enrol the acting user with ('student'/'teacher').
+     * @param string|null $profilestatus null = no Aufgabenprofil, otherwise
+     *        {@see aufgabenprofil::STATUS_DRAFT} or {@see aufgabenprofil::STATUS_ACTIVE}.
+     * @return \cm_info The resolved course module, matching $PAGE->cm on a real request.
      */
-    public function test_activity_page_hook_accepts_cm_info_when_rendering_plenumsphase_control(): void {
+    private function setup_activity_page(string $rolearchetype, ?string $profilestatus): \cm_info {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $user = $generator->create_user();
+        $generator->enrol_user($user->id, $course->id, $rolearchetype);
+        $this->setUser($user);
+
+        if ($profilestatus !== null) {
+            $profile = new aufgabenprofil(0, (object) [
+                'cmid' => $page->cmid,
+                'prompt' => 'Hilf bei dieser Aufgabe.',
+            ]);
+            $profile->create();
+            if ($profilestatus === aufgabenprofil::STATUS_ACTIVE) {
+                $profile->activate();
+            }
+        }
+
+        $modinfo = get_fast_modinfo($course, $user->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        return $cm;
+    }
+
+    /**
+     * Dispatch the activity-page hook and capture whatever it echoes.
+     *
+     * @return string The captured output.
+     */
+    private function render_before_footer_hook(): string {
+        global $PAGE;
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            return ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+    }
+
+    /**
+     * Issue #25 acceptance criteria — all combinations of Aufgabenprofil state
+     * (none / draft / active) and `manageplenumsphase` capability (teacher / student).
+     * The Plenumsphase control must appear only when the capability is present AND an
+     * Aufgabenprofil exists AND it is active.
+     */
+    public function test_plenumsphase_control_hidden_when_no_profile_exists_with_capability(): void {
+        $this->setup_activity_page('teacher', null);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_hidden_when_no_profile_exists_without_capability(): void {
+        $this->setup_activity_page('student', null);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * 12.06 #5: a draft Aufgabenprofil must no longer show the Plenumsphase control,
+     * even for a teacher with `manageplenumsphase` — at `draft` the Aufgabenbot is
+     * unreachable for students, so the control would be irrelevant/confusing.
+     *
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_hidden_for_draft_profile_with_capability(): void {
+        $this->setup_activity_page('teacher', aufgabenprofil::STATUS_DRAFT);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_hidden_for_draft_profile_without_capability(): void {
+        $this->setup_activity_page('student', aufgabenprofil::STATUS_DRAFT);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_hidden_for_active_profile_without_capability(): void {
+        $this->setup_activity_page('student', aufgabenprofil::STATUS_ACTIVE);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * 14.06 finding: with an active Aufgabenprofil and `manageplenumsphase`, the
+     * Plenumsphase control must reliably appear on the activity page — this is the
+     * only combination where it is shown.
+     *
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_shown_for_active_profile_with_capability(): void {
+        $cm = $this->setup_activity_page('teacher', aufgabenprofil::STATUS_ACTIVE);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringContainsString('data-region="plenumsphase-control"', $output);
+        $this->assertStringContainsString('data-cmid="' . $cm->id . '"', $output);
+    }
+
+    /**
+     * Without the Kurseinstellung, the activity-page hook must inject nothing
+     * at all — neither the Plenumsphase control nor the Aufgabenbot widget
+     * (issue #23).
+     */
+    public function test_activity_page_hook_injects_nothing_when_course_setting_disabled(): void {
         global $PAGE;
 
         $generator = $this->getDataGenerator();
@@ -63,6 +200,7 @@ final class hook_callbacks_test extends \advanced_testcase {
         $profile = new aufgabenprofil(0, (object) [
             'cmid' => $page->cmid,
             'prompt' => 'Hilf bei dieser Aufgabe.',
+            'status' => 'active',
         ]);
         $profile->create();
 
@@ -81,8 +219,268 @@ final class hook_callbacks_test extends \advanced_testcase {
             throw $exception;
         }
 
-        $this->assertStringContainsString('data-region="plenumsphase-control"', $output);
-        $this->assertStringContainsString('data-cmid="' . $cm->id . '"', $output);
+        $this->assertSame('', $output);
     }
 
+    /**
+     * Teachers with `manageprofile` see the Gear-Icon next to the Aufgabenbot-Avatar
+     * even when no Aufgabenprofil exists yet for the activity (issue #22) — unlike
+     * the Avatar itself, which requires an active profile.
+     */
+    public function test_activity_page_hook_shows_config_icon_for_manageprofile_without_profile(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            $output = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $this->assertStringContainsString('data-region="aufgabenbot-config-icon"', $output);
+        $this->assertStringContainsString('cmid=' . $cm->id, $output);
+    }
+
+    /**
+     * Students (without `manageprofile`) must not see the Gear-Icon.
+     */
+    public function test_activity_page_hook_hides_config_icon_without_manageprofile(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $student = $generator->create_user();
+        $generator->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        $modinfo = get_fast_modinfo($course, $student->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            $output = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $this->assertStringNotContainsString('data-region="aufgabenbot-config-icon"', $output);
+    }
+
+    /**
+     * Teachers with `manageprofile` can see and use the Aufgabenbot-Avatar/Chat-Widget
+     * for an active Aufgabenprofil — same view as students — so they can test the bot
+     * in their own role without switching to the student role (issue #22).
+     */
+    public function test_activity_page_hook_shows_aufgabenbot_widget_for_teacher_with_manageprofile(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $page->cmid,
+            'prompt' => 'Hilf bei dieser Aufgabe.',
+        ]);
+        $profile->create();
+        $profile->activate();
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            $output = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $this->assertStringContainsString('data-region="aufgabenbot"', $output);
+        $this->assertStringContainsString('data-region="aufgabenbot-config-icon"', $output);
+    }
+
+    /**
+     * Non-editing teachers (with `viewstudentchats` but without `manageprofile`)
+     * also see the Aufgabenbot-Avatar for an active Aufgabenprofil (issue #22) —
+     * but not the Gear-Icon, which requires `manageprofile`.
+     */
+    public function test_activity_page_hook_shows_aufgabenbot_widget_without_config_icon_for_teacher_with_viewstudentchats_only(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $page->cmid,
+            'prompt' => 'Hilf bei dieser Aufgabe.',
+        ]);
+        $profile->create();
+        $profile->activate();
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            $output = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $this->assertStringContainsString('data-region="aufgabenbot"', $output);
+        $this->assertStringNotContainsString('data-region="aufgabenbot-config-icon"', $output);
+    }
+
+    /**
+     * Build a testable course edit form for the given course.
+     *
+     * @param \stdClass $course
+     * @return \testable_course_edit_form
+     */
+    private function build_course_edit_form(\stdClass $course): \testable_course_edit_form {
+        global $CFG, $DB, $PAGE;
+
+        require_once($CFG->dirroot . '/course/tests/fixtures/testable_course_edit_form.php');
+
+        $category = $DB->get_record('course_categories', ['id' => $course->category]);
+        $args = [
+            'course' => $course,
+            'category' => $category,
+            'editoroptions' => [
+                'context' => \context_course::instance($course->id),
+                'subdirs' => 0,
+            ],
+            'returnto' => new \moodle_url('/'),
+            'returnurl' => new \moodle_url('/'),
+        ];
+
+        $PAGE->set_course($course);
+
+        return new \testable_course_edit_form(null, $args);
+    }
+
+    /**
+     * The course edit form gains the "Aufgabenchatbot für Aktivitäten in diesem
+     * Kurs nutzen" checkbox (issue #23).
+     */
+    public function test_course_edit_form_contains_aufgabenchatbot_checkbox(): void {
+        $course = $this->getDataGenerator()->create_course();
+
+        $courseform = $this->build_course_edit_form($course);
+
+        $this->assertTrue($courseform->get_quick_form()->elementExists('local_ai_task_guide_enabled'));
+    }
+
+    /**
+     * The checkbox default reflects the persisted Kurseinstellung for an
+     * existing course (issue #23).
+     */
+    public function test_course_edit_form_default_reflects_kurseinstellung(): void {
+        $course = $this->getDataGenerator()->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+
+        $courseform = $this->build_course_edit_form($course);
+        $courseform->definition_after_data();
+
+        $mform = $courseform->get_quick_form();
+        $this->assertEquals(1, $mform->_defaultValues['local_ai_task_guide_enabled']);
+    }
+
+    /**
+     * New courses without a Kurseinstellung default the checkbox to unchecked
+     * (opt-in, issue #23).
+     */
+    public function test_course_edit_form_default_is_disabled_without_kurseinstellung(): void {
+        $course = $this->getDataGenerator()->create_course();
+
+        $courseform = $this->build_course_edit_form($course);
+        $courseform->definition_after_data();
+
+        $mform = $courseform->get_quick_form();
+        $this->assertEquals(0, $mform->_defaultValues['local_ai_task_guide_enabled']);
+    }
+
+    /**
+     * Submitting the course edit form with the checkbox ticked enables the
+     * Aufgabenchatbot for that course (issue #23).
+     */
+    public function test_form_submission_enables_kurseinstellung(): void {
+        $course = $this->getDataGenerator()->create_course();
+
+        $hook = new after_form_submission((object) ['id' => $course->id, 'local_ai_task_guide_enabled' => 1]);
+        hook_callbacks::handle_after_form_submission($hook);
+
+        $this->assertTrue(kurseinstellung::is_enabled_for_course($course->id));
+    }
+
+    /**
+     * Submitting the course edit form with the checkbox unticked disables the
+     * Aufgabenchatbot for that course (issue #23).
+     */
+    public function test_form_submission_disables_kurseinstellung(): void {
+        $course = $this->getDataGenerator()->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+
+        $hook = new after_form_submission((object) ['id' => $course->id, 'local_ai_task_guide_enabled' => 0]);
+        hook_callbacks::handle_after_form_submission($hook);
+
+        $this->assertFalse(kurseinstellung::is_enabled_for_course($course->id));
+    }
+
+    /**
+     * The after_form_submission hook also fires for course creations/updates
+     * that have nothing to do with our course edit form (e.g. generators,
+     * restore, other plugins' forms) — those must not touch the
+     * Kurseinstellung (issue #23).
+     */
+    public function test_form_submission_without_course_setting_field_does_not_change_kurseinstellung(): void {
+        $course = $this->getDataGenerator()->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+
+        $hook = new after_form_submission((object) ['id' => $course->id, 'fullname' => 'Updated name']);
+        hook_callbacks::handle_after_form_submission($hook);
+
+        $this->assertTrue(kurseinstellung::is_enabled_for_course($course->id));
+    }
 }
