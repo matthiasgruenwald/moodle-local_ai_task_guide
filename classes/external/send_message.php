@@ -130,7 +130,7 @@ class send_message extends external_api {
             throw new moodle_exception('aufgabenbot_error_locked', 'local_ai_task_guide');
         }
 
-        if ($message === '') {
+        if ($message === '' && $attachment === '') {
             throw new moodle_exception('aufgabenbot_emptymessage', 'local_ai_task_guide');
         }
         if (\core_text::strlen($message) > message::MAX_MESSAGE_LENGTH) {
