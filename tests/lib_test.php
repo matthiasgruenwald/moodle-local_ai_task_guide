@@ -53,6 +53,7 @@ final class lib_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
+        \local_ai_task_guide\kurseinstellung::set_enabled_for_course($course->id, true);
         $page = $generator->create_module('page', ['course' => $course->id]);
         $teacher = $generator->create_user();
         $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
@@ -81,6 +82,7 @@ final class lib_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
+        \local_ai_task_guide\kurseinstellung::set_enabled_for_course($course->id, true);
         $page = $generator->create_module('page', ['course' => $course->id]);
         $teacher = $generator->create_user();
         $generator->enrol_user($teacher->id, $course->id, 'teacher');
@@ -109,6 +111,7 @@ final class lib_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
+        \local_ai_task_guide\kurseinstellung::set_enabled_for_course($course->id, true);
         $page = $generator->create_module('page', ['course' => $course->id]);
         $teacher = $generator->create_user();
         $generator->enrol_user($teacher->id, $course->id, 'teacher');
@@ -142,6 +145,7 @@ final class lib_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
+        \local_ai_task_guide\kurseinstellung::set_enabled_for_course($course->id, true);
         $teacher = $generator->create_user();
         $generator->enrol_user($teacher->id, $course->id, 'teacher');
         $this->setUser($teacher);
@@ -171,6 +175,61 @@ final class lib_test extends \advanced_testcase {
         $student = $generator->create_user();
         $generator->enrol_user($student->id, $course->id, 'student');
         $this->setUser($student);
+
+        $context = \context_course::instance($course->id);
+        $coursenode = \navigation_node::create('Kurseinstellungen', null, \navigation_node::TYPE_COURSE, null, 'courseadmin');
+
+        \local_ai_task_guide_extend_navigation_course($coursenode, $course, $context);
+
+        $this->assertFalse($coursenode->get('local_ai_task_guide_course_cockpit'));
+    }
+
+    /**
+     * Without the Kurseinstellung, the activity settings navigation must not
+     * gain any local_ai_task_guide entries, even for an editing teacher who
+     * holds both manageprofile and viewstudentchats (issue #23).
+     */
+    public function test_activity_settings_navigation_hides_entries_when_course_setting_disabled(): void {
+        global $CFG, $PAGE;
+
+        require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $context = \context_module::instance($cm->id);
+        $PAGE->set_cm($cm, $course);
+        $PAGE->set_context($context);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+
+        \local_ai_task_guide_extend_settings_navigation($PAGE->settingsnav, $context);
+        $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
+
+        $this->assertFalse($modulesettings->get('local_ai_task_guide_profile_editor'));
+        $this->assertFalse($modulesettings->get('local_ai_task_guide_teacher_view'));
+    }
+
+    /**
+     * Without the Kurseinstellung, the Kurs-Cockpit link must not appear in
+     * the course administration menu, even for a teacher with
+     * viewstudentchats (issue #23).
+     */
+    public function test_course_navigation_hides_cockpit_link_when_course_setting_disabled(): void {
+        global $CFG;
+
+        require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
 
         $context = \context_course::instance($course->id);
         $coursenode = \navigation_node::create('Kurseinstellungen', null, \navigation_node::TYPE_COURSE, null, 'courseadmin');

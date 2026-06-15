@@ -58,6 +58,7 @@ $string['profile_editor_shortcut'] = 'Aufgabenchatbot: Einstellungen';
 // Aufgabenprofil: Fehlermeldungen.
 $string['error_activatewithoutprompt'] = 'Aktivierung ist nur mit nicht-leerem Aufgabenprompt möglich.';
 $string['error_invalidcmid'] = 'Ungültige Aktivität (cmid) für das Aufgabenprofil.';
+$string['error_invalidcourseid'] = 'Ungültiger Kurs für die Aufgabenchatbot-Kurseinstellung.';
 $string['error_invalidstatus'] = 'Ungültiger Profilstatus. Erlaubt sind „draft" und „active".';
 $string['error_invaliduploadmode'] = 'Ungültiger Upload-Modus. Erlaubt sind „off", „images" und „files".';
 $string['error_noprofile'] = 'Für diese Aktivität existiert noch kein Aufgabenprofil.';
@@ -181,3 +182,8 @@ $string['cockpit_col_module'] = 'Typ';
 $string['cockpit_col_status'] = 'Profilstatus';
 $string['cockpit_col_actions'] = 'Aktionen';
 $string['cockpit_editprofile'] = 'Aufgabenprofil bearbeiten';
+
+// Kurseinstellung: Aufgabenchatbot pro Kurs aktivieren (#23).
+$string['coursesetting_header'] = 'Aufgabenchatbot';
+$string['coursesetting_enabled'] = 'Aufgabenchatbot für Aktivitäten in diesem Kurs nutzen';
+$string['coursesetting_enabled_help'] = 'Wenn deaktiviert, erscheinen keine Aufgabenchatbot-Einträge (Zahnrad-Menü, Gear-Icon, Aufgabenbot-Avatar, Kurs-Cockpit) bei Aktivitäten dieses Kurses.';

@@ -58,6 +58,7 @@ $string['profile_editor_shortcut'] = 'Aufgabenchatbot: Settings';
 // Aufgabenprofil: error messages.
 $string['error_activatewithoutprompt'] = 'Activation requires a non-empty Aufgabenprompt.';
 $string['error_invalidcmid'] = 'Invalid activity (cmid) for the Aufgabenprofil.';
+$string['error_invalidcourseid'] = 'Invalid course for the Aufgabenchatbot course setting.';
 $string['error_invalidstatus'] = 'Invalid Profilstatus. Allowed values are "draft" and "active".';
 $string['error_invaliduploadmode'] = 'Invalid Upload-Modus. Allowed values are "off", "images" and "files".';
 $string['error_noprofile'] = 'No Aufgabenprofil exists for this activity yet.';
@@ -181,3 +182,8 @@ $string['cockpit_col_module'] = 'Type';
 $string['cockpit_col_status'] = 'Profile status';
 $string['cockpit_col_actions'] = 'Actions';
 $string['cockpit_editprofile'] = 'Edit Aufgabenprofil';
+
+// Kurseinstellung: enable Aufgabenchatbot per course (#23).
+$string['coursesetting_header'] = 'Aufgabenchatbot';
+$string['coursesetting_enabled'] = 'Use Aufgabenchatbot for activities in this course';
+$string['coursesetting_enabled_help'] = 'When disabled, no Aufgabenchatbot entries (gear menu, gear icon, Aufgabenbot avatar, course cockpit) appear on activities in this course.';
