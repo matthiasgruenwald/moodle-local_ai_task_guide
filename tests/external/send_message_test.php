@@ -353,6 +353,56 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
+     * Issue #24 ("exception_badmessageformat bei 2. Chatnachricht"): a second text message must
+     * reach request_text_reply()'s conversationcontext flow with the first exchange as non-empty
+     * history (Acceptance criterion: "Regressionstest für request_text_reply() mit nicht-leerem
+     * Verlauf").
+     */
+    public function test_second_text_message_reaches_conversationcontext_with_nonempty_history(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_OFF);
+
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Erste Frage an den Aufgabenbot.')
+        );
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Zweite Frage mit Verlauf.')
+        );
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
+        $stored = array_values(message::get_for_conversation((int) $conversation->get('id')));
+        $this->assertCount(2, $stored);
+        $this->assertSame('Erste Frage an den Aufgabenbot.', $stored[0]->get('message'));
+        $this->assertSame('Zweite Frage mit Verlauf.', $stored[1]->get('message'));
+    }
+
+    /**
+     * Issue #24: when the conversation history contains a message that originally had an image
+     * attachment, a subsequent text-only message must still reach request_text_reply()'s
+     * conversationcontext flow (Acceptance criterion: "Konversation mit ≥2 Nachrichten (mit [...]
+     * Bild-Anhang in der Historie) läuft ohne exception_badmessageformat").
+     */
+    public function test_second_text_message_with_image_attachment_in_history(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
+
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Hier ist mein Bild.', $this->image_data_uri(), message::ATTACHMENTTYPE_IMAGE)
+        );
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Und was bedeutet das?')
+        );
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
+        $stored = array_values(message::get_for_conversation((int) $conversation->get('id')));
+        $this->assertCount(2, $stored);
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored[0]->get('attachmenttype'));
+        $this->assertSame('', $stored[1]->get('attachmenttype'));
+    }
+
+    /**
      * Run a `send_message::execute()` call that is expected to pass attachment validation and reach
      * the AI round trip, tolerating the documented pre-existing test environment limitation ("there is
      * no AI tool assigned for the purpose ...") — but rethrowing anything else, so a validation
