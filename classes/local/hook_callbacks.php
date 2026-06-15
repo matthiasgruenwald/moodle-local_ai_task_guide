@@ -95,9 +95,11 @@ class hook_callbacks {
      *
      * This is the "Lehrer-Shortcut direkt an der Aktivitaet" entry point from
      * issue #7 — teachers with `manageplenumsphase` needn't open the
-     * Lehreransicht just to start/end a Plenumsphase. Requires an Aufgabenprofil
-     * to exist (there is nothing to lock otherwise); active vs. draft does not
-     * matter here, unlike the student-facing Aufgabenbot.
+     * Lehreransicht just to start/end a Plenumsphase. Requires an active
+     * Aufgabenprofil to exist: at `draft`, the Aufgabenbot is unreachable for
+     * students anyway, so a Plenumsphase control would be irrelevant/confusing
+     * (issue #25 acceptance criterion: "Bei draft-Profil erscheint die Control
+     * NICHT mehr auf der Aktivitaetsseite").
      *
      * @param cm_info $cm The course module the current page belongs to.
      * @param context_module $context The course module's context.
@@ -110,7 +112,7 @@ class hook_callbacks {
         }
 
         $profile = aufgabenprofil::get_for_cmid($cm->id);
-        if ($profile === null) {
+        if ($profile === null || !$profile->is_active()) {
             return;
         }
 
