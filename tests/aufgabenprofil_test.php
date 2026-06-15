@@ -299,6 +299,24 @@ final class aufgabenprofil_test extends \advanced_testcase {
     }
 
     /**
+     * can_activate() reflects whether the Aufgabenprompt is non-empty — used to
+     * disable the "Aktivieren" button before the user even submits (issue #28,
+     * acceptance criterion "Aktivieren-Button ist ausgegraut/nicht klickbar, wenn
+     * kein Aufgabenprompt vorhanden ist").
+     */
+    public function test_can_activate_reflects_prompt_content(): void {
+        $profile = new aufgabenprofil(0, $this->draft_record(130));
+        $profile->save();
+        $this->assertFalse($profile->can_activate());
+
+        $profile->set('prompt', '   ');
+        $this->assertFalse($profile->can_activate());
+
+        $profile->set('prompt', 'Erklaere Bruchrechnen.');
+        $this->assertTrue($profile->can_activate());
+    }
+
+    /**
      * get_for_cmid() resolves the profile that belongs to a course module.
      */
     public function test_get_for_cmid_resolves_the_matching_profile(): void {

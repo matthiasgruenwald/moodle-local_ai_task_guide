@@ -331,7 +331,14 @@ const appendMessage = (messagesEl, sender, text, attachment = '') => {
 
     if (text !== '') {
         const textEl = document.createElement('span');
-        textEl.textContent = text;
+        if (sender === 'bot') {
+            // Bot replies arrive as HTML from the AI tool — render them as such,
+            // analog block_ai_chat/reply.mustache's `{{{text}}}` (issue #21).
+            // Student input stays textContent (escaped, XSS protection).
+            textEl.innerHTML = text;
+        } else {
+            textEl.textContent = text;
+        }
         item.appendChild(textEl);
     }
 
@@ -595,11 +602,10 @@ const initWidget = (root) => {
         event.preventDefault();
 
         const message = input.value.trim();
-        if (message === '') {
+        const attachment = upload.getAttachment();
+        if (message === '' && !attachment) {
             return;
         }
-
-        const attachment = upload.getAttachment();
 
         input.value = '';
         input.disabled = true;

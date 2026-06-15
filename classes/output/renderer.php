@@ -54,6 +54,18 @@ class renderer extends plugin_renderer_base {
     }
 
     /**
+     * Render the Aufgabenbot Gear-Icon entry point to the Aufgabenprofil-Editor.
+     *
+     * @param int $cmid The course module id.
+     * @return string The rendered HTML.
+     */
+    public function render_aufgabenbot_config_icon(int $cmid): string {
+        $widget = new aufgabenbot_config_icon($cmid);
+
+        return $this->render_from_template('local_ai_task_guide/aufgabenbot_config_icon', $widget->export_for_template($this));
+    }
+
+    /**
      * Render the Lehreransicht's "Schülerchats" tab content.
      *
      * @param \stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()}.

@@ -113,6 +113,23 @@ final class context_preview_test extends \advanced_testcase {
     }
 
     /**
+     * Diagnose-Badge und Findings werden mit Bootstrap-Klassen gerendert statt mit
+     * eigenem custom CSS (Issue #21: Design-Konformität).
+     */
+    public function test_render_uses_bootstrap_badge_and_list_group_for_diagnosis(): void {
+        $ctx  = new activity_context('T', '', []);
+        $diag = context_diagnosis::build($ctx, '', true, 'Mathebot', 'Hallo!', 'icon1');
+
+        $renderer = $this->renderer();
+        $data = (new context_preview($ctx, $diag))->export_for_template($renderer);
+        $html = $renderer->render_from_template('local_ai_task_guide/context_preview', $data);
+
+        $this->assertStringContainsString('badge-danger', $html);
+        $this->assertStringContainsString('list-group-item-danger', $html);
+        $this->assertStringContainsString('list-group-item-warning', $html);
+    }
+
+    /**
      * Die Diagnoselevel-Booleans sind wechselseitig exklusiv (genau einer ist true).
      */
     public function test_export_diagnosis_level_booleans_are_mutually_exclusive(): void {

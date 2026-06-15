@@ -35,7 +35,7 @@
     *   .isgreen     - bool
     *   .isyellow    - bool
     *   .isred       - bool
-    *   .findings    - array  - each: {text: string, level: string}
+    *   .findings    - array  - each: {text: string, isyellow: bool, isred: bool}
 
     Example context (json):
     {
@@ -52,7 +52,9 @@
             "isgreen": true,
             "isyellow": false,
             "isred": false,
-            "findings": []
+            "findings": [
+                {"text": "No instruction found in the activity", "isyellow": true, "isred": false}
+            ]
         }
     }
 }}
@@ -66,7 +68,7 @@
         {{#hasimages}}
         <div class="context-preview-images">
             {{#images}}
-            <img src="{{src}}" class="context-preview-thumb" alt="">
+            <img src="{{src}}" class="context-preview-thumb img-thumbnail" alt="">
             {{/images}}
         </div>
         {{/hasimages}}
@@ -83,24 +85,24 @@
     <h3 class="context-diagnosis-heading">{{diagnosistitle}}</h3>
 
     <div class="context-diagnosis-body">
-        <div class="context-diagnosis-badge
+        <span class="context-diagnosis-badge badge
             {{#diagnosis}}
-            {{#isgreen}}context-diagnosis-green{{/isgreen}}
-            {{#isyellow}}context-diagnosis-yellow{{/isyellow}}
-            {{#isred}}context-diagnosis-red{{/isred}}
+            {{#isgreen}}badge-success{{/isgreen}}
+            {{#isyellow}}badge-warning{{/isyellow}}
+            {{#isred}}badge-danger{{/isred}}
             {{/diagnosis}}">
             {{#diagnosis}}
             {{#isgreen}}{{#str}}diagnosis_level_green, local_ai_task_guide{{/str}}{{/isgreen}}
             {{#isyellow}}{{#str}}diagnosis_level_yellow, local_ai_task_guide{{/str}}{{/isyellow}}
             {{#isred}}{{#str}}diagnosis_level_red, local_ai_task_guide{{/str}}{{/isred}}
             {{/diagnosis}}
-        </div>
+        </span>
 
         {{#diagnosis}}
         {{#findings}}
-        <ul class="context-diagnosis-findings">
+        <ul class="context-diagnosis-findings list-group mt-2">
             {{#findings}}
-            <li class="context-diagnosis-finding context-diagnosis-finding-{{level}}">{{text}}</li>
+            <li class="context-diagnosis-finding list-group-item {{#isyellow}}list-group-item-warning{{/isyellow}}{{#isred}}list-group-item-danger{{/isred}}">{{text}}</li>
             {{/findings}}
         </ul>
         {{/findings}}
