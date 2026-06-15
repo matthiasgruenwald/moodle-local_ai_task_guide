@@ -26,8 +26,12 @@ namespace local_ai_task_guide\local;
 
 use cm_info;
 use context_module;
+use core_course\hook\after_form_definition;
+use core_course\hook\after_form_definition_after_data;
+use core_course\hook\after_form_submission;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\kurseinstellung;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -63,6 +67,10 @@ class hook_callbacks {
 
         $cm = $PAGE->cm;
         if ($cm === null) {
+            return;
+        }
+
+        if (!kurseinstellung::is_enabled_for_course((int) $cm->course)) {
             return;
         }
 
@@ -119,5 +127,61 @@ class hook_callbacks {
         $returnurl = $PAGE->url;
         $renderer = $PAGE->get_renderer('local_ai_task_guide');
         echo $renderer->render_plenumsphase_control((int) $cm->id, $profile, $returnurl);
+    }
+
+    /**
+     * Form field name of the Kurseinstellung checkbox in the course edit form (issue #23).
+     */
+    private const COURSE_SETTING_FIELD = 'local_ai_task_guide_enabled';
+
+    /**
+     * Add the "Aufgabenchatbot für Aktivitäten in diesem Kurs nutzen" checkbox
+     * to the course edit form.
+     *
+     * @param after_form_definition $hook The hook object.
+     */
+    public static function handle_after_form_definition(after_form_definition $hook): void {
+        $mform = $hook->mform;
+
+        $mform->addElement('header', 'local_ai_task_guide_header', get_string('coursesetting_header', 'local_ai_task_guide'));
+        $mform->addElement(
+            'advcheckbox',
+            self::COURSE_SETTING_FIELD,
+            get_string('coursesetting_enabled', 'local_ai_task_guide')
+        );
+        $mform->addHelpButton(self::COURSE_SETTING_FIELD, 'coursesetting_enabled', 'local_ai_task_guide');
+        $mform->setDefault(self::COURSE_SETTING_FIELD, 0);
+    }
+
+    /**
+     * Populate the Kurseinstellung checkbox with the course's current setting.
+     *
+     * @param after_form_definition_after_data $hook The hook object.
+     */
+    public static function handle_after_form_definition_after_data(after_form_definition_after_data $hook): void {
+        $courseid = (int) ($hook->formwrapper->get_course()->id ?? 0);
+        if ($courseid <= 0) {
+            return;
+        }
+
+        $enabled = kurseinstellung::is_enabled_for_course($courseid) ? 1 : 0;
+        $hook->mform->setDefault(self::COURSE_SETTING_FIELD, $enabled);
+    }
+
+    /**
+     * Persist the Kurseinstellung checkbox value when the course edit form is saved.
+     *
+     * @param after_form_submission $hook The hook object.
+     */
+    public static function handle_after_form_submission(after_form_submission $hook): void {
+        $data = $hook->get_data();
+        if (empty($data->id) || !property_exists($data, self::COURSE_SETTING_FIELD)) {
+            // This hook fires for every course create/update (e.g. generators,
+            // restore, other plugins' forms), not just our course edit form.
+            // Only act when our advcheckbox field was actually submitted.
+            return;
+        }
+
+        kurseinstellung::set_enabled_for_course((int) $data->id, !empty($data->{self::COURSE_SETTING_FIELD}));
     }
 }

@@ -88,5 +88,30 @@ function xmldb_local_ai_task_guide_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026060707, 'local', 'ai_task_guide');
     }
 
+    if ($oldversion < 2026061500) {
+        $table = new xmldb_table('local_ai_task_guide_course');
+
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('enabled', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('courseid', XMLDB_KEY_FOREIGN_UNIQUE, ['courseid'], 'course', ['id']);
+            $table->add_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+            $dbman->create_table($table);
+        }
+
+        // Bestandskurse mit >=1 Aufgabenprofil-Datensatz: Aufgabenchatbot bleibt
+        // aktiviert, alle uebrigen Kurse bleiben beim Opt-in-Default (Issue #23).
+        \local_ai_task_guide\kurseinstellung::migrate_existing_courses_with_profiles();
+
+        upgrade_plugin_savepoint(true, 2026061500, 'local', 'ai_task_guide');
+    }
+
     return true;
 }
