@@ -85,7 +85,11 @@ class context_preview implements renderable, templatable {
         $diag->isyellow = $level === context_diagnosis::LEVEL_YELLOW;
         $diag->isred    = $level === context_diagnosis::LEVEL_RED;
         $diag->findings = array_map(
-            fn(array $f) => ['text' => get_string($f['langkey'], 'local_ai_task_guide'), 'level' => $f['level']],
+            fn(array $f) => [
+                'text' => get_string($f['langkey'], 'local_ai_task_guide'),
+                'isyellow' => $f['level'] === context_diagnosis::LEVEL_YELLOW,
+                'isred' => $f['level'] === context_diagnosis::LEVEL_RED,
+            ],
             $this->diagnosis->findings()
         );
         $data->diagnosis = $diag;
