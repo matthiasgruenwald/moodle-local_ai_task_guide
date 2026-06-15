@@ -47,42 +47,136 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
-     * The activity page hook receives Moodle's resolved cm_info object via $PAGE->cm.
+     * Set up a course, a page activity, an enrolled user and (optionally) an Aufgabenprofil,
+     * then point $PAGE at that activity the way Moodle does on a real activity page.
      *
-     * Teachers with `manageplenumsphase` should see the activity-page shortcut
-     * without a TypeError from the Plenumsphase injection helper.
+     * @param string $rolearchetype Role shortname to enrol the acting user with ('student'/'teacher').
+     * @param string|null $profilestatus null = no Aufgabenprofil, otherwise
+     *        {@see aufgabenprofil::STATUS_DRAFT} or {@see aufgabenprofil::STATUS_ACTIVE}.
+     * @return \cm_info The resolved course module, matching $PAGE->cm on a real request.
      */
-    public function test_activity_page_hook_accepts_cm_info_when_rendering_plenumsphase_control(): void {
+    private function setup_activity_page(string $rolearchetype, ?string $profilestatus): \cm_info {
         global $PAGE;
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         kurseinstellung::set_enabled_for_course($course->id, true);
         $page = $generator->create_module('page', ['course' => $course->id]);
-        $teacher = $generator->create_user();
-        $generator->enrol_user($teacher->id, $course->id, 'teacher');
-        $this->setUser($teacher);
+        $user = $generator->create_user();
+        $generator->enrol_user($user->id, $course->id, $rolearchetype);
+        $this->setUser($user);
 
-        $profile = new aufgabenprofil(0, (object) [
-            'cmid' => $page->cmid,
-            'prompt' => 'Hilf bei dieser Aufgabe.',
-        ]);
-        $profile->create();
+        if ($profilestatus !== null) {
+            $profile = new aufgabenprofil(0, (object) [
+                'cmid' => $page->cmid,
+                'prompt' => 'Hilf bei dieser Aufgabe.',
+            ]);
+            $profile->create();
+            if ($profilestatus === aufgabenprofil::STATUS_ACTIVE) {
+                $profile->activate();
+            }
+        }
 
-        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $modinfo = get_fast_modinfo($course, $user->id);
         $cm = $modinfo->get_cm($page->cmid);
         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
         $PAGE->set_cm($cm, $course);
+
+        return $cm;
+    }
+
+    /**
+     * Dispatch the activity-page hook and capture whatever it echoes.
+     *
+     * @return string The captured output.
+     */
+    private function render_before_footer_hook(): string {
+        global $PAGE;
 
         ob_start();
         try {
             $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
             hook_callbacks::handle_before_footer_html_generation($hook);
-            $output = ob_get_clean();
+            return ob_get_clean();
         } catch (\Throwable $exception) {
             ob_end_clean();
             throw $exception;
         }
+    }
+
+    /**
+     * Issue #25 acceptance criteria — all combinations of Aufgabenprofil state
+     * (none / draft / active) and `manageplenumsphase` capability (teacher / student).
+     * The Plenumsphase control must appear only when the capability is present AND an
+     * Aufgabenprofil exists AND it is active.
+     */
+    public function test_plenumsphase_control_hidden_when_no_profile_exists_with_capability(): void {
+        $this->setup_activity_page('teacher', null);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_hidden_when_no_profile_exists_without_capability(): void {
+        $this->setup_activity_page('student', null);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * 12.06 #5: a draft Aufgabenprofil must no longer show the Plenumsphase control,
+     * even for a teacher with `manageplenumsphase` — at `draft` the Aufgabenbot is
+     * unreachable for students, so the control would be irrelevant/confusing.
+     *
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_hidden_for_draft_profile_with_capability(): void {
+        $this->setup_activity_page('teacher', aufgabenprofil::STATUS_DRAFT);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_hidden_for_draft_profile_without_capability(): void {
+        $this->setup_activity_page('student', aufgabenprofil::STATUS_DRAFT);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_hidden_for_active_profile_without_capability(): void {
+        $this->setup_activity_page('student', aufgabenprofil::STATUS_ACTIVE);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringNotContainsString('data-region="plenumsphase-control"', $output);
+    }
+
+    /**
+     * 14.06 finding: with an active Aufgabenprofil and `manageplenumsphase`, the
+     * Plenumsphase control must reliably appear on the activity page — this is the
+     * only combination where it is shown.
+     *
+     * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
+     */
+    public function test_plenumsphase_control_shown_for_active_profile_with_capability(): void {
+        $cm = $this->setup_activity_page('teacher', aufgabenprofil::STATUS_ACTIVE);
+
+        $output = $this->render_before_footer_hook();
 
         $this->assertStringContainsString('data-region="plenumsphase-control"', $output);
         $this->assertStringContainsString('data-cmid="' . $cm->id . '"', $output);

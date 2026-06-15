@@ -192,6 +192,20 @@ class aufgabenprofil extends persistent {
     }
 
     /**
+     * Whether this Aufgabenprofil currently has a non-empty Aufgabenprompt and
+     * could therefore be activated.
+     *
+     * Used to disable the "Aktivieren" button up front (issue #28) instead of
+     * letting the user hit the {@see error_activatewithoutprompt} error after
+     * submitting.
+     *
+     * @return bool
+     */
+    public function can_activate(): bool {
+        return trim((string) $this->get('prompt')) !== '';
+    }
+
+    /**
      * Activate this Aufgabenprofil, making the Aufgabenbot visible to students.
      *
      * Blocked when the Aufgabenprompt is empty (PRD story 17, acceptance criterion

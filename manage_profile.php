@@ -122,7 +122,16 @@ if ($profile) {
     $togglelabel = $profile->is_active()
         ? get_string('profile_deactivate', 'local_ai_task_guide')
         : get_string('profile_activate', 'local_ai_task_guide');
-    echo $OUTPUT->single_button($toggleurl, $togglelabel, 'post');
+
+    $togglebuttonoptions = [];
+    if (!$profile->is_active() && !$profile->can_activate()) {
+        // Disable the "Aktivieren" button up front instead of letting the user
+        // hit the error_activatewithoutprompt error after submitting (issue #28).
+        $togglebuttonoptions['disabled'] = true;
+        $togglebuttonoptions['tooltip'] = get_string('error_activatewithoutprompt', 'local_ai_task_guide');
+    }
+
+    echo $OUTPUT->single_button($toggleurl, $togglelabel, 'post', $togglebuttonoptions);
 }
 
 $form->display();
