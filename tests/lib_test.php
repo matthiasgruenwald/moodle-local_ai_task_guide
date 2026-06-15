@@ -42,10 +42,11 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
-     * Editing teachers can open the shared Aufgabenprofil editor from the
-     * activity settings navigation before any profile exists.
+     * The Aufgabenprofil-Editor entry no longer appears in the activity
+     * settings navigation for editing teachers — replaced by the Gear-Icon
+     * next to the Aufgabenbot-Avatar (issue #22).
      */
-    public function test_activity_settings_navigation_contains_profile_editor_for_editing_teacher(): void {
+    public function test_activity_settings_navigation_never_contains_profile_editor_for_editing_teacher(): void {
         global $CFG, $PAGE;
 
         require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
@@ -66,11 +67,8 @@ final class lib_test extends \advanced_testcase {
 
         \local_ai_task_guide_extend_settings_navigation($PAGE->settingsnav, $context);
         $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
-        $node = $modulesettings->get('local_ai_task_guide_profile_editor');
 
-        $this->assertInstanceOf(\navigation_node::class, $node);
-        $this->assertStringContainsString('/local/ai_task_guide/manage_profile.php', (string) $node->action);
-        $this->assertSame($cm->id, $node->action->param('cmid'));
+        $this->assertFalse($modulesettings->get('local_ai_task_guide_profile_editor'));
     }
 
     /**

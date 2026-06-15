@@ -85,4 +85,151 @@ final class hook_callbacks_test extends \advanced_testcase {
         $this->assertStringContainsString('data-cmid="' . $cm->id . '"', $output);
     }
 
+    /**
+     * Teachers with `manageprofile` see the Gear-Icon next to the Aufgabenbot-Avatar
+     * even when no Aufgabenprofil exists yet for the activity (issue #22) — unlike
+     * the Avatar itself, which requires an active profile.
+     */
+    public function test_activity_page_hook_shows_config_icon_for_manageprofile_without_profile(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            $output = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $this->assertStringContainsString('data-region="aufgabenbot-config-icon"', $output);
+        $this->assertStringContainsString('cmid=' . $cm->id, $output);
+    }
+
+    /**
+     * Students (without `manageprofile`) must not see the Gear-Icon.
+     */
+    public function test_activity_page_hook_hides_config_icon_without_manageprofile(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $student = $generator->create_user();
+        $generator->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        $modinfo = get_fast_modinfo($course, $student->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            $output = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $this->assertStringNotContainsString('data-region="aufgabenbot-config-icon"', $output);
+    }
+
+    /**
+     * Teachers with `manageprofile` can see and use the Aufgabenbot-Avatar/Chat-Widget
+     * for an active Aufgabenprofil — same view as students — so they can test the bot
+     * in their own role without switching to the student role (issue #22).
+     */
+    public function test_activity_page_hook_shows_aufgabenbot_widget_for_teacher_with_manageprofile(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $page->cmid,
+            'prompt' => 'Hilf bei dieser Aufgabe.',
+        ]);
+        $profile->create();
+        $profile->activate();
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            $output = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $this->assertStringContainsString('data-region="aufgabenbot"', $output);
+        $this->assertStringContainsString('data-region="aufgabenbot-config-icon"', $output);
+    }
+
+    /**
+     * Non-editing teachers (with `viewstudentchats` but without `manageprofile`)
+     * also see the Aufgabenbot-Avatar for an active Aufgabenprofil (issue #22) —
+     * but not the Gear-Icon, which requires `manageprofile`.
+     */
+    public function test_activity_page_hook_shows_aufgabenbot_widget_without_config_icon_for_teacher_with_viewstudentchats_only(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $page->cmid,
+            'prompt' => 'Hilf bei dieser Aufgabe.',
+        ]);
+        $profile->create();
+        $profile->activate();
+
+        $modinfo = get_fast_modinfo($course, $teacher->id);
+        $cm = $modinfo->get_cm($page->cmid);
+        $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+        $PAGE->set_cm($cm, $course);
+
+        ob_start();
+        try {
+            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+            hook_callbacks::handle_before_footer_html_generation($hook);
+            $output = ob_get_clean();
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $this->assertStringContainsString('data-region="aufgabenbot"', $output);
+        $this->assertStringNotContainsString('data-region="aufgabenbot-config-icon"', $output);
+    }
+
 }
