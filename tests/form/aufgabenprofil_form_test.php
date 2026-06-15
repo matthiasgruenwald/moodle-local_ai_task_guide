@@ -94,6 +94,29 @@ final class aufgabenprofil_form_test extends \advanced_testcase {
     }
 
     /**
+     * Issue #26: the "Pflichtfeld für Aktivierung"-Hinweis must sit at the Aufgabenprompt
+     * label as a Moodle-standard help icon (`addHelpButton`), not as a separate static
+     * text below the field.
+     */
+    public function test_prompt_field_has_help_button_and_no_separate_static_hint(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $page->cmid]);
+
+        $url = new \moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $page->cmid]);
+        $form = new aufgabenprofil_form($url, ['persistent' => $profile]);
+
+        $ref = new \ReflectionProperty($form, '_form');
+        $ref->setAccessible(true);
+        $mform = $ref->getValue($form);
+
+        $this->assertNotEmpty($mform->getElement('prompt')->getHelpButton());
+        $this->assertFalse($mform->elementExists('prompt_help'));
+    }
+
+    /**
      * Issue #27: the "Prüfen & verbessern"-Button must sit directly under the
      * Aufgabenprompt textarea, not elsewhere in the form (12.06 #6) — only a help
      * element for "prompt" itself may sit between them.
