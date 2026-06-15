@@ -232,6 +232,7 @@ final class hook_callbacks_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
         $page = $generator->create_module('page', ['course' => $course->id]);
         $teacher = $generator->create_user();
         $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
@@ -297,6 +298,7 @@ final class hook_callbacks_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
         $page = $generator->create_module('page', ['course' => $course->id]);
         $teacher = $generator->create_user();
         $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
@@ -338,6 +340,7 @@ final class hook_callbacks_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
         $page = $generator->create_module('page', ['course' => $course->id]);
         $teacher = $generator->create_user();
         $generator->enrol_user($teacher->id, $course->id, 'teacher');
