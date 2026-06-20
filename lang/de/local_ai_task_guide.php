@@ -194,3 +194,17 @@ $string['cockpit_editprofile'] = 'Aufgabenprofil bearbeiten';
 $string['coursesetting_header'] = 'Aufgabenchatbot';
 $string['coursesetting_enabled'] = 'Aufgabenchatbot für Aktivitäten in diesem Kurs nutzen';
 $string['coursesetting_enabled_help'] = 'Wenn deaktiviert, erscheinen keine Aufgabenchatbot-Einträge (Zahnrad-Menü, Gear-Icon, Aufgabenbot-Avatar, Kurs-Cockpit) bei Aktivitäten dieses Kurses.';
+
+// Privacy-API-Provider (#49).
+$string['privacy:metadata:local_ai_task_guide_conv'] = 'Informationen über die Aufgabenbot-Conversation eines Schülers/einer Schülerin für eine Aktivität.';
+$string['privacy:metadata:local_ai_task_guide_conv:cmid'] = 'Die Kursmodul-ID der Aktivität, zu der die Conversation gehört.';
+$string['privacy:metadata:local_ai_task_guide_conv:userid'] = 'Die ID des Nutzers/der Nutzerin, dem die Conversation gehört.';
+$string['privacy:metadata:local_ai_task_guide_conv:timecreated'] = 'Der Zeitpunkt, zu dem die Conversation erstellt wurde.';
+$string['privacy:metadata:local_ai_task_guide_conv:timemodified'] = 'Der Zeitpunkt der letzten Änderung der Conversation.';
+$string['privacy:metadata:local_ai_task_guide_msg'] = 'Eine einzelne Nachricht innerhalb einer Aufgabenbot-Conversation.';
+$string['privacy:metadata:local_ai_task_guide_msg:conversationid'] = 'Die Conversation, zu der diese Nachricht gehört.';
+$string['privacy:metadata:local_ai_task_guide_msg:sender'] = 'Ob die Nachricht vom Schüler/von der Schülerin oder vom Bot gesendet wurde.';
+$string['privacy:metadata:local_ai_task_guide_msg:message'] = 'Der Textinhalt der Nachricht.';
+$string['privacy:metadata:local_ai_task_guide_msg:attachment'] = 'Der mit der Nachricht gesendete Bild-/PDF-Anhang, falls vorhanden.';
+$string['privacy:metadata:local_ai_task_guide_msg:attachmenttype'] = 'Der ursprüngliche Typ des Anhangs (Bild oder PDF).';
+$string['privacy:metadata:local_ai_task_guide_msg:timecreated'] = 'Der Zeitpunkt, zu dem die Nachricht gesendet wurde.';
