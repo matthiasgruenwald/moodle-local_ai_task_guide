@@ -29,9 +29,11 @@
 
 namespace local_ai_task_guide\local;
 
-use local_ai_task_guide\multimodal_spike_image;
+use local_ai_task_guide\fixtures\multimodal_spike_image;
 
 defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/../fixtures/multimodal_spike_image.php');
 
 /**
  * Tests for {@see activity_context_extractor}.

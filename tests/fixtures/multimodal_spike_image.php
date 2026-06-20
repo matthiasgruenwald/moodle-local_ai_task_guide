@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-namespace local_ai_task_guide;
+namespace local_ai_task_guide\fixtures;
 
 /**
  * Generates an artificial test image whose only readable content is a unique secret word.

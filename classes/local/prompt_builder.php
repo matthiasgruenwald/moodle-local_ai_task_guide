@@ -135,7 +135,7 @@ class prompt_builder {
      * at an embedded image, the system prompt, prior turns and the current student
      * message are serialized into one text block — the connector then wraps it together
      * with the (single) image into one OpenAI-style multimodal user message, exactly the
-     * shape proven by the spike (#1, `multimodal_spike_image::render_data_uri()` +
+     * shape proven by the spike (#1, `\local_ai_task_guide\fixtures\multimodal_spike_image::render_data_uri()` +
      * `options['image']`).
      *
      * @param aufgabenprofil $profile The active Aufgabenprofil.

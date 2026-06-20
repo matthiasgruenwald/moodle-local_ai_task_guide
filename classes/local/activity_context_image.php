@@ -51,7 +51,8 @@ final class activity_context_image {
 
     /**
      * Build a readable image, ready to be sent as the `image` option of the `itt` purpose
-     * (data URI format proven by the multimodal spike, see {@see multimodal_spike_image::render_data_uri()}).
+     * (data URI format proven by the multimodal spike, see
+     * {@see \local_ai_task_guide\fixtures\multimodal_spike_image::render_data_uri()}).
      *
      * @param string $datauri A `data:<mimetype>;base64,...` URI.
      * @return self
