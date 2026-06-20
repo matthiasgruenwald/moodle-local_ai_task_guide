@@ -22,6 +22,13 @@ Auth/Caps, DB-Zugriff, AI-Connector/Logging, Chat-UI-Muster und Kontextzugriff k
 aus Moodle-Core, `local_ai_manager` und `block_ai_chat`. Siehe ADR 0009, Abschnitt
 „Was Moodle/Plugins liefern".
 
+## Sprachen
+
+Moodles Plugin-Richtlinie empfiehlt, nur `lang/en` mitzuliefern und Übersetzungen über
+lang.moodle.org zu pflegen. `lang/de` wird hier bewusst trotzdem mitgeliefert: Zielgruppe
+sind deutsche Schulen, PRD und CONTEXT.md sind vollständig deutsch, und eine Lücke bis zur
+ersten lang.moodle.org-Synchronisation wäre für den praktischen Einsatz nicht akzeptabel.
+
 ## Entwicklung
 
 Branch: `dev`. Commits nach Conventional Commits (`feat/fix/docs/chore/refactor`).
