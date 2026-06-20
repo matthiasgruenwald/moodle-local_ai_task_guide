@@ -26,8 +26,6 @@ namespace local_ai_task_guide\local;
 
 use local_ai_task_guide\message;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * summary_builder: assembles the Unterrichts-Zusammenfassung generation prompt.
  *

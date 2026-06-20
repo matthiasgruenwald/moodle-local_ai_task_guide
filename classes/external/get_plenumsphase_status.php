@@ -32,8 +32,6 @@ use core_external\external_value;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * get_plenumsphase_status: lets the Aufgabenbot widget poll for Plenumsphase lock/unlock changes.
  *

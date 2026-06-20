@@ -27,8 +27,6 @@ namespace local_ai_task_guide;
 use core\persistent;
 use lang_string;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Aufgabenprofil: the configuration of the Aufgabenbot for one Moodle activity (cmid).
  *

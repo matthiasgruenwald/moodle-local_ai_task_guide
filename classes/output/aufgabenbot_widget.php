@@ -31,8 +31,6 @@ use renderable;
 use templatable;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * aufgabenbot_widget: exportable template data for the Aufgabenbot launcher/chat widget.
  *

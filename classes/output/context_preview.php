@@ -30,8 +30,6 @@ use renderable;
 use templatable;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * context_preview: read-only Kontext-Vorschau + Kontextdiagnose-Ampel.
  *

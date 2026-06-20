@@ -30,8 +30,6 @@ use local_ai_task_guide\local\context_diagnosis;
 use local_ai_task_guide\summary;
 use plugin_renderer_base;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * renderer: builds the Aufgabenbot launcher/chat widget HTML.
  *

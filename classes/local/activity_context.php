@@ -24,8 +24,6 @@
 
 namespace local_ai_task_guide\local;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * activity_context: immutable result of {@see activity_context_extractor::extract()}.
  *

@@ -27,8 +27,6 @@ namespace local_ai_task_guide;
 use core\persistent;
 use lang_string;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * summary: the manually generated/updated Unterrichts-Zusammenfassung for one activity.
  *

@@ -30,8 +30,6 @@ use renderable;
 use templatable;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * plenumsphase_shortcut: a small floating button that reveals the
  * {@see plenumsphase_control} in a collapsible panel, analog the

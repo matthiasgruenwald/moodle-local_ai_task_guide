@@ -27,8 +27,6 @@ namespace local_ai_task_guide;
 use cm_info;
 use context;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Aufgabenbot: pure resolution logic deciding when the bot appears for a user.
  *

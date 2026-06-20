@@ -33,8 +33,6 @@ use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\kurseinstellung;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * hook_callbacks: decides per-request whether the Aufgabenbot is shown and renders it.
  *

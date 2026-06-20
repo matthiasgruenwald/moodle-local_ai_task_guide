@@ -26,8 +26,6 @@ namespace local_ai_task_guide\local;
 
 use local_ai_task_guide\aufgabenprofil;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * prompt_builder: assembles the Aufgabenbot system prompt from profile and Aktivitaetskontext.
  *

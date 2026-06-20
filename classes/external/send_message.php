@@ -39,8 +39,6 @@ use local_ai_task_guide\local\prompt_builder;
 use local_ai_task_guide\message;
 use moodle_exception;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * send_message: handles a single student -> Aufgabenbot text exchange.
  *

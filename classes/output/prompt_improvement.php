@@ -29,8 +29,6 @@ use renderable;
 use stdClass;
 use templatable;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * prompt_improvement: side-by-side view of current and improved prompt.
  *

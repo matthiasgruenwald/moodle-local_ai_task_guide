@@ -29,8 +29,6 @@ use renderable;
 use templatable;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * teacherview_summary: exportable template data for "Unterrichts-Zusammenfassung".
  *

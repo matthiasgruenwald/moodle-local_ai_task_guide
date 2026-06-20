@@ -30,8 +30,6 @@ use renderable;
 use templatable;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * plenumsphase_control: exportable template data for the Plenumsphase lock/unlock control.
  *

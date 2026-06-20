@@ -28,8 +28,6 @@ use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * schuelerchat_overview: pure resolution of "Schuelerchats gruppiert nach Schueler".
  *

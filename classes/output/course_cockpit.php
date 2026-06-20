@@ -30,8 +30,6 @@ use renderable;
 use templatable;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * course_cockpit: exportable template data for the kursweite Aktivitäten/Profil-Übersicht.
  *

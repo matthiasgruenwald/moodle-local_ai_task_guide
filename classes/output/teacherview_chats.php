@@ -29,8 +29,6 @@ use renderable;
 use templatable;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * teacherview_chats: exportable template data for "Schuelerchats gruppiert nach Schueler".
  *

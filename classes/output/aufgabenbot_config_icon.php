@@ -29,8 +29,6 @@ use renderable;
 use templatable;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * aufgabenbot_config_icon: own floating entry point to the Aufgabenprofil-Editor.
  *

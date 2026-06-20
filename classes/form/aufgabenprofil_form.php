@@ -26,8 +26,6 @@ namespace local_ai_task_guide\form;
 
 use local_ai_task_guide\aufgabenprofil;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Editor form for the Aufgabenprofil — shared regardless of entry point
  * (activity page or, later, Kurs-Cockpit, see issue #8 / PRD story 15).

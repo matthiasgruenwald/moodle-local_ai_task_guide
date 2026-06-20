@@ -26,8 +26,6 @@ namespace local_ai_task_guide;
 
 use core\persistent;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Conversation: one Aufgabenbot conversation per student and activity.
  *

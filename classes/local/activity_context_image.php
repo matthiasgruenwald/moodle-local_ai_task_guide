@@ -24,8 +24,6 @@
 
 namespace local_ai_task_guide\local;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * activity_context_image: an embedded image, resolved to a usable data URI or marked
  * as unreadable with an explicit, documented reason (PRD/Issue #4 acceptance criterion:

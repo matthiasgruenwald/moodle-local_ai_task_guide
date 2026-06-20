@@ -27,8 +27,6 @@ namespace local_ai_task_guide\local;
 use cm_info;
 use stored_file;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * activity_context_extractor: generic, server-side Aktivitaetskontext extraction.
  *

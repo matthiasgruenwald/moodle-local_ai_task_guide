@@ -34,8 +34,6 @@ use local_ai_task_guide\local\summary_builder;
 use local_ai_task_guide\summary;
 use moodle_exception;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * generate_summary: handles a manual Unterrichts-Zusammenfassung (re-)generation request.
  *

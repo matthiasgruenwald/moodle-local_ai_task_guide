@@ -24,8 +24,6 @@
 
 namespace local_ai_task_guide\local;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * context_diagnosis: immutable result of {@see context_diagnosis::build()}.
  *
