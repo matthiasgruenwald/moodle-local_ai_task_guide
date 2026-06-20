@@ -46,6 +46,17 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
         return;
     }
 
+    if (has_capability('local/ai_task_guide:manageprofile', $context)
+            && !$modulesettings->get('local_ai_task_guide_profile_editor')) {
+        $modulesettings->add(
+            get_string('profile_editortitle', 'local_ai_task_guide'),
+            new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $PAGE->cm->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_ai_task_guide_profile_editor'
+        );
+    }
+
     if (has_capability('local/ai_task_guide:viewstudentchats', $context)
             && !$modulesettings->get('local_ai_task_guide_teacher_view')) {
         $modulesettings->add(

@@ -29,6 +29,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
 
 defined('MOODLE_INTERNAL') || die();
@@ -70,7 +71,13 @@ class get_plenumsphase_status extends external_api {
 
         $context = context_module::instance($cmid);
         self::validate_context($context);
-        require_capability('local/ai_task_guide:use', $context);
+
+        // Issue #46 HITL finding: teachers with manageprofile/viewstudentchats
+        // can chat with the bot (issue #22) and must be able to poll its lock
+        // status the same way students do.
+        if (!aufgabenbot::can_use($context)) {
+            throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
+        }
 
         $profile = aufgabenprofil::get_for_cmid($cmid);
 

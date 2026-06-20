@@ -85,10 +85,7 @@ class hook_callbacks {
 
         // Issue #22: teachers with manageprofile/viewstudentchats see the same
         // Aufgabenbot-Avatar as students, so they can test the bot in their own role.
-        $canusebot = has_capability('local/ai_task_guide:use', $context)
-            || has_capability('local/ai_task_guide:manageprofile', $context)
-            || has_capability('local/ai_task_guide:viewstudentchats', $context);
-        if (!$canusebot) {
+        if (!aufgabenbot::can_use($context)) {
             return;
         }
 
@@ -136,6 +133,12 @@ class hook_callbacks {
      * (issue #25 acceptance criterion: "Bei draft-Profil erscheint die Control
      * NICHT mehr auf der Aktivitaetsseite").
      *
+     * Rendered as a floating button that reveals the control in a collapsible
+     * panel (issue #46 HITL finding): shown permanently, the control covered
+     * the Aufgabenbot chat panel underneath it; hidden behind a button
+     * (analog the Aufgabenbot-Avatar's launcher/panel pattern), the teacher
+     * opens it only when needed.
+     *
      * @param cm_info $cm The course module the current page belongs to.
      * @param context_module $context The course module's context.
      */
@@ -153,7 +156,8 @@ class hook_callbacks {
 
         $returnurl = $PAGE->url;
         $renderer = $PAGE->get_renderer('local_ai_task_guide');
-        echo $renderer->render_plenumsphase_control((int) $cm->id, $profile, $returnurl);
+        echo $renderer->render_plenumsphase_shortcut((int) $cm->id, $profile, $returnurl);
+        $PAGE->requires->js_call_amd('local_ai_task_guide/plenumsphase_shortcut', 'init');
     }
 
     /**

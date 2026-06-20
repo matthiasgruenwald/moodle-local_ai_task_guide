@@ -167,4 +167,51 @@ final class aufgabenbot_test extends \advanced_testcase {
 
         $this->assertTrue(aufgabenbot::is_visible_for($cm, (int) $teacher->id));
     }
+
+    /**
+     * A student holding only `local/ai_task_guide:use` can use the Aufgabenbot.
+     */
+    public function test_can_use_true_for_student_with_use_capability(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $generator->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        $context = \context_course::instance($course->id);
+        $this->assertTrue(aufgabenbot::can_use($context));
+    }
+
+    /**
+     * Issue #46 HITL finding: a non-editing teacher holding only
+     * `viewstudentchats` (not `use`) must still be able to use the Aufgabenbot
+     * in their own role (issue #22) — `can_use()` must apply the same
+     * OR-condition the activity-page widget visibility already used.
+     */
+    public function test_can_use_true_for_teacher_with_only_viewstudentchats_capability(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $context = \context_course::instance($course->id);
+        $this->assertFalse(has_capability('local/ai_task_guide:use', $context));
+        $this->assertTrue(has_capability('local/ai_task_guide:viewstudentchats', $context));
+        $this->assertTrue(aufgabenbot::can_use($context));
+    }
+
+    /**
+     * A user without any of the three capabilities cannot use the Aufgabenbot.
+     */
+    public function test_can_use_false_without_any_relevant_capability(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $user = $generator->create_user();
+        $this->setUser($user);
+
+        // Not enrolled in the course at all -> holds none of the three capabilities.
+        $context = \context_course::instance($course->id);
+        $this->assertFalse(aufgabenbot::can_use($context));
+    }
 }

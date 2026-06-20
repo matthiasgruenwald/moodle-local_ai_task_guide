@@ -25,6 +25,7 @@
 namespace local_ai_task_guide;
 
 use cm_info;
+use context;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -105,5 +106,26 @@ class aufgabenbot {
         }
 
         return (bool) $cm->uservisible;
+    }
+
+    /**
+     * Whether the capabilities held in the given context allow using the Aufgabenbot.
+     *
+     * Students hold `local/ai_task_guide:use`; teachers with `manageprofile` or
+     * `viewstudentchats` may also use the bot to test it in their own role
+     * (issue #22). This OR-condition must be applied everywhere the bot is
+     * gated, not only where the widget is displayed — issue #46 HITL finding:
+     * {@see \local_ai_task_guide\external\send_message} and
+     * {@see \local_ai_task_guide\external\get_plenumsphase_status} enforced
+     * only `use`, so a teacher saw the widget but got "nopermissions" trying
+     * to actually chat with it.
+     *
+     * @param context $context The activity's module context.
+     * @return bool True if the capabilities allow using the Aufgabenbot.
+     */
+    public static function can_use(context $context): bool {
+        return has_capability('local/ai_task_guide:use', $context)
+            || has_capability('local/ai_task_guide:manageprofile', $context)
+            || has_capability('local/ai_task_guide:viewstudentchats', $context);
     }
 }

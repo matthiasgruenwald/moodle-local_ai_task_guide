@@ -59,10 +59,12 @@
     }
 }}
 <div class="local-ai-task-guide-context-preview" data-region="context-preview">
-    <h3 class="context-preview-heading">{{previewtitle}}</h3>
+    <h3 class="context-preview-heading d-flex justify-content-between align-items-baseline">
+        <span>{{previewtitle}}</span>
+        <small class="context-preview-activitytitle text-muted">{{title}}</small>
+    </h3>
 
     <div class="context-preview-body">
-        <p class="context-preview-title"><strong>{{title}}</strong></p>
         <pre class="context-preview-description">{{description}}</pre>
 
         {{#hasimages}}
@@ -82,9 +84,8 @@
         {{/haserrors}}
     </div>
 
-    <h3 class="context-diagnosis-heading">{{diagnosistitle}}</h3>
-
-    <div class="context-diagnosis-body">
+    <h3 class="context-diagnosis-heading d-flex justify-content-between align-items-baseline">
+        <span>{{diagnosistitle}}</span>
         <span class="context-diagnosis-badge badge
             {{#diagnosis}}
             {{#isgreen}}badge-success{{/isgreen}}
@@ -97,7 +98,9 @@
             {{#isred}}{{#str}}diagnosis_level_red, local_ai_task_guide{{/str}}{{/isred}}
             {{/diagnosis}}
         </span>
+    </h3>
 
+    <div class="context-diagnosis-body">
         {{#diagnosis}}
         {{#findings}}
         <ul class="context-diagnosis-findings list-group mt-2">

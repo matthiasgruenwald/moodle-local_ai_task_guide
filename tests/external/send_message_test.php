@@ -147,6 +147,30 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
+     * Issue #46 HITL finding: a non-editing teacher holding only
+     * `viewstudentchats` (not `use`) can also chat with the Aufgabenbot in their
+     * own role (issue #22) — the capability gate here must apply the same
+     * OR-condition the activity-page widget visibility already used, not just
+     * `use` alone (which previously caused "nopermissions" for teachers).
+     */
+    public function test_teacher_with_viewstudentchats_only_can_send_message(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $this->activate_profile_for($cmid);
+
+        $teacher = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $context = \context_module::instance($cmid);
+        $this->assertFalse(has_capability('local/ai_task_guide:use', $context));
+        $this->assertTrue(has_capability('local/ai_task_guide:viewstudentchats', $context));
+
+        $this->expect_attachment_validation_to_pass(
+            fn() => send_message::execute($cmid, 'Hallo Aufgabenbot!')
+        );
+    }
+
+    /**
      * A draft (not yet active) Aufgabenprofil keeps the bot unusable, even for a user who
      * otherwise has the capability — "verschwindet bei draft" applies to the chat too.
      */

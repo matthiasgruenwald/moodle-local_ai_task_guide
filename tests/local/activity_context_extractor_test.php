@@ -193,6 +193,28 @@ final class activity_context_extractor_test extends \advanced_testcase {
     }
 
     /**
+     * A stored file whose DB record exists but whose physical content is missing
+     * from the file pool (e.g. a filedir blob that was lost/never synced) must be
+     * reported as unreadable, not crash the Aufgabenprofil editor with a raw PHP
+     * warning from file_get_contents() — the gear-icon bug reported in issue #46.
+     */
+    public function test_reports_missing_filedir_content_as_unreadable_without_warning(): void {
+        $cm = $this->create_activity('page', [
+            'content' => '<img src="@@PLUGINFILE@@/kaputt.png" alt="Kaputt">',
+            'contentformat' => FORMAT_HTML,
+        ]);
+        $file = $this->attach_file($cm, 'content', 'kaputt.png', 'not actually a png, but non-empty');
+        $fs = get_file_storage();
+        unlink($fs->get_file_system()->get_local_path_from_storedfile($file));
+
+        $context = activity_context_extractor::extract($cm);
+
+        $this->assertCount(1, $context->images);
+        $this->assertFalse($context->images[0]->is_readable());
+        $this->assertSame('activitycontext_image_unreadable', $context->images[0]->errorlangstring);
+    }
+
+    /**
      * Missing instruction: an activity without intro/content yields an empty description
      * and no images — handled explicitly, not as an error (AC: "fehlende Instruktion").
      */

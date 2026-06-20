@@ -182,6 +182,15 @@ final class activity_context_extractor {
             return activity_context_image::unreadable('activitycontext_image_unsupportedtype');
         }
 
+        $fs = get_file_storage();
+        if (!$fs->get_file_system()->is_file_readable_locally_by_storedfile($file)) {
+            // The DB record exists but the physical content is missing from the file
+            // pool (e.g. a lost filedir blob) — calling get_content() in that case
+            // would emit a raw PHP warning from file_get_contents() straight onto the
+            // Aufgabenprofil editor page instead of failing gracefully.
+            return activity_context_image::unreadable('activitycontext_image_unreadable');
+        }
+
         $content = $file->get_content();
         if ($content === false || $content === '') {
             return activity_context_image::unreadable('activitycontext_image_unreadable');

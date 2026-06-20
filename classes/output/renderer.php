@@ -104,6 +104,20 @@ class renderer extends plugin_renderer_base {
     }
 
     /**
+     * Render the Plenumsphase activity-page shortcut (floating button + collapsible panel).
+     *
+     * @param int $cmid The course module id.
+     * @param aufgabenprofil $profile The Aufgabenprofil whose lock state is controlled.
+     * @param \moodle_url $returnurl Where to redirect back to after toggling the lock.
+     * @return string The rendered HTML.
+     */
+    public function render_plenumsphase_shortcut(int $cmid, aufgabenprofil $profile, \moodle_url $returnurl): string {
+        $widget = new plenumsphase_shortcut($cmid, $profile, $returnurl);
+
+        return $this->render_from_template('local_ai_task_guide/plenumsphase_shortcut', $widget->export_for_template($this));
+    }
+
+    /**
      * Render the Kontext-Vorschau + Kontextdiagnose widget.
      *
      * @param activity_context  $context   The extracted activity context.

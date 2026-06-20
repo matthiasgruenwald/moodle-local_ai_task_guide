@@ -74,9 +74,11 @@ class send_message extends external_api {
      *
      * Enforces, in order: parameter validation/sanitizing, Moodle context
      * validation (sesskey is checked by the AJAX/webservice layer for
-     * state-changing requests), the `local/ai_task_guide:use` capability, the
-     * Aufgabenbot visibility gate (active profile + Moodle visibility/availability
-     * — "keine zweite Zugangsschiene"), and non-empty/length-bounded input.
+     * state-changing requests), the {@see aufgabenbot::can_use()} capability gate
+     * (students hold `use`; teachers with `manageprofile`/`viewstudentchats` may
+     * also chat with the bot in their own role, issue #22), the Aufgabenbot
+     * visibility gate (active profile + Moodle visibility/availability —
+     * "keine zweite Zugangsschiene"), and non-empty/length-bounded input.
      *
      * @param int $cmid The course module id of the activity.
      * @param string $message The text message to send.
@@ -110,7 +112,9 @@ class send_message extends external_api {
         $context = context_module::instance($cm->id);
         self::validate_context($context);
 
-        require_capability('local/ai_task_guide:use', $context);
+        if (!aufgabenbot::can_use($context)) {
+            throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
+        }
 
         if (!aufgabenbot::is_visible_for($cm, (int) $USER->id)) {
             throw new moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');

@@ -35,16 +35,22 @@ $string['ai_task_guide:use'] = 'Use the Aufgabenbot on activity pages';
 
 // Aufgabenprofil: editor and status changes.
 $string['profile_editortitle'] = 'Edit Aufgabenprofil';
-$string['profile_title'] = 'Display title';
+$string['profile_title'] = 'Bot name';
+$string['profile_title_help'] = 'The name under which the Aufgabenbot is shown to students.';
 $string['profile_prompt'] = 'Aufgabenprompt';
 $string['profile_prompt_help'] = 'Required for activation. Describes subject/topic, role of the bot, learning goal, response style, didactics and prohibitions.';
 $string['profile_icon'] = 'Icon/avatar';
-$string['profile_opener'] = 'Opener (first message from the Aufgabenbot)';
+$string['profile_icon_help'] = 'Display symbol shown to students instead of the bot name as the Aufgabenbot\'s avatar.';
+$string['profile_opener'] = 'Opener';
+$string['profile_opener_help'] = 'First message from the Aufgabenbot when it is opened.';
 $string['profile_uploadmode'] = 'Upload mode';
+$string['profile_uploadmode_help'] = 'Controls which attachments students may add to their messages. "Images and single-page PDFs" converts an attached PDF to an image in the student\'s browser before sending it — only the first page of a PDF is supported as a result; multi-page PDFs are rejected.';
 $string['profile_uploadmode_off'] = 'No attachments';
 $string['profile_uploadmode_images'] = 'Images only';
 $string['profile_uploadmode_files'] = 'Images and single-page PDFs';
+$string['profile_otheroptions'] = 'Other options';
 $string['profile_mathmode'] = 'Math mode (render formulas as LaTeX)';
+$string['profile_mathmode_help'] = 'Renders mathematical formulas in the chat as LaTeX instead of plain text.';
 $string['profile_currentstatus'] = 'Profilstatus: {$a}';
 $string['profile_status_draft'] = 'Draft';
 $string['profile_status_active'] = 'Active';
@@ -104,7 +110,7 @@ $string['aufgabenbot_upload_error_pdflibrary'] = 'The PDF library could not be l
 $string['aufgabenbot_upload_error_processing'] = 'The file could not be processed.';
 
 // Lehreransicht: header, tabs, Schuelerchats, Zusammenfassung (#6).
-$string['teacherview_nav'] = 'Aufgabenchatbot: Teacher view';
+$string['teacherview_nav'] = 'Aufgabenbot: Overview';
 $string['teacherview_title'] = 'Teacher view: {$a}';
 $string['teacherview_tab_profile'] = 'Aufgabenprofil';
 $string['teacherview_tab_chats'] = 'Schülerchats';
@@ -133,6 +139,7 @@ $string['plenumsphase_duration_help'] = 'At most {$a} minutes. Leave empty for a
 $string['plenumsphase_locked_notification'] = 'Plenumsphase started. The Aufgabenbot is now locked for students.';
 $string['plenumsphase_unlocked_notification'] = 'Plenumsphase ended. The Aufgabenbot is available for students again.';
 $string['plenumsphase_error_invalidduration'] = 'The duration must be a number between 1 and {$a} minutes (or empty for an unbounded lock).';
+$string['plenumsphase_shortcut_button'] = 'Plenumsphase';
 
 // Aufgabenbot widget: lock overlay during the Plenumsphase (#7).
 $string['aufgabenbot_locked_title'] = 'Plenumsphase active';

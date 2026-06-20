@@ -61,6 +61,7 @@ class aufgabenprofil_form extends \core\form\persistent {
         $mform->addElement('text', 'title', get_string('profile_title', 'local_ai_task_guide'));
         $mform->setType('title', PARAM_TEXT);
         $mform->addRule('title', null, 'maxlength', 255, 'client');
+        $mform->addHelpButton('title', 'profile_title', 'local_ai_task_guide');
 
         $mform->addElement('textarea', 'prompt', get_string('profile_prompt', 'local_ai_task_guide'),
             ['rows' => 12, 'cols' => 60]);
@@ -82,10 +83,12 @@ class aufgabenprofil_form extends \core\form\persistent {
 
         $mform->addElement('text', 'icon', get_string('profile_icon', 'local_ai_task_guide'));
         $mform->setType('icon', PARAM_ALPHANUMEXT);
+        $mform->addHelpButton('icon', 'profile_icon', 'local_ai_task_guide');
 
         $mform->addElement('textarea', 'opener', get_string('profile_opener', 'local_ai_task_guide'),
             ['rows' => 3, 'cols' => 60]);
         $mform->setType('opener', PARAM_RAW);
+        $mform->addHelpButton('opener', 'profile_opener', 'local_ai_task_guide');
 
         $mform->addElement('select', 'uploadmode', get_string('profile_uploadmode', 'local_ai_task_guide'), [
             aufgabenprofil::UPLOADMODE_OFF => get_string('profile_uploadmode_off', 'local_ai_task_guide'),
@@ -93,9 +96,12 @@ class aufgabenprofil_form extends \core\form\persistent {
             aufgabenprofil::UPLOADMODE_FILES => get_string('profile_uploadmode_files', 'local_ai_task_guide'),
         ]);
         $mform->setType('uploadmode', PARAM_ALPHA);
+        $mform->addHelpButton('uploadmode', 'profile_uploadmode', 'local_ai_task_guide');
 
-        $mform->addElement('advcheckbox', 'mathmode', get_string('profile_mathmode', 'local_ai_task_guide'));
+        $mform->addElement('advcheckbox', 'mathmode', get_string('profile_otheroptions', 'local_ai_task_guide'),
+            get_string('profile_mathmode', 'local_ai_task_guide'));
         $mform->setType('mathmode', PARAM_BOOL);
+        $mform->addHelpButton('mathmode', 'profile_mathmode', 'local_ai_task_guide');
 
         $this->add_action_buttons();
     }

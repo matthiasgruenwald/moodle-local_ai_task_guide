@@ -35,16 +35,22 @@ $string['ai_task_guide:use'] = 'Den Aufgabenbot auf Aktivitätsseiten nutzen';
 
 // Aufgabenprofil: Editor und Statuswechsel.
 $string['profile_editortitle'] = 'Aufgabenprofil bearbeiten';
-$string['profile_title'] = 'Anzeigetitel';
+$string['profile_title'] = 'Botname';
+$string['profile_title_help'] = 'Der Name, unter dem der Aufgabenbot den Schülerinnen und Schülern angezeigt wird.';
 $string['profile_prompt'] = 'Aufgabenprompt';
 $string['profile_prompt_help'] = 'Pflichtfeld für die Aktivierung. Beschreibt Fach/Thema, Rolle des Bots, Lernziel, Antwortstil, Didaktik und Verbote.';
 $string['profile_icon'] = 'Icon/Avatar';
-$string['profile_opener'] = 'Opener (erste Nachricht des Aufgabenbots)';
+$string['profile_icon_help'] = 'Darstellungssymbol, das den Schülerinnen und Schülern anstelle des Botnamens als Avatar des Aufgabenbots angezeigt wird.';
+$string['profile_opener'] = 'Opener';
+$string['profile_opener_help'] = 'Erste Nachricht des Aufgabenbots beim Öffnen.';
 $string['profile_uploadmode'] = 'Upload-Modus';
+$string['profile_uploadmode_help'] = 'Legt fest, welche Anhänge Schülerinnen und Schüler an ihre Nachrichten anhängen dürfen. "Bilder und einseitige PDFs" wandelt ein angehängtes PDF im Browser der Schülerin/des Schülers in ein Bild um, bevor es gesendet wird — deshalb wird nur die erste Seite eines PDFs unterstützt; mehrseitige PDFs werden abgelehnt.';
 $string['profile_uploadmode_off'] = 'Keine Anhänge';
 $string['profile_uploadmode_images'] = 'Nur Bilder';
 $string['profile_uploadmode_files'] = 'Bilder und einseitige PDFs';
+$string['profile_otheroptions'] = 'Sonstige Optionen';
 $string['profile_mathmode'] = 'Math-Modus (Formeln in LaTeX darstellen)';
+$string['profile_mathmode_help'] = 'Stellt mathematische Formeln im Chat als LaTeX dar, statt sie als reinen Text anzuzeigen.';
 $string['profile_currentstatus'] = 'Profilstatus: {$a}';
 $string['profile_status_draft'] = 'Entwurf';
 $string['profile_status_active'] = 'Aktiv';
@@ -104,7 +110,7 @@ $string['aufgabenbot_upload_error_pdflibrary'] = 'Die PDF-Bibliothek konnte nich
 $string['aufgabenbot_upload_error_processing'] = 'Die Datei konnte nicht verarbeitet werden.';
 
 // Lehreransicht: Header, Tabs, Schülerchats, Zusammenfassung (#6).
-$string['teacherview_nav'] = 'Aufgabenchatbot: Lehreransicht';
+$string['teacherview_nav'] = 'Aufgabenbot: Übersicht';
 $string['teacherview_title'] = 'Lehreransicht: {$a}';
 $string['teacherview_tab_profile'] = 'Aufgabenprofil';
 $string['teacherview_tab_chats'] = 'Schülerchats';
@@ -133,6 +139,7 @@ $string['plenumsphase_duration_help'] = 'Maximal {$a} Minuten. Leer lassen für 
 $string['plenumsphase_locked_notification'] = 'Plenumsphase gestartet. Der Aufgabenbot ist für Schüler:innen jetzt gesperrt.';
 $string['plenumsphase_unlocked_notification'] = 'Plenumsphase beendet. Der Aufgabenbot ist für Schüler:innen wieder verfügbar.';
 $string['plenumsphase_error_invalidduration'] = 'Die Dauer muss eine Zahl zwischen 1 und {$a} Minuten sein (oder leer für eine unbegrenzte Sperre).';
+$string['plenumsphase_shortcut_button'] = 'Plenumsphase';
 
 // Aufgabenbot-Widget: Sperr-Overlay waehrend der Plenumsphase (#7).
 $string['aufgabenbot_locked_title'] = 'Plenumsphase aktiv';

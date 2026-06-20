@@ -25,8 +25,31 @@
 .local-ai-task-guide-aufgabenbot {
     position: fixed;
     right: 1rem;
-    bottom: 1rem;
+    bottom: 5rem;
     z-index: 400;
+}
+
+/**
+ * Clears Moodle core's "?" footer-popover button (theme_boost
+ * .btn-footer-popover), which moves further up when the sticky footer is
+ * shown — same clearance value block_ai_chat uses for its own floating
+ * button next to the same core element.
+ */
+body.hasstickyfooter .local-ai-task-guide-aufgabenbot {
+    bottom: calc(40px + 1rem + max(80px, 2.8125rem));
+}
+
+/**
+ * Follows Moodle core's open block drawer exactly like the "?" button does:
+ * theme_boost adds .show-drawer-right to #page, but our wrapper (echoed by
+ * the before_footer_html_generation hook) ends up a sibling of #page under
+ * <body>, not a descendant — a plain descendant selector never matches.
+ * :has() lets us react to the sibling's class instead. Same offset
+ * block_ai_chat uses for its own button next to the same core element,
+ * applied on top of this element's own base `right`.
+ */
+body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot {
+    right: calc(315px + 1rem);
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-launcher {
@@ -47,6 +70,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-size: 0.8125rem;
+    line-height: 1.2;
     font-weight: bold;
 }
 
@@ -61,13 +85,22 @@
 
 /**
  * Gear-Icon: eigener Einstiegspunkt zum Aufgabenprofil-Editor, gestapelt ueber
- * dem Aufgabenbot-Avatar (analog MooGPT .config-icon) — Issue #22.
+ * dem Aufgabenbot-Avatar (analog MooGPT .config-icon) — Issue #22. Teilt sich
+ * die Zeile mit dem Plenumsphase-Shortcut (issue #46 HITL finding).
  */
 .local-ai-task-guide-aufgabenbot-config {
     position: fixed;
     right: 1rem;
-    bottom: 4.5rem;
+    bottom: 9.5rem;
     z-index: 400;
+}
+
+body.hasstickyfooter .local-ai-task-guide-aufgabenbot-config {
+    bottom: calc(40px + 1rem + max(80px, 2.8125rem) + 4.5rem);
+}
+
+body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
+    right: calc(315px + 1rem);
 }
 
 .local-ai-task-guide-aufgabenbot-config .aufgabenbot-config-icon {
@@ -79,7 +112,7 @@
     border-radius: 50%;
     border: 2px solid currentColor;
     background: var(--body-bg, #fff);
-    font-size: 1.25rem;
+    font-size: 1.625rem;
     text-decoration: none;
 }
 
@@ -338,6 +371,68 @@
     margin: 0;
     font-size: 0.8125rem;
     opacity: 0.75;
+}
+
+/**
+ * Activity-page shortcut: a floating button (1:1 aus MooGPTs rotem
+ * `.stop-icon` uebernommen) that reveals the control in a collapsible panel,
+ * analog the Aufgabenbot-Avatar's launcher/panel pattern — issue #46 HITL
+ * finding: shown permanently, the control covered the Aufgabenbot chat panel
+ * underneath it. Shares a row with the Gear-Icon, directly above the
+ * Aufgabenbot-Avatar, on the same bottom-right corner (not bottom-left):
+ * Boost's mobile drawer toggle ("Menü anzeigen") already occupies
+ * bottom-left. Lehreransicht's inline control (teacher_view.php) does not
+ * use this wrapper and keeps its normal in-page position.
+ */
+.local-ai-task-guide-plenumsphase-shortcut {
+    position: fixed;
+    right: 4rem;
+    bottom: 9.5rem;
+    z-index: 400;
+}
+
+body.hasstickyfooter .local-ai-task-guide-plenumsphase-shortcut {
+    bottom: calc(40px + 1rem + max(80px, 2.8125rem) + 4.5rem);
+}
+
+body:has(#page.show-drawer-right) .local-ai-task-guide-plenumsphase-shortcut {
+    right: calc(315px + 4rem);
+}
+
+.local-ai-task-guide-plenumsphase-shortcut .plenumsphase-shortcut-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: none;
+    background: #c0392b;
+    color: #fff;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.local-ai-task-guide-plenumsphase-shortcut .plenumsphase-shortcut-button:hover {
+    background: #922b21;
+}
+
+.local-ai-task-guide-plenumsphase-shortcut .plenumsphase-shortcut-panel {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 0.5rem;
+    width: 20rem;
+    max-width: calc(100vw - 2rem);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+    border-radius: 0.5rem;
+}
+
+.local-ai-task-guide-plenumsphase-shortcut .plenumsphase-shortcut-panel .local-ai-task-guide-plenumsphase-control {
+    margin-bottom: 0;
+    background: var(--body-bg, #fff);
 }
 
 /**

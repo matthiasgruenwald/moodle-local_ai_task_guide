@@ -183,6 +183,39 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
+     * HITL finding (issue #46): on a real activity page, the Plenumsphase control
+     * must be wrapped in the fixed-position shortcut container so it is reliably
+     * visible without scrolling, unlike Lehreransicht's inline control
+     * (teacher_view.php), which has no such wrapper and stays in normal page flow.
+     */
+    public function test_plenumsphase_control_is_wrapped_in_fixed_position_shortcut_on_activity_page(): void {
+        $this->setup_activity_page('teacher', aufgabenprofil::STATUS_ACTIVE);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringContainsString('data-region="plenumsphase-shortcut"', $output);
+    }
+
+    /**
+     * Second HITL finding (issue #46): shown permanently, the control covered the
+     * Aufgabenbot chat panel underneath it. It must instead be hidden behind a
+     * toggle button, with the control itself collapsed into a hidden panel by
+     * default — analog the Aufgabenbot-Avatar's launcher/panel pattern.
+     */
+    public function test_plenumsphase_shortcut_renders_as_collapsed_panel_behind_toggle_button(): void {
+        $this->setup_activity_page('teacher', aufgabenprofil::STATUS_ACTIVE);
+
+        $output = $this->render_before_footer_hook();
+
+        $this->assertStringContainsString('data-action="plenumsphase-shortcut-toggle"', $output);
+        $this->assertStringContainsString('data-region="plenumsphase-shortcut-panel"', $output);
+        $this->assertMatchesRegularExpression(
+            '/data-region="plenumsphase-shortcut-panel"[^>]*hidden/',
+            $output
+        );
+    }
+
+    /**
      * Without the Kurseinstellung, the activity-page hook must inject nothing
      * at all — neither the Plenumsphase control nor the Aufgabenbot widget
      * (issue #23).

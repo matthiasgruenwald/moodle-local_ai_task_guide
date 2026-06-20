@@ -158,4 +158,27 @@ final class get_plenumsphase_status_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         get_plenumsphase_status::execute($cmid);
     }
+
+    /**
+     * Issue #46 HITL finding: a non-editing teacher holding only
+     * `viewstudentchats` (not `use`) can also chat with the Aufgabenbot
+     * (issue #22) and must be able to poll its lock status the same way
+     * students do, mirroring send_message's capability gate.
+     */
+    public function test_teacher_with_viewstudentchats_only_can_poll_status(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $this->activate_profile_for($cmid);
+
+        $teacher = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $context = \context_module::instance($cmid);
+        $this->assertFalse(has_capability('local/ai_task_guide:use', $context));
+        $this->assertTrue(has_capability('local/ai_task_guide:viewstudentchats', $context));
+
+        $result = get_plenumsphase_status::execute($cmid);
+
+        $this->assertFalse($result['locked']);
+    }
 }
