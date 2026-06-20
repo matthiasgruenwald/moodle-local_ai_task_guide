@@ -8,13 +8,16 @@ visuellen Anschluss an `block_ai_chat`.
 
 ## Verbindliche Produktentscheidungen
 
-- PRD: `../moo-gpt/docs/plans/prd-local-ai-task-guide-aufgabenbot.md`
+- PRD: `docs/plans/prd-local-ai-task-guide-aufgabenbot.md` (Master hier seit 2026-06-07;
+  Kopie in `moo-gpt` ist veraltet/nicht mehr Source of Truth)
 - ADR 0009 (Repo-/Referenz-Entscheidung): `docs/adr/0009-local-ai-task-guide-eigenes-repo-moo-gpt-lebende-referenz.md`
-  (gespiegelt aus `../moo-gpt/docs/adr/`)
+  (Master hier — die ursprünglich angenommene Spiegelung aus `moo-gpt` fand nie statt)
+- Domain-Glossar: `CONTEXT.md`
 
-`moo-gpt` (Sibling-Repo `../moo-gpt`) ist die **lebende Referenz** für Prompts,
-Algorithmen und Verhalten des geteilten didaktischen Kerns — read-only, niemals
-verändert oder kopiert (siehe ADR 0009).
+`moo-gpt` (`/opt/ref/moo-gpt` auf der `moodle-dev`-LXC) ist die **lebende Referenz**
+für Prompts, Algorithmen und Verhalten des geteilten didaktischen Kerns — read-only,
+niemals verändert oder kopiert (siehe ADR 0009). Produkt-/Architekturentscheidungen
+für `local_ai_task_guide` selbst (PRD, ADRs) leben dagegen hier, nicht dort.
 
 ## Was dieses Plugin NICHT neu baut
 

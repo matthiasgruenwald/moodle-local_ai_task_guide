@@ -1,9 +1,9 @@
 {
   "permissions": {
-    "additionalDirectories": ["../moo-gpt"],
+    "additionalDirectories": ["/opt/ref/moo-gpt"],
     "deny": [
-      "Edit(../moo-gpt/**)",
-      "Write(../moo-gpt/**)"
+      "Edit(/opt/ref/moo-gpt/**)",
+      "Write(/opt/ref/moo-gpt/**)"
     ]
   },
   "allowedTools": [
