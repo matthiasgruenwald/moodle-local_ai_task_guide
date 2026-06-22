@@ -31,6 +31,10 @@ _Avoid_: Aufgabenkontext-Übertragung, taskContext (moo-gpt-Begriffe für die DO
 **Kurs-Cockpit**:
 Kursweite Übersicht für Lehrkräfte über alle vom Plugin unterstützten Aktivitätsseiten: wo ein Aufgabenbot existiert, fehlt oder Aufmerksamkeit braucht. Zeigt nur unterstützte Aktivitätstypen — Text-/Medienfelder (`label`) und Blöcke sind keine V1-Cockpit-Oberflächen.
 
+**Aufgabenchatbot-Dashboard**:
+Die lehrkraft-seitige Seite eines einzelnen Aufgabenprofils, eine Ebene unter dem Kurs-Cockpit (pro Aktivität statt pro Kurs): Tabs für Schülerchats (Schülerliste mit Sortier- und Auswahlnavigation, daneben/darüber der Chat des ausgewählten Schülers), Unterrichts-Zusammenfassung und Aufgabenprofil.
+_Avoid_: Lehreransicht (alter Name vor diesem Rename)
+
 **Kontextdiagnose**:
 Teacher-only Bewertung der Aktivitätskontext-Qualität in den Stufen Grün/Gelb/Rot. „Keine Bilder gefunden" ist neutral (macht eine reine Textaufgabe nicht gelb); fehlender Prompt, fehlende Instruktion, unlesbare Bilder und nicht verfügbare Aktivitäten werden separat diagnostiziert.
 
