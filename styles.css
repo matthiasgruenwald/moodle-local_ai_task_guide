@@ -268,19 +268,107 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     font-weight: bold;
 }
 
-.local-ai-task-guide-dashboard-chats .dashboard-chats-group {
-    margin-bottom: 1.5rem;
+/**
+ * Schuelerchats master-detail layout (Issue #55): sidebar list + detail pane
+ * side by side on a wide viewport, CSS Grid two-column. Selection itself is a
+ * `studentid` URL parameter resolved server-side (no AMD-JS, ADR 0011) — these
+ * rules only decide *which already-rendered region* is visible at a given
+ * viewport width, they never hide content the server omitted.
+ */
+.local-ai-task-guide-dashboard-chats {
+    display: grid;
+    grid-template-columns: 18rem 1fr;
+    gap: 1rem;
+    align-items: start;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-sidebar {
     border: 1px solid currentColor;
     border-radius: 0.5rem;
     overflow: hidden;
 }
 
+.local-ai-task-guide-dashboard-chats .dashboard-chats-studentlist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-student + .dashboard-chats-student {
+    border-top: 1px solid currentColor;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-student-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.5rem 0.75rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-student-selected .dashboard-chats-student-link {
+    background: var(--light, #f1f1f1);
+    font-weight: bold;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-student-name {
+    font-size: 0.9375rem;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-student-lastactivity,
+.local-ai-task-guide-dashboard-chats .dashboard-chats-student-count {
+    font-size: 0.8125rem;
+    opacity: 0.75;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-detail {
+    border: 1px solid currentColor;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    padding: 0.75rem;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-noselection {
+    margin: 0;
+    opacity: 0.75;
+}
+
+.local-ai-task-guide-dashboard-chats .dashboard-chats-back {
+    display: none;
+}
+
+/**
+ * Narrow viewport: list and detail are never shown together. An
+ * auto-selected initial state (no explicit `studentid` click yet) keeps the
+ * list visible; an explicit selection shows only the detail pane plus a
+ * Zurück-button back to the list (Issue #55 acceptance criteria). Threshold
+ * mirrors theme_boost's mobile breakpoint (48em / 768px).
+ */
+@media (max-width: 48em) {
+    .local-ai-task-guide-dashboard-chats {
+        display: block;
+    }
+
+    .local-ai-task-guide-dashboard-chats.dashboard-chats--auto-selection .dashboard-chats-detail {
+        display: none;
+    }
+
+    .local-ai-task-guide-dashboard-chats.dashboard-chats--explicit-selection .dashboard-chats-sidebar {
+        display: none;
+    }
+
+    .local-ai-task-guide-dashboard-chats.dashboard-chats--explicit-selection .dashboard-chats-back {
+        display: inline-block;
+        margin-bottom: 0.75rem;
+    }
+}
+
 .local-ai-task-guide-dashboard-chats .dashboard-chats-group-header {
     display: flex;
     justify-content: space-between;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.75rem 0;
     font-weight: bold;
-    background: var(--light, #f1f1f1);
 }
 
 .local-ai-task-guide-dashboard-chats .dashboard-chats-messages {

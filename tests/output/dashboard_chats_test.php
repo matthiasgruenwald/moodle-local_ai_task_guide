@@ -17,10 +17,12 @@
 /**
  * Unit tests for the Aufgabenchatbot-Dashboard's "Schülerchats" widget exported template data.
  *
- * Covers acceptance criterion "Lehrkraft mit viewstudentchats sieht Schuelerchats
- * gruppiert nach Schueler inkl. aller Nachrichtentypen" from issue #6 — the widget
- * must surface text, image and PDF-as-image messages alike, with the exact
- * attachment data URI a template can render directly.
+ * Issue #6 covered "Schuelerchats gruppiert nach Schueler inkl. aller
+ * Nachrichtentypen" rendered all-at-once. Issue #55 replaces that with a
+ * master-detail sidebar: a per-student list carrying first/last name, last
+ * activity timestamp and sent-message count, plus exactly one student's chat
+ * in the detail area, selected via a `studentid` URL parameter (no AMD-JS,
+ * see ADR 0011).
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -30,6 +32,7 @@
 namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\message;
+use moodle_url;
 use stdClass;
 
 defined('MOODLE_INTERNAL') || die();
@@ -53,13 +56,15 @@ final class dashboard_chats_test extends \advanced_testcase {
      * Build a fake Schuelerchat group without DB access — mirrors
      * {@see \local_ai_task_guide\local\summary_builder_test::fake_group()}.
      *
+     * @param int $userid A fake user id (must be unique within a test to build distinct selection URLs).
      * @param string $fullname A fake student full name.
      * @param message[] $messages
-     * @return stdClass `{user, conversation, messages}`
+     * @param int $lastactivity
+     * @return stdClass `{user, conversation, messages, lastactivity, studentmessagecount}`
      */
-    private function fake_group(string $fullname, array $messages): stdClass {
+    private function fake_group(int $userid, string $fullname, array $messages, int $lastactivity = 0): stdClass {
         $user = new stdClass();
-        $user->id = 0;
+        $user->id = $userid;
         $user->firstname = explode(' ', $fullname)[0];
         $user->lastname = explode(' ', $fullname)[1] ?? '';
         $user->firstnamephonetic = '';
@@ -67,7 +72,15 @@ final class dashboard_chats_test extends \advanced_testcase {
         $user->middlename = '';
         $user->alternatename = '';
 
-        return (object) ['user' => $user, 'conversation' => null, 'messages' => $messages];
+        $studentmessagecount = count(array_filter($messages, fn(message $m) => $m->get('sender') === message::SENDER_STUDENT));
+
+        return (object) [
+            'user' => $user,
+            'conversation' => null,
+            'messages' => $messages,
+            'lastactivity' => $lastactivity,
+            'studentmessagecount' => $studentmessagecount,
+        ];
     }
 
     /**
@@ -90,43 +103,120 @@ final class dashboard_chats_test extends \advanced_testcase {
     }
 
     /**
-     * Groups carry the student's full name, a localized message count and the
-     * exported turns in order — what the "gruppiert nach Schueler" template needs.
+     * Without any Schuelerchats, the widget exports the empty-state label rather
+     * than an empty list — the template needs an explicit flag to show it.
      */
-    public function test_exports_group_with_studentname_messagecount_and_turns(): void {
+    public function test_exports_empty_state_when_no_groups_exist(): void {
         global $PAGE;
 
-        $group = $this->fake_group('Anna Beispiel', [
-            $this->fake_message(message::SENDER_STUDENT, 'Wie löse ich Aufgabe 2?'),
-            $this->fake_message(message::SENDER_BOT, 'Schau dir den ersten Rechenschritt an.'),
-        ]);
-
-        $widget = new dashboard_chats([$group]);
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([], null, $baseurl);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
-        $this->assertTrue($data->hasgroups);
-        $this->assertCount(1, $data->groups);
-        $this->assertSame('Anna Beispiel', $data->groups[0]->studentname);
-        $this->assertSame(
-            get_string('dashboard_chats_messagecount', 'local_ai_task_guide', 2),
-            $data->groups[0]->messagecount
-        );
-
-        [$studentturn, $botturn] = $data->groups[0]->messages;
-        $this->assertFalse($studentturn->isbot);
-        $this->assertSame(get_string('aufgabenbot_turnlabel_student', 'local_ai_task_guide'), $studentturn->senderlabel);
-        $this->assertSame('Wie löse ich Aufgabe 2?', $studentturn->text);
-        $this->assertFalse($studentturn->hasattachment);
-
-        $this->assertTrue($botturn->isbot);
-        $this->assertSame(get_string('aufgabenbot_turnlabel_bot', 'local_ai_task_guide'), $botturn->senderlabel);
+        $this->assertFalse($data->hasgroups);
+        $this->assertSame([], $data->students);
+        $this->assertSame(get_string('dashboard_chats_empty', 'local_ai_task_guide'), $data->emptylabel);
+        $this->assertFalse($data->hasselection);
     }
 
     /**
-     * Image and PDF-as-image attachments are exported with their full data URI
-     * (for direct rendering) and a kind-specific label — "alle Nachrichtentypen".
+     * Each sidebar entry carries first name, last name, last activity timestamp
+     * and the count of messages the student themselves sent (Issue #55 acceptance
+     * criterion) plus a per-student selection URL setting `studentid`.
      */
-    public function test_exports_attachments_with_data_uri_and_type_specific_label(): void {
+    public function test_sidebar_entry_carries_name_lastactivity_and_studentmessagecount(): void {
+        global $PAGE;
+
+        $group = $this->fake_group(7, 'Anna Beispiel', [
+            $this->fake_message(message::SENDER_STUDENT, 'Frage 1'),
+            $this->fake_message(message::SENDER_BOT, 'Antwort'),
+            $this->fake_message(message::SENDER_STUDENT, 'Frage 2'),
+        ], 123456789);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$group], null, $baseurl);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertCount(1, $data->students);
+        $entry = $data->students[0];
+
+        $this->assertSame('Anna', $entry->firstname);
+        $this->assertSame('Beispiel', $entry->lastname);
+        $this->assertSame(2, $entry->studentmessagecount);
+        $this->assertSame(userdate(123456789), $entry->lastactivity);
+        $this->assertStringContainsString('studentid=7', $entry->selecturl);
+        $this->assertStringContainsString('cmid=5', $entry->selecturl);
+    }
+
+    /**
+     * With no `studentid` given, the topmost student of the (caller-supplied,
+     * already lastactivity-descending sorted) group list is auto-selected —
+     * server-side, since there is no AMD-JS to do this client-side (ADR 0011).
+     */
+    public function test_auto_selects_topmost_student_when_no_studentid_given(): void {
+        global $PAGE;
+
+        $first = $this->fake_group(1, 'Anna Arnold', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Anna')], 200);
+        $second = $this->fake_group(2, 'Bob Bauer', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Bob')], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$first, $second], null, $baseurl);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertTrue($data->hasselection);
+        $this->assertFalse($data->studentidexplicit);
+        $this->assertSame('Anna Arnold', $data->selectedgroup->studentname);
+        $this->assertCount(1, $data->selectedgroup->messages);
+    }
+
+    /**
+     * An explicit `studentid` shows exactly that student's chat — not the
+     * topmost one — and the detail area carries a back-to-list URL without
+     * `studentid` (Issue #55 acceptance criterion: "Zurück-Button führt zur
+     * Liste zurück").
+     */
+    public function test_explicit_studentid_selects_that_students_chat_only(): void {
+        global $PAGE;
+
+        $first = $this->fake_group(1, 'Anna Arnold', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Anna')], 200);
+        $second = $this->fake_group(2, 'Bob Bauer', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Bob')], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$first, $second], 2, $baseurl);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertTrue($data->hasselection);
+        $this->assertTrue($data->studentidexplicit);
+        $this->assertSame('Bob Bauer', $data->selectedgroup->studentname);
+        $this->assertStringContainsString('Frage von Bob', $data->selectedgroup->messages[0]->text);
+        $this->assertStringNotContainsString('studentid', $data->selectedgroup->backurl);
+        $this->assertStringContainsString('cmid=5', $data->selectedgroup->backurl);
+    }
+
+    /**
+     * Sidebar entries flag which one is currently selected, so the template can
+     * highlight it.
+     */
+    public function test_sidebar_entry_flags_the_selected_student(): void {
+        global $PAGE;
+
+        $first = $this->fake_group(1, 'Anna Arnold', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Anna')], 200);
+        $second = $this->fake_group(2, 'Bob Bauer', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Bob')], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$first, $second], 2, $baseurl);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertFalse($data->students[0]->isselected);
+        $this->assertTrue($data->students[1]->isselected);
+    }
+
+    /**
+     * Image and PDF-as-image attachments are still exported with their full data
+     * URI and a kind-specific label inside the selected student's messages —
+     * "alle Nachrichtentypen" continues to apply to the detail view.
+     */
+    public function test_selected_group_exports_attachments_with_data_uri_and_type_specific_label(): void {
         global $PAGE;
 
         $imagemessage = $this->fake_message(
@@ -135,12 +225,13 @@ final class dashboard_chats_test extends \advanced_testcase {
         $pdfmessage = $this->fake_message(
             message::SENDER_STUDENT, 'Hier meine Datei', 'data:image/png;base64,BBBB', message::ATTACHMENTTYPE_PDF
         );
-        $group = $this->fake_group('Lea Lehrer', [$imagemessage, $pdfmessage]);
+        $group = $this->fake_group(1, 'Lea Lehrer', [$imagemessage, $pdfmessage], 100);
 
-        $widget = new dashboard_chats([$group]);
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$group], 1, $baseurl);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
-        [$exportedimage, $exportedpdf] = $data->groups[0]->messages;
+        [$exportedimage, $exportedpdf] = $data->selectedgroup->messages;
 
         $this->assertTrue($exportedimage->hasattachment);
         $this->assertSame('data:image/png;base64,AAAA', $exportedimage->attachment);
@@ -152,17 +243,19 @@ final class dashboard_chats_test extends \advanced_testcase {
     }
 
     /**
-     * Without any Schuelerchats, the widget exports the empty-state label rather
-     * than an empty list — the template needs an explicit flag to show it.
+     * An unknown `studentid` (e.g. stale URL after the student was removed)
+     * falls back to no selection rather than erroring — defense in depth.
      */
-    public function test_exports_empty_state_when_no_groups_exist(): void {
+    public function test_unknown_studentid_results_in_no_selection(): void {
         global $PAGE;
 
-        $widget = new dashboard_chats([]);
+        $group = $this->fake_group(1, 'Anna Arnold', [$this->fake_message(message::SENDER_STUDENT, 'Frage')], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$group], 999, $baseurl);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
-        $this->assertFalse($data->hasgroups);
-        $this->assertSame([], $data->groups);
-        $this->assertSame(get_string('dashboard_chats_empty', 'local_ai_task_guide'), $data->emptylabel);
+        $this->assertFalse($data->hasselection);
+        $this->assertNull($data->selectedgroup);
     }
 }

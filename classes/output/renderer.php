@@ -64,13 +64,15 @@ class renderer extends plugin_renderer_base {
     }
 
     /**
-     * Render the Aufgabenchatbot-Dashboard's "Schülerchats" tab content.
+     * Render the Aufgabenchatbot-Dashboard's "Schülerchats" master-detail tab content.
      *
      * @param \stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()}.
+     * @param int|null $selectedstudentid The `studentid` URL parameter, or null if absent.
+     * @param \moodle_url $baseurl The Schuelerchats tab's base URL (carries `cmid` and `tab`).
      * @return string The rendered HTML.
      */
-    public function render_teacher_chats(array $groups): string {
-        $widget = new dashboard_chats($groups);
+    public function render_teacher_chats(array $groups, ?int $selectedstudentid, \moodle_url $baseurl): string {
+        $widget = new dashboard_chats($groups, $selectedstudentid, $baseurl);
 
         return $this->render_from_template('local_ai_task_guide/dashboard_chats', $widget->export_for_template($this));
     }

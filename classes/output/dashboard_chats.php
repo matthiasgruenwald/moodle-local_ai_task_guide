@@ -25,16 +25,29 @@
 namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\message;
+use moodle_url;
 use renderable;
 use templatable;
 use stdClass;
 
 /**
- * dashboard_chats: exportable template data for "Schuelerchats gruppiert nach Schueler".
+ * dashboard_chats: exportable template data for the Schuelerchats master-detail view.
  *
  * Renders the groups resolved by {@see \local_ai_task_guide\local\schuelerchat_overview}
- * for display — text, image and PDF-as-image messages alike (Issue #6 acceptance
- * criterion: "inkl. aller Nachrichtentypen").
+ * as a sidebar (one entry per student: name, last activity, sent-message count)
+ * plus exactly one student's chat in the detail area — text, image and
+ * PDF-as-image messages alike (Issue #6 acceptance criterion: "inkl. aller
+ * Nachrichtentypen", carried over unchanged).
+ *
+ * Selection is a `studentid` URL parameter resolved via a server-side reload,
+ * deliberately not AMD-JS (ADR 0011): clicking a sidebar entry links to
+ * `$baseurl` plus `studentid`, the page reloads, and CSS alone decides — based
+ * on whether `studentid` was present in the URL — what a narrow viewport shows
+ * (list vs. detail-with-back-button). On a wide viewport both are always shown
+ * side by side regardless. When no `studentid` is given, the topmost group
+ * (caller-supplied order — {@see \local_ai_task_guide\local\schuelerchat_overview::for_cmid()}
+ * sorts by `lastactivity` descending) is auto-selected, so a wide viewport
+ * always has something to show in the detail area on first load.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -45,10 +58,17 @@ class dashboard_chats implements renderable, templatable {
      * Create the exportable.
      *
      * @param stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()}.
+     * @param int|null $selectedstudentid The `studentid` URL parameter, or null if absent.
+     * @param moodle_url $baseurl The Schuelerchats tab's base URL (carries `cmid` and `tab`),
+     *                            used to build per-student selection links and the back link.
      */
     public function __construct(
         /** @var stdClass[] The Schuelerchat groups to display. */
-        private readonly array $groups
+        private readonly array $groups,
+        /** @var int|null The `studentid` URL parameter, or null if absent. */
+        private readonly ?int $selectedstudentid,
+        /** @var moodle_url The Schuelerchats tab's base URL. */
+        private readonly moodle_url $baseurl
     ) {
     }
 
@@ -57,22 +77,75 @@ class dashboard_chats implements renderable, templatable {
         $data = new stdClass();
         $data->hasgroups = !empty($this->groups);
         $data->emptylabel = get_string('dashboard_chats_empty', 'local_ai_task_guide');
-        $data->groups = array_map([$this, 'export_group'], $this->groups);
+        $data->noselectionlabel = get_string('dashboard_chats_noselection', 'local_ai_task_guide');
+
+        $studentidexplicit = $this->selectedstudentid !== null;
+        $selectedgroup = $this->resolve_selected_group();
+
+        $data->students = array_map(
+            fn(stdClass $group) => $this->export_sidebar_entry($group, $selectedgroup),
+            $this->groups
+        );
+        $data->hasselection = $selectedgroup !== null;
+        $data->studentidexplicit = $studentidexplicit;
+        $data->selectedgroup = $selectedgroup === null ? null : $this->export_selected_group($selectedgroup);
 
         return $data;
     }
 
     /**
-     * Export a single Schuelerchat group (one student's conversation).
+     * Resolve which group is selected: the explicit `studentid` if it matches
+     * one of the groups, the topmost group if no `studentid` was given, or null
+     * (no groups at all, or a `studentid` that matches nothing — e.g. a stale
+     * link to a student no longer in the overview).
      *
-     * @param stdClass $group `{user, conversation, messages}`, see {@see schuelerchat_overview::for_cmid()}.
-     * @return stdClass The exported group.
+     * @return stdClass|null
      */
-    private function export_group(stdClass $group): stdClass {
+    private function resolve_selected_group(): ?stdClass {
+        if ($this->selectedstudentid === null) {
+            return $this->groups[0] ?? null;
+        }
+
+        foreach ($this->groups as $group) {
+            if ((int) $group->user->id === $this->selectedstudentid) {
+                return $group;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Export one sidebar entry.
+     *
+     * @param stdClass $group `{user, conversation, messages, lastactivity, studentmessagecount}`.
+     * @param stdClass|null $selectedgroup The currently selected group, if any.
+     * @return stdClass
+     */
+    private function export_sidebar_entry(stdClass $group, ?stdClass $selectedgroup): stdClass {
+        $data = new stdClass();
+        $data->firstname = $group->user->firstname;
+        $data->lastname = $group->user->lastname;
+        $data->lastactivity = userdate($group->lastactivity);
+        $data->studentmessagecount = $group->studentmessagecount;
+        $data->selecturl = (new moodle_url($this->baseurl, ['studentid' => $group->user->id]))->out(false);
+        $data->isselected = $selectedgroup !== null && (int) $selectedgroup->user->id === (int) $group->user->id;
+
+        return $data;
+    }
+
+    /**
+     * Export the selected group's detail data.
+     *
+     * @param stdClass $group `{user, conversation, messages, lastactivity, studentmessagecount}`.
+     * @return stdClass
+     */
+    private function export_selected_group(stdClass $group): stdClass {
         $data = new stdClass();
         $data->studentname = fullname($group->user);
         $data->messagecount = get_string('dashboard_chats_messagecount', 'local_ai_task_guide', count($group->messages));
         $data->messages = array_map([$this, 'export_message'], $group->messages);
+        $data->backurl = $this->baseurl->out(false);
 
         return $data;
     }

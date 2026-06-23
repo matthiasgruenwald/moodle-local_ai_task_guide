@@ -58,6 +58,10 @@ final class schuelerchat_overview_test extends \advanced_testcase {
      * @param string $text
      * @param string $attachment
      * @param string $attachmenttype
+     * @param int|null $timecreated Explicit creation timestamp, to deterministically
+     *                               order messages created within the same test
+     *                               (real-clock timestamps can collide within the
+     *                               same second).
      * @return message
      */
     private function add_message(
@@ -65,7 +69,8 @@ final class schuelerchat_overview_test extends \advanced_testcase {
         string $sender,
         string $text,
         string $attachment = '',
-        string $attachmenttype = ''
+        string $attachmenttype = '',
+        ?int $timecreated = null
     ): message {
         $message = new message(0, (object) [
             'conversationid' => $conversationid,
@@ -75,6 +80,15 @@ final class schuelerchat_overview_test extends \advanced_testcase {
             'attachmenttype' => $attachmenttype,
         ]);
         $message->create();
+
+        if ($timecreated !== null) {
+            // persistent::update() always overwrites timecreated/timemodified with
+            // time(), so a direct DB write is the only way to backdate a message
+            // deterministically in a test.
+            global $DB;
+            $DB->set_field(message::TABLE, 'timecreated', $timecreated, ['id' => $message->get('id')]);
+            $message = new message((int) $message->get('id'));
+        }
 
         return $message;
     }
@@ -134,9 +148,11 @@ final class schuelerchat_overview_test extends \advanced_testcase {
     }
 
     /**
-     * Groups are ordered by student full name for predictable, scannable display.
+     * Groups are ordered by last activity descending (Issue #55) — the student
+     * whose conversation received the most recent message (by any sender) comes
+     * first, regardless of student full name.
      */
-    public function test_groups_are_ordered_by_student_fullname(): void {
+    public function test_groups_are_ordered_by_lastactivity_descending(): void {
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         $page = $generator->create_module('page', ['course' => $course->id]);
@@ -147,15 +163,66 @@ final class schuelerchat_overview_test extends \advanced_testcase {
         $generator->enrol_user($zoe->id, $course->id, 'student');
         $generator->enrol_user($anna->id, $course->id, 'student');
 
+        // Zoe chats first (older activity), Anna chats afterwards (more recent activity).
+        $now = time();
         $zoeconv = conversation::get_or_create_for_cmid_and_user($cmid, (int) $zoe->id);
-        $this->add_message((int) $zoeconv->get('id'), message::SENDER_STUDENT, 'Frage von Zoe');
+        $this->add_message((int) $zoeconv->get('id'), message::SENDER_STUDENT, 'Frage von Zoe', '', '', $now - 100);
 
         $annaconv = conversation::get_or_create_for_cmid_and_user($cmid, (int) $anna->id);
-        $this->add_message((int) $annaconv->get('id'), message::SENDER_STUDENT, 'Frage von Anna');
+        $this->add_message((int) $annaconv->get('id'), message::SENDER_STUDENT, 'Frage von Anna', '', '', $now);
 
         $groups = schuelerchat_overview::for_cmid($cmid);
 
+        // Anna's message was created after Zoe's, so Anna (more recent activity) comes first.
         $this->assertSame(['Anna Arnold', 'Zoe Ziegler'], array_map(fn($group) => fullname($group->user), $groups));
+    }
+
+    /**
+     * "Letzte Aktivität" is the timestamp of the conversation's most recent
+     * message regardless of sender — a bot reply after the student's last
+     * message still counts as activity (Issue #55: `conversation.timemodified`
+     * is unsuitable because it is never updated after creation).
+     */
+    public function test_lastactivity_is_timestamp_of_most_recent_message_any_sender(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
+        $alice = $generator->create_user(['firstname' => 'Alice', 'lastname' => 'Adler']);
+        $generator->enrol_user($alice->id, $course->id, 'student');
+
+        $conv = conversation::get_or_create_for_cmid_and_user($cmid, (int) $alice->id);
+        $this->add_message((int) $conv->get('id'), message::SENDER_STUDENT, 'Frage');
+        $botmessage = $this->add_message((int) $conv->get('id'), message::SENDER_BOT, 'Antwort');
+
+        $groups = schuelerchat_overview::for_cmid($cmid);
+
+        $this->assertSame((int) $botmessage->get('timecreated'), $groups[0]->lastactivity);
+    }
+
+    /**
+     * "Anzahl gesendeter Schüler-Nachrichten" counts only messages sent by the
+     * student, excluding bot replies (Issue #55 sidebar metadata).
+     */
+    public function test_studentmessagecount_excludes_bot_messages(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
+        $alice = $generator->create_user(['firstname' => 'Alice', 'lastname' => 'Adler']);
+        $generator->enrol_user($alice->id, $course->id, 'student');
+
+        $conv = conversation::get_or_create_for_cmid_and_user($cmid, (int) $alice->id);
+        $this->add_message((int) $conv->get('id'), message::SENDER_STUDENT, 'Frage 1');
+        $this->add_message((int) $conv->get('id'), message::SENDER_BOT, 'Antwort');
+        $this->add_message((int) $conv->get('id'), message::SENDER_STUDENT, 'Frage 2');
+
+        $groups = schuelerchat_overview::for_cmid($cmid);
+
+        $this->assertSame(3, count($groups[0]->messages));
+        $this->assertSame(2, $groups[0]->studentmessagecount);
     }
 
     /**

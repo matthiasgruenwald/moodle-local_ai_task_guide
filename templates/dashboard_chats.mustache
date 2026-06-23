@@ -17,14 +17,34 @@
 {{!
     @template local_ai_task_guide/dashboard_chats
 
-    Aufgabenchatbot-Dashboard "Schülerchats" tab: conversations grouped by student.
+    Aufgabenchatbot-Dashboard "Schülerchats" tab: master-detail navigation —
+    a sidebar of students (name, last activity, sent-message count) plus the
+    selected student's chat. Selection is a `studentid` URL parameter resolved
+    server-side (no AMD-JS, ADR 0011); the `dashboard-chats--explicit-selection`
+    vs `dashboard-chats--auto-selection` root class lets a narrow-viewport CSS
+    media query tell an auto-selected initial state (show the list) apart from
+    an explicit click-through (show the chat with a back button) without any
+    client-side script.
 
     Context variables required for this template:
     * hasgroups - bool - whether there is at least one Schuelerchat group to display
     * emptylabel - string - message shown when there are no Schuelerchats yet
-    * groups - array - list of {studentname, messagecount, messages} objects
+    * noselectionlabel - string - message shown in the detail area when nothing is selected
+    * hasselection - bool - whether a student is currently selected
+    * studentidexplicit - bool - whether the selection came from an explicit `studentid` URL
+        parameter (a click) rather than the auto-selected topmost student on first load
+    * students - array - sidebar entries, list of {firstname, lastname, lastactivity,
+        studentmessagecount, selecturl, isselected} objects
+        * firstname - string - the student's first name
+        * lastname - string - the student's last name
+        * lastactivity - string - formatted timestamp of the conversation's most recent message
+        * studentmessagecount - int - number of messages the student themselves sent
+        * selecturl - string - URL selecting this student (sets `studentid`)
+        * isselected - bool - whether this is the currently selected student
+    * selectedgroup - object|null - the selected student's chat, or null if none is selected
         * studentname - string - the student's full name
         * messagecount - string - localized "N message(s)" label
+        * backurl - string - URL back to the list (no `studentid`)
         * messages - array - list of {isbot, senderlabel, text, hasattachment, attachment, attachmentlabel}
             * isbot - bool - whether the message was sent by the Aufgabenbot
             * senderlabel - string - localized turn label ("Student"/"Aufgabenbot")
@@ -37,28 +57,54 @@
     {
         "hasgroups": true,
         "emptylabel": "No Schülerchats for this activity yet.",
-        "groups": [
+        "noselectionlabel": "Select a student from the list to see their chat.",
+        "hasselection": true,
+        "studentidexplicit": false,
+        "students": [
             {
-                "studentname": "Anna Beispiel",
-                "messagecount": "2 message(s)",
-                "messages": [
-                    {"isbot": false, "senderlabel": "Student", "text": "Wie löse ich Aufgabe 2?", "hasattachment": false},
-                    {"isbot": true, "senderlabel": "Aufgabenbot", "text": "Schau dir den ersten Rechenschritt an.", "hasattachment": false}
-                ]
+                "firstname": "Anna",
+                "lastname": "Beispiel",
+                "lastactivity": "22 June 2026, 10:15 AM",
+                "studentmessagecount": 2,
+                "selecturl": "dashboard.php?cmid=5&tab=chats&studentid=7",
+                "isselected": true
             }
-        ]
+        ],
+        "selectedgroup": {
+            "studentname": "Anna Beispiel",
+            "messagecount": "2 message(s)",
+            "backurl": "dashboard.php?cmid=5&tab=chats",
+            "messages": [
+                {"isbot": false, "senderlabel": "Student", "text": "Wie löse ich Aufgabe 2?", "hasattachment": false},
+                {"isbot": true, "senderlabel": "Aufgabenbot", "text": "Schau dir den ersten Rechenschritt an.", "hasattachment": false}
+            ]
+        }
     }
 }}
-<div class="local-ai-task-guide-dashboard-chats" data-region="dashboard-chats">
+<div class="local-ai-task-guide-dashboard-chats {{#studentidexplicit}}dashboard-chats--explicit-selection{{/studentidexplicit}}{{^studentidexplicit}}dashboard-chats--auto-selection{{/studentidexplicit}}" data-region="dashboard-chats">
     {{#hasgroups}}
-        {{#groups}}
-            <section class="dashboard-chats-group">
+        <nav class="dashboard-chats-sidebar" data-region="dashboard-chats-sidebar">
+            <ul class="dashboard-chats-studentlist">
+                {{#students}}
+                    <li class="dashboard-chats-student {{#isselected}}dashboard-chats-student-selected{{/isselected}}">
+                        <a href="{{selecturl}}" class="dashboard-chats-student-link">
+                            <span class="dashboard-chats-student-name">{{firstname}} {{lastname}}</span>
+                            <span class="dashboard-chats-student-lastactivity">{{lastactivity}}</span>
+                            <span class="dashboard-chats-student-count">{{studentmessagecount}}</span>
+                        </a>
+                    </li>
+                {{/students}}
+            </ul>
+        </nav>
+        <section class="dashboard-chats-detail" data-region="dashboard-chats-detail">
+            {{#hasselection}}
+                <a href="{{selectedgroup.backurl}}" class="dashboard-chats-back">{{#str}}dashboard_chats_back, local_ai_task_guide{{/str}}</a>
                 <header class="dashboard-chats-group-header">
-                    <span class="dashboard-chats-group-student">{{studentname}}</span>
-                    <span class="dashboard-chats-group-count">{{messagecount}}</span>
+                    <span class="dashboard-chats-group-student">{{selectedgroup.studentname}}</span>
+                    <span class="dashboard-chats-group-count">{{selectedgroup.messagecount}}</span>
                 </header>
                 <ul class="dashboard-chats-messages">
-                    {{#messages}}
+                    {{#selectedgroup.messages}}
                         <li class="dashboard-chats-message {{#isbot}}dashboard-chats-message-bot{{/isbot}}{{^isbot}}dashboard-chats-message-student{{/isbot}}">
                             <span class="dashboard-chats-message-sender">{{senderlabel}}</span>
                             {{#hasattachment}}
@@ -67,10 +113,13 @@
                             {{/hasattachment}}
                             <p class="dashboard-chats-message-text">{{text}}</p>
                         </li>
-                    {{/messages}}
+                    {{/selectedgroup.messages}}
                 </ul>
-            </section>
-        {{/groups}}
+            {{/hasselection}}
+            {{^hasselection}}
+                <p class="dashboard-chats-noselection">{{noselectionlabel}}</p>
+            {{/hasselection}}
+        </section>
     {{/hasgroups}}
     {{^hasgroups}}
         <p class="dashboard-chats-empty">{{emptylabel}}</p>

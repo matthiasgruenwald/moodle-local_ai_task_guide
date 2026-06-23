@@ -39,6 +39,7 @@ require_once(__DIR__ . '/../../config.php');
 $cmid = required_param('cmid', PARAM_INT);
 $tab = optional_param('tab', 'chats', PARAM_ALPHA);
 $action = optional_param('action', '', PARAM_ALPHA);
+$studentid = optional_param('studentid', null, PARAM_INT);
 
 $cm = get_coursemodule_from_id(null, $cmid, 0, false, MUST_EXIST);
 $context = context_module::instance($cm->id);
@@ -171,7 +172,8 @@ if ($selectedtab === 'summary') {
         echo $OUTPUT->single_button($generateurl, $generatelabel, 'post');
     }
 } else {
-    echo $renderer->render_teacher_chats($groups);
+    $chatstaburl = new moodle_url($pageurl, ['tab' => 'chats']);
+    echo $renderer->render_teacher_chats($groups, $studentid, $chatstaburl);
 }
 
 echo $OUTPUT->footer();

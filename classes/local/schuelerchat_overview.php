@@ -47,16 +47,22 @@ class schuelerchat_overview {
      *
      * Each group bundles the student's user record, their (one and only,
      * {@see conversation}'s `cmiduser` unique key) Aufgabenbot conversation for
-     * this activity, and its messages in chronological order — text, image and
+     * this activity, its messages in chronological order — text, image and
      * PDF-as-image alike, since {@see message::get_for_conversation()} does not
-     * distinguish by attachment type. Groups are ordered by student full name
-     * for predictable, scannable display. Deleted users are skipped: their
-     * chats remain stored (nothing is deleted), but there is no one left to
-     * group them under in a teacher-facing overview.
+     * distinguish by attachment type — plus the two pieces of sidebar metadata
+     * Issue #55 needs: `lastactivity` (the timestamp of the conversation's most
+     * recent message, any sender — deliberately *not*
+     * {@see conversation}'s `timemodified`, which Moodle's persistent base class
+     * never updates after creation) and `studentmessagecount` (messages sent by
+     * the student only, excluding bot replies). Groups are ordered by
+     * `lastactivity` descending — Issue #55's default sort, sortable views
+     * follow in a later issue (#56). Deleted users are skipped: their chats
+     * remain stored (nothing is deleted), but there is no one left to group
+     * them under in a teacher-facing overview.
      *
      * @param int $cmid The course module id of the activity.
-     * @return stdClass[] Groups as `{user: stdClass, conversation: conversation, messages: message[]}`,
-     *                    ordered by student full name; empty array if nobody has chatted yet.
+     * @return stdClass[] Groups as `{user, conversation, messages, lastactivity, studentmessagecount}`,
+     *                    ordered by `lastactivity` descending; empty array if nobody has chatted yet.
      */
     public static function for_cmid(int $cmid): array {
         $conversations = conversation::get_records(['cmid' => $cmid]);
@@ -68,14 +74,23 @@ class schuelerchat_overview {
                 continue;
             }
 
+            $messages = message::get_for_conversation((int) $conversation->get('id'));
+            if (empty($messages)) {
+                continue;
+            }
+
+            $laststudentmessage = array_filter($messages, fn(message $m) => $m->get('sender') === message::SENDER_STUDENT);
+
             $groups[] = (object) [
                 'user' => $user,
                 'conversation' => $conversation,
-                'messages' => message::get_for_conversation((int) $conversation->get('id')),
+                'messages' => $messages,
+                'lastactivity' => (int) end($messages)->get('timecreated'),
+                'studentmessagecount' => count($laststudentmessage),
             ];
         }
 
-        usort($groups, fn(stdClass $a, stdClass $b) => strcasecmp(fullname($a->user), fullname($b->user)));
+        usort($groups, fn(stdClass $a, stdClass $b) => $b->lastactivity - $a->lastactivity);
 
         return $groups;
     }
