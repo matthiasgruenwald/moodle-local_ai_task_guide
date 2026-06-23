@@ -125,7 +125,7 @@ class hook_callbacks {
      *
      * This is the "Lehrer-Shortcut direkt an der Aktivitaet" entry point from
      * issue #7 — teachers with `manageplenumsphase` needn't open the
-     * Lehreransicht just to start/end a Plenumsphase. Requires an active
+     * Aufgabenchatbot-Dashboard just to start/end a Plenumsphase. Requires an active
      * Aufgabenprofil to exist: at `draft`, the Aufgabenbot is unreachable for
      * students anyway, so a Plenumsphase control would be irrelevant/confusing
      * (issue #25 acceptance criterion: "Bei draft-Profil erscheint die Control

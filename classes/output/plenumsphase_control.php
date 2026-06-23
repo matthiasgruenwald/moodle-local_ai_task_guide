@@ -34,8 +34,8 @@ use stdClass;
  * plenumsphase_control: exportable template data for the Plenumsphase lock/unlock control.
  *
  * Shared (DRY) by both Plenumsphase entry points required by issue #7 — the
- * teacher shortcut directly on the activity page and the Lehreransicht button —
- * since both merely differ in their `returnurl` after the POST round-trip.
+ * teacher shortcut directly on the activity page and the Aufgabenchatbot-Dashboard
+ * button — since both merely differ in their `returnurl` after the POST round-trip.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

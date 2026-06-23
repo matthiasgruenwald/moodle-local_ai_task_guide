@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Lehreransicht: Schülerchats and Unterrichts-Zusammenfassung for one activity.
+ * Aufgabenchatbot-Dashboard: Schülerchats and Unterrichts-Zusammenfassung for one activity.
  *
  * Header (title, Profilstatus, activate/deactivate, Plenumsphase entry point —
  * the Plenumsphase itself is issue #7, this only wires up the button) plus
@@ -50,20 +50,20 @@ $canmanageprofile = has_capability('local/ai_task_guide:manageprofile', $context
 $cangeneratesummary = has_capability('local/ai_task_guide:generatesummary', $context);
 $canmanageplenumsphase = has_capability('local/ai_task_guide:manageplenumsphase', $context);
 
-$pageurl = new moodle_url('/local/ai_task_guide/teacher_view.php', ['cmid' => $cmid]);
+$pageurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => $cmid]);
 
 $PAGE->set_url($pageurl);
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('admin');
-$PAGE->set_title(get_string('teacherview_title', 'local_ai_task_guide', $cm->name));
+$PAGE->set_title(get_string('dashboard_title', 'local_ai_task_guide', $cm->name));
 $PAGE->set_heading($cm->name);
 
 $profile = aufgabenprofil::get_for_cmid($cmid);
 
 // Activate/deactivate mirrors manage_profile.php's state-machine transitions —
-// offered here too so teachers needn't leave the Lehreransicht, but still gated
-// by manageprofile (PRD story 15: manage_profile.php remains "der gemeinsame
-// Editor", this merely triggers the same persistent methods).
+// offered here too so teachers needn't leave the Aufgabenchatbot-Dashboard, but
+// still gated by manageprofile (PRD story 15: manage_profile.php remains "der
+// gemeinsame Editor", this merely triggers the same persistent methods).
 if (($action === 'activate' || $action === 'deactivate') && $canmanageprofile) {
     require_sesskey();
 
@@ -96,7 +96,7 @@ if ($action === 'generatesummary' && $cangeneratesummary) {
 
     try {
         generate_summary::execute($cmid);
-        redirect($summarytaburl, get_string('teacherview_summary_generated', 'local_ai_task_guide'), null,
+        redirect($summarytaburl, get_string('dashboard_summary_generated', 'local_ai_task_guide'), null,
             \core\output\notification::NOTIFY_SUCCESS);
     } catch (moodle_exception $e) {
         redirect($summarytaburl, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
@@ -105,31 +105,31 @@ if ($action === 'generatesummary' && $cangeneratesummary) {
 
 $tabs = [
     new tabobject('chats', new moodle_url($pageurl, ['tab' => 'chats']),
-        get_string('teacherview_tab_chats', 'local_ai_task_guide')),
+        get_string('dashboard_tab_chats', 'local_ai_task_guide')),
 ];
 if ($cangeneratesummary) {
-    $tabs[] = new tabobject('summary', $summarytaburl, get_string('teacherview_tab_summary', 'local_ai_task_guide'));
+    $tabs[] = new tabobject('summary', $summarytaburl, get_string('dashboard_tab_summary', 'local_ai_task_guide'));
 }
 if ($canmanageprofile) {
     $tabs[] = new tabobject('profile', new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $cmid]),
-        get_string('teacherview_tab_profile', 'local_ai_task_guide'));
+        get_string('dashboard_tab_profile', 'local_ai_task_guide'));
 }
 
 $selectedtab = ($tab === 'summary' && $cangeneratesummary) ? 'summary' : 'chats';
 $renderer = $PAGE->get_renderer('local_ai_task_guide');
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('teacherview_title', 'local_ai_task_guide', $cm->name));
+echo $OUTPUT->heading(get_string('dashboard_title', 'local_ai_task_guide', $cm->name));
 
-echo \html_writer::start_div('local-ai-task-guide-teacherview-header');
+echo \html_writer::start_div('local-ai-task-guide-dashboard-header');
 
 $statusstring = $profile === null
-    ? get_string('teacherview_status_noprofile', 'local_ai_task_guide')
+    ? get_string('dashboard_status_noprofile', 'local_ai_task_guide')
     : ($profile->is_active()
         ? get_string('profile_status_active', 'local_ai_task_guide')
         : get_string('profile_status_draft', 'local_ai_task_guide'));
 echo \html_writer::tag('p', get_string('profile_currentstatus', 'local_ai_task_guide', $statusstring),
-    ['class' => 'teacherview-status']);
+    ['class' => 'dashboard-status']);
 
 if ($canmanageprofile && $profile !== null) {
     $toggleurl = new moodle_url($pageurl, [
@@ -146,9 +146,9 @@ echo \html_writer::end_div();
 
 // Plenumsphase control (issue #7): same renderable/template as the
 // activity-page shortcut (DRY) — only differs in `returnurl`, so a teacher
-// staying on the Lehreransicht is redirected back here after toggling.
+// staying on the Aufgabenchatbot-Dashboard is redirected back here after toggling.
 if ($canmanageplenumsphase && $profile !== null) {
-    echo $OUTPUT->heading(get_string('teacherview_plenumsphase', 'local_ai_task_guide'), 3);
+    echo $OUTPUT->heading(get_string('dashboard_plenumsphase', 'local_ai_task_guide'), 3);
     echo $renderer->render_plenumsphase_control($cmid, $profile, $pageurl);
 }
 
@@ -161,13 +161,13 @@ if ($selectedtab === 'summary') {
     echo $renderer->render_teacher_summary($summary);
 
     if (empty($groups)) {
-        echo $OUTPUT->notification(get_string('teacherview_summary_error_nochats', 'local_ai_task_guide'),
+        echo $OUTPUT->notification(get_string('dashboard_summary_error_nochats', 'local_ai_task_guide'),
             \core\output\notification::NOTIFY_INFO);
     } else {
         $generateurl = new moodle_url($summarytaburl, ['action' => 'generatesummary', 'sesskey' => sesskey()]);
         $generatelabel = $summary === null
-            ? get_string('teacherview_summary_generate', 'local_ai_task_guide')
-            : get_string('teacherview_summary_refresh', 'local_ai_task_guide');
+            ? get_string('dashboard_summary_generate', 'local_ai_task_guide')
+            : get_string('dashboard_summary_refresh', 'local_ai_task_guide');
         echo $OUTPUT->single_button($generateurl, $generatelabel, 'post');
     }
 } else {

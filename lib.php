@@ -58,13 +58,13 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
     }
 
     if (has_capability('local/ai_task_guide:viewstudentchats', $context)
-            && !$modulesettings->get('local_ai_task_guide_teacher_view')) {
+            && !$modulesettings->get('local_ai_task_guide_dashboard')) {
         $modulesettings->add(
-            get_string('teacherview_nav', 'local_ai_task_guide'),
-            new moodle_url('/local/ai_task_guide/teacher_view.php', ['cmid' => $PAGE->cm->id]),
+            get_string('dashboard_nav', 'local_ai_task_guide'),
+            new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => $PAGE->cm->id]),
             navigation_node::TYPE_SETTING,
             null,
-            'local_ai_task_guide_teacher_view'
+            'local_ai_task_guide_dashboard'
         );
     }
 }

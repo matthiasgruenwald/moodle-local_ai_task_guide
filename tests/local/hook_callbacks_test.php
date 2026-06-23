@@ -185,8 +185,8 @@ final class hook_callbacks_test extends \advanced_testcase {
     /**
      * HITL finding (issue #46): on a real activity page, the Plenumsphase control
      * must be wrapped in the fixed-position shortcut container so it is reliably
-     * visible without scrolling, unlike Lehreransicht's inline control
-     * (teacher_view.php), which has no such wrapper and stays in normal page flow.
+     * visible without scrolling, unlike the Aufgabenchatbot-Dashboard's inline
+     * control (dashboard.php), which has no such wrapper and stays in normal page flow.
      */
     public function test_plenumsphase_control_is_wrapped_in_fixed_position_shortcut_on_activity_page(): void {
         $this->setup_activity_page('teacher', aufgabenprofil::STATUS_ACTIVE);

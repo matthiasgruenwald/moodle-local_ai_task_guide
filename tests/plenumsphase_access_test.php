@@ -19,10 +19,10 @@
  *
  * `local/ai_task_guide:manageplenumsphase` gates `plenumsphase.php` and the
  * rendering of {@see \local_ai_task_guide\output\plenumsphase_control} on both
- * entry points (activity-page shortcut and Lehreransicht). It is intentionally
- * granted to *all* teacher archetypes — including non-editing teachers — since
- * starting/ending a Plenumsphase is a classroom-management action, not content
- * editing (unlike `manageprofile`, see {@see teacherview_access_test}).
+ * entry points (activity-page shortcut and Aufgabenchatbot-Dashboard). It is
+ * intentionally granted to *all* teacher archetypes — including non-editing
+ * teachers — since starting/ending a Plenumsphase is a classroom-management
+ * action, not content editing (unlike `manageprofile`, see {@see dashboard_access_test}).
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald

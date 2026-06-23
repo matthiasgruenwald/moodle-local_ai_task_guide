@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Exportable template data for the Lehreransicht's Zusammenfassung tab.
+ * Exportable template data for the Aufgabenchatbot-Dashboard's Zusammenfassung tab.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -30,7 +30,7 @@ use templatable;
 use stdClass;
 
 /**
- * teacherview_summary: exportable template data for "Unterrichts-Zusammenfassung".
+ * dashboard_summary: exportable template data for "Unterrichts-Zusammenfassung".
  *
  * Renders the stored {@see summary} (content plus creator/timestamp metadata) or
  * an empty-state label — the (re-)generate button itself is rendered separately
@@ -41,7 +41,7 @@ use stdClass;
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class teacherview_summary implements renderable, templatable {
+class dashboard_summary implements renderable, templatable {
 
     /**
      * Create the exportable.
@@ -61,12 +61,12 @@ class teacherview_summary implements renderable, templatable {
 
         if ($this->summary !== null) {
             $data->content = $this->summary->get('content');
-            $data->meta = get_string('teacherview_summary_meta', 'local_ai_task_guide', (object) [
+            $data->meta = get_string('dashboard_summary_meta', 'local_ai_task_guide', (object) [
                 'creator' => fullname(\core_user::get_user((int) $this->summary->get('usermodified'))),
                 'date' => userdate((int) $this->summary->get('timemodified')),
             ]);
         } else {
-            $data->emptylabel = get_string('teacherview_summary_empty', 'local_ai_task_guide');
+            $data->emptylabel = get_string('dashboard_summary_empty', 'local_ai_task_guide');
         }
 
         return $data;

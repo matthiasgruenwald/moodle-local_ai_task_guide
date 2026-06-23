@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Unit tests for the Schuelerchat overview (Lehreransicht, issue #6).
+ * Unit tests for the Schuelerchat overview (Aufgabenchatbot-Dashboard, issue #6).
  *
  * Covers acceptance criterion "Lehrkraft mit viewstudentchats sieht
  * Schuelerchats gruppiert nach Schueler inkl. aller Nachrichtentypen" —

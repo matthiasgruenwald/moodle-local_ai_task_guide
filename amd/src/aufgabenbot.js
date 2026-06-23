@@ -378,7 +378,7 @@ const setLocked = (root, locked) => {
 
 /**
  * Periodically poll for Plenumsphase lock/unlock changes started elsewhere — the
- * activity-page shortcut or the Lehreransicht — so the widget reacts on its own
+ * activity-page shortcut or the Aufgabenchatbot-Dashboard — so the widget reacts on its own
  * instead of only on the next send attempt or page reload (issue #19 UAT, Phase 6:
  * the lock overlay didn't appear until the student tried to send, and auto-unlock
  * never restored access without a manual reload).

@@ -21,8 +21,8 @@
     optional auto-unlock duration) or an unlock form, depending on state.
 
     Shared (DRY) by both Plenumsphase entry points from issue #7 — the
-    activity-page shortcut and the Lehreransicht button — both POST to the
-    same plenumsphase.php controller and differ only in `returnurl`.
+    activity-page shortcut and the Aufgabenchatbot-Dashboard button — both POST
+    to the same plenumsphase.php controller and differ only in `returnurl`.
 
     Context variables required for this template:
     * cmid - int - the course module id this control belongs to
@@ -43,7 +43,7 @@
         "locked": false,
         "statustext": "Plenumsphase nicht aktiv.",
         "actionurl": "https://example.org/local/ai_task_guide/plenumsphase.php",
-        "returnurl": "https://example.org/local/ai_task_guide/teacher_view.php?cmid=42",
+        "returnurl": "https://example.org/local/ai_task_guide/dashboard.php?cmid=42",
         "sesskey": "abc123",
         "locklabel": "Plenumsphase starten",
         "unlocklabel": "Plenumsphase beenden",

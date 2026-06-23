@@ -107,9 +107,9 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
-     * Non-editing teachers can open the teacher view from the activity settings navigation.
+     * Non-editing teachers can open the Aufgabenchatbot-Dashboard from the activity settings navigation.
      */
-    public function test_activity_settings_navigation_contains_teacher_view_for_teacher(): void {
+    public function test_activity_settings_navigation_contains_dashboard_for_teacher(): void {
         global $CFG, $PAGE;
 
         require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
@@ -131,10 +131,10 @@ final class lib_test extends \advanced_testcase {
 
         \local_ai_task_guide_extend_settings_navigation($PAGE->settingsnav, $context);
         $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
-        $node = $modulesettings->get('local_ai_task_guide_teacher_view');
+        $node = $modulesettings->get('local_ai_task_guide_dashboard');
 
         $this->assertInstanceOf(\navigation_node::class, $node);
-        $this->assertStringContainsString('/local/ai_task_guide/teacher_view.php', (string) $node->action);
+        $this->assertStringContainsString('/local/ai_task_guide/dashboard.php', (string) $node->action);
         $this->assertSame($cm->id, $node->action->param('cmid'));
         $this->assertFalse($modulesettings->get('local_ai_task_guide_profile_editor'));
     }
@@ -217,7 +217,7 @@ final class lib_test extends \advanced_testcase {
         $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
 
         $this->assertFalse($modulesettings->get('local_ai_task_guide_profile_editor'));
-        $this->assertFalse($modulesettings->get('local_ai_task_guide_teacher_view'));
+        $this->assertFalse($modulesettings->get('local_ai_task_guide_dashboard'));
     }
 
     /**

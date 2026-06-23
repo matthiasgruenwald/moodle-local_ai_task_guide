@@ -15,17 +15,17 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Capability matrix tests for the Lehreransicht (issue #6).
+ * Capability matrix tests for the Aufgabenchatbot-Dashboard (issue #6).
  *
  * Issue #6 explicitly calls for "Capability-Tests pro Rolle (student / teacher
  * ohne editing / editingteacher / manager) decken erlaubte/verbotene Aktionen
  * ab". {@see \local_ai_task_guide\external\generate_summary_test} already covers
  * the `generatesummary` gate from the external-function angle (capability
  * exception thrown, "nothing to summarize" guard); this suite complements it by
- * checking the *combination* of all three Lehreransicht-relevant capabilities
- * (`viewstudentchats`, `generatesummary`, `manageprofile`) per role in one place
- * — exactly the matrix `teacher_view.php` consults to decide what to show
- * (header actions, available tabs) and what to gate (activate/deactivate,
+ * checking the *combination* of all three Aufgabenchatbot-Dashboard-relevant
+ * capabilities (`viewstudentchats`, `generatesummary`, `manageprofile`) per role
+ * in one place — exactly the matrix `dashboard.php` consults to decide what to
+ * show (header actions, available tabs) and what to gate (activate/deactivate,
  * Zusammenfassung generation).
  *
  * @package    local_ai_task_guide
@@ -38,7 +38,7 @@ namespace local_ai_task_guide;
 defined('MOODLE_INTERNAL') || die();
 
 /**
- * Tests for the Lehreransicht's capability matrix.
+ * Tests for the Aufgabenchatbot-Dashboard's capability matrix.
  *
  * Exercises Moodle's capability framework against the definitions in
  * `db/access.php` rather than any single plugin class — there is no class to
@@ -46,7 +46,7 @@ defined('MOODLE_INTERNAL') || die();
  *
  * @coversNothing
  */
-final class teacherview_access_test extends \advanced_testcase {
+final class dashboard_access_test extends \advanced_testcase {
 
     /**
      * Set up before every test.
@@ -84,7 +84,7 @@ final class teacherview_access_test extends \advanced_testcase {
     }
 
     /**
-     * Assert the Lehreransicht capability matrix for one user against one context.
+     * Assert the Aufgabenchatbot-Dashboard capability matrix for one user against one context.
      *
      * @param \context_module $context
      * @param \stdClass $user
@@ -108,11 +108,11 @@ final class teacherview_access_test extends \advanced_testcase {
     }
 
     /**
-     * Students hold none of the Lehreransicht capabilities — "Schueler sehen
-     * fremde Chats nicht" presupposes they cannot reach the Lehreransicht
-     * (its page-level gate is `viewstudentchats`) at all.
+     * Students hold none of the Aufgabenchatbot-Dashboard capabilities — "Schueler
+     * sehen fremde Chats nicht" presupposes they cannot reach the
+     * Aufgabenchatbot-Dashboard (its page-level gate is `viewstudentchats`) at all.
      */
-    public function test_student_holds_no_teacherview_capability(): void {
+    public function test_student_holds_no_dashboard_capability(): void {
         [$course, $cmid] = $this->create_course_with_activity();
         $student = $this->enrol($course, 'student');
         $context = \context_module::instance($cmid);
@@ -135,10 +135,10 @@ final class teacherview_access_test extends \advanced_testcase {
     }
 
     /**
-     * Editing teachers hold all three Lehreransicht capabilities, including
-     * Aufgabenprofil management — they are the "gemeinsamer Editor" audience.
+     * Editing teachers hold all three Aufgabenchatbot-Dashboard capabilities,
+     * including Aufgabenprofil management — they are the "gemeinsamer Editor" audience.
      */
-    public function test_editingteacher_holds_all_teacherview_capabilities(): void {
+    public function test_editingteacher_holds_all_dashboard_capabilities(): void {
         [$course, $cmid] = $this->create_course_with_activity();
         $teacher = $this->enrol($course, 'editingteacher');
         $context = \context_module::instance($cmid);
@@ -147,12 +147,12 @@ final class teacherview_access_test extends \advanced_testcase {
     }
 
     /**
-     * Managers hold all three Lehreransicht capabilities via the manager
-     * archetype, even without an explicit course-module enrolment — mirrors
+     * Managers hold all three Aufgabenchatbot-Dashboard capabilities via the
+     * manager archetype, even without an explicit course-module enrolment — mirrors
      * {@see \local_ai_task_guide\external\generate_summary_test::test_manager_holds_capability_via_archetype}
      * but checks the full matrix in one place.
      */
-    public function test_manager_holds_all_teacherview_capabilities_via_archetype(): void {
+    public function test_manager_holds_all_dashboard_capabilities_via_archetype(): void {
         global $DB;
 
         [$course, $cmid] = $this->create_course_with_activity();

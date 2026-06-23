@@ -84,13 +84,13 @@ class generate_summary extends external_api {
 
         $groups = schuelerchat_overview::for_cmid($cmid);
         if (empty($groups)) {
-            throw new moodle_exception('teacherview_summary_error_nochats', 'local_ai_task_guide');
+            throw new moodle_exception('dashboard_summary_error_nochats', 'local_ai_task_guide');
         }
 
         $result = self::request_summary($cm->name, $groups, $context->id);
 
         if ($result->get_code() !== 200) {
-            throw new moodle_exception('teacherview_summary_error_generic', 'local_ai_task_guide', '', null, $result->get_errormessage());
+            throw new moodle_exception('dashboard_summary_error_generic', 'local_ai_task_guide', '', null, $result->get_errormessage());
         }
 
         $summary = summary::store_for_cmid($cmid, $result->get_content());

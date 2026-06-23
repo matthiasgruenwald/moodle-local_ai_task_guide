@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Unit tests for the Lehreransicht's "Zusammenfassung" widget exported template data.
+ * Unit tests for the Aufgabenchatbot-Dashboard's "Zusammenfassung" widget exported template data.
  *
  * Covers acceptance criterion "Zusammenfassung wird mit Zeitstempel und Ersteller
  * gespeichert ... und ist direkt zugaenglich" from issue #6 — the widget must
@@ -34,11 +34,11 @@ use local_ai_task_guide\summary;
 defined('MOODLE_INTERNAL') || die();
 
 /**
- * Tests for {@see teacherview_summary}.
+ * Tests for {@see dashboard_summary}.
  *
- * @covers \local_ai_task_guide\output\teacherview_summary
+ * @covers \local_ai_task_guide\output\dashboard_summary
  */
-final class teacherview_summary_test extends \advanced_testcase {
+final class dashboard_summary_test extends \advanced_testcase {
 
     /**
      * Set up before every test.
@@ -61,13 +61,13 @@ final class teacherview_summary_test extends \advanced_testcase {
 
         $stored = summary::store_for_cmid(42, 'Die Schüler:innen fragten häufig nach Aufgabe 2.');
 
-        $widget = new teacherview_summary($stored);
+        $widget = new dashboard_summary($stored);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertTrue($data->hassummary);
         $this->assertSame('Die Schüler:innen fragten häufig nach Aufgabe 2.', $data->content);
         $this->assertSame(
-            get_string('teacherview_summary_meta', 'local_ai_task_guide', (object) [
+            get_string('dashboard_summary_meta', 'local_ai_task_guide', (object) [
                 'creator' => fullname($creator),
                 'date' => userdate((int) $stored->get('timemodified')),
             ]),
@@ -82,10 +82,10 @@ final class teacherview_summary_test extends \advanced_testcase {
     public function test_exports_empty_state_when_no_summary_exists(): void {
         global $PAGE;
 
-        $widget = new teacherview_summary(null);
+        $widget = new dashboard_summary(null);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->hassummary);
-        $this->assertSame(get_string('teacherview_summary_empty', 'local_ai_task_guide'), $data->emptylabel);
+        $this->assertSame(get_string('dashboard_summary_empty', 'local_ai_task_guide'), $data->emptylabel);
     }
 }

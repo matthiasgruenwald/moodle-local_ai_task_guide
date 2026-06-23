@@ -15,9 +15,9 @@
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 }}
 {{!
-    @template local_ai_task_guide/teacherview_chats
+    @template local_ai_task_guide/dashboard_chats
 
-    Lehreransicht "Schülerchats" tab: conversations grouped by student.
+    Aufgabenchatbot-Dashboard "Schülerchats" tab: conversations grouped by student.
 
     Context variables required for this template:
     * hasgroups - bool - whether there is at least one Schuelerchat group to display
@@ -49,23 +49,23 @@
         ]
     }
 }}
-<div class="local-ai-task-guide-teacherview-chats" data-region="teacherview-chats">
+<div class="local-ai-task-guide-dashboard-chats" data-region="dashboard-chats">
     {{#hasgroups}}
         {{#groups}}
-            <section class="teacherview-chats-group">
-                <header class="teacherview-chats-group-header">
-                    <span class="teacherview-chats-group-student">{{studentname}}</span>
-                    <span class="teacherview-chats-group-count">{{messagecount}}</span>
+            <section class="dashboard-chats-group">
+                <header class="dashboard-chats-group-header">
+                    <span class="dashboard-chats-group-student">{{studentname}}</span>
+                    <span class="dashboard-chats-group-count">{{messagecount}}</span>
                 </header>
-                <ul class="teacherview-chats-messages">
+                <ul class="dashboard-chats-messages">
                     {{#messages}}
-                        <li class="teacherview-chats-message {{#isbot}}teacherview-chats-message-bot{{/isbot}}{{^isbot}}teacherview-chats-message-student{{/isbot}}">
-                            <span class="teacherview-chats-message-sender">{{senderlabel}}</span>
+                        <li class="dashboard-chats-message {{#isbot}}dashboard-chats-message-bot{{/isbot}}{{^isbot}}dashboard-chats-message-student{{/isbot}}">
+                            <span class="dashboard-chats-message-sender">{{senderlabel}}</span>
                             {{#hasattachment}}
-                                <img class="teacherview-chats-message-attachment" src="{{attachment}}" alt="{{attachmentlabel}}">
-                                <span class="teacherview-chats-message-attachmentlabel">{{attachmentlabel}}</span>
+                                <img class="dashboard-chats-message-attachment" src="{{attachment}}" alt="{{attachmentlabel}}">
+                                <span class="dashboard-chats-message-attachmentlabel">{{attachmentlabel}}</span>
                             {{/hasattachment}}
-                            <p class="teacherview-chats-message-text">{{text}}</p>
+                            <p class="dashboard-chats-message-text">{{text}}</p>
                         </li>
                     {{/messages}}
                 </ul>
@@ -73,6 +73,6 @@
         {{/groups}}
     {{/hasgroups}}
     {{^hasgroups}}
-        <p class="teacherview-chats-empty">{{emptylabel}}</p>
+        <p class="dashboard-chats-empty">{{emptylabel}}</p>
     {{/hasgroups}}
 </div>

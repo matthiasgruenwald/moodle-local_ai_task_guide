@@ -18,8 +18,8 @@
  * Unit tests for the Plenumsphase control widget's exported template data.
  *
  * Covers issue #7's "Lehrkraft kann die Plenumsphase sowohl direkt am
- * Aufgabenbot als auch in der Lehreransicht starten/beenden" — this widget is
- * shared by both entry points (DRY), so its exported data must carry
+ * Aufgabenbot als auch im Aufgabenchatbot-Dashboard starten/beenden" — this
+ * widget is shared by both entry points (DRY), so its exported data must carry
  * everything the template needs regardless of where it is rendered.
  *
  * @package    local_ai_task_guide
@@ -72,7 +72,7 @@ final class plenumsphase_control_test extends \advanced_testcase {
         global $PAGE;
 
         $profile = $this->active_profile();
-        $returnurl = new moodle_url('/local/ai_task_guide/teacher_view.php', ['cmid' => 7]);
+        $returnurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 7]);
 
         $control = new plenumsphase_control(7, $profile, $returnurl);
         $data = $control->export_for_template($PAGE->get_renderer('core'));
@@ -103,7 +103,7 @@ final class plenumsphase_control_test extends \advanced_testcase {
 
         $profile = $this->active_profile();
         $profile->lock();
-        $returnurl = new moodle_url('/local/ai_task_guide/teacher_view.php', ['cmid' => 7]);
+        $returnurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 7]);
 
         $control = new plenumsphase_control(7, $profile, $returnurl);
         $data = $control->export_for_template($PAGE->get_renderer('core'));
@@ -124,7 +124,7 @@ final class plenumsphase_control_test extends \advanced_testcase {
 
         $profile = $this->active_profile();
         $profile->lock(30);
-        $returnurl = new moodle_url('/local/ai_task_guide/teacher_view.php', ['cmid' => 7]);
+        $returnurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 7]);
 
         $control = new plenumsphase_control(7, $profile, $returnurl);
         $data = $control->export_for_template($PAGE->get_renderer('core'));

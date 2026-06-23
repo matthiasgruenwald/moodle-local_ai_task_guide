@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Groups an activity's Aufgabenbot conversations by student for the Lehreransicht.
+ * Groups an activity's Aufgabenbot conversations by student for the Aufgabenchatbot-Dashboard.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -33,8 +33,8 @@ use stdClass;
  *
  * Deliberately a deep, narrowly-scoped module (PRD Testing Decisions: "prefer
  * deep, testable modules") so the grouping can be unit-tested without rendering
- * or capability plumbing — those concerns belong to the Lehreransicht page and
- * its renderer (Issue #6 acceptance criterion: "Lehrkraft mit viewstudentchats
+ * or capability plumbing — those concerns belong to the Aufgabenchatbot-Dashboard
+ * page and its renderer (Issue #6 acceptance criterion: "Lehrkraft mit viewstudentchats
  * sieht Schuelerchats gruppiert nach Schueler inkl. aller Nachrichtentypen").
  *
  * @copyright 2026 Matthias Grünwald

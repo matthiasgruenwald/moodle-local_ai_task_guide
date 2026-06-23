@@ -18,9 +18,9 @@
  * Plenumsphase controller: starts/ends the Aufgabenbot lock for one activity.
  *
  * Shared (DRY, no duplicated state-machine logic) by both entry points
- * required by issue #7 — the activity-page shortcut and the Lehreransicht
- * button — both POST here with a `returnurl` to redirect back to. Mirrors the
- * activate/deactivate POST+redirect pattern from teacher_view.php/
+ * required by issue #7 — the activity-page shortcut and the Aufgabenchatbot-
+ * Dashboard button — both POST here with a `returnurl` to redirect back to.
+ * Mirrors the activate/deactivate POST+redirect pattern from dashboard.php/
  * manage_profile.php (page-reload, no AMD needed).
  *
  * @package    local_ai_task_guide

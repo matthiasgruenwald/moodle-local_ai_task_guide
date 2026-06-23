@@ -15,9 +15,9 @@
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 }}
 {{!
-    @template local_ai_task_guide/teacherview_summary
+    @template local_ai_task_guide/dashboard_summary
 
-    Lehreransicht "Zusammenfassung" tab: the stored Unterrichts-Zusammenfassung.
+    Aufgabenchatbot-Dashboard "Zusammenfassung" tab: the stored Unterrichts-Zusammenfassung.
 
     The (re-)generate button is rendered separately via $OUTPUT->single_button()
     in the page — it is a form action, not display data.
@@ -35,12 +35,12 @@
         "meta": "Created by Mara Lehrer on 8 June 2026, 9:00 AM"
     }
 }}
-<div class="local-ai-task-guide-teacherview-summary" data-region="teacherview-summary">
+<div class="local-ai-task-guide-dashboard-summary" data-region="dashboard-summary">
     {{#hassummary}}
-        <p class="teacherview-summary-meta">{{meta}}</p>
-        <div class="teacherview-summary-content">{{content}}</div>
+        <p class="dashboard-summary-meta">{{meta}}</p>
+        <div class="dashboard-summary-content">{{content}}</div>
     {{/hassummary}}
     {{^hassummary}}
-        <p class="teacherview-summary-empty">{{emptylabel}}</p>
+        <p class="dashboard-summary-empty">{{emptylabel}}</p>
     {{/hassummary}}
 </div>

@@ -20,8 +20,8 @@
  * `course_cockpit.php` gates page access with `viewstudentchats` checked at
  * course context, and uses `manageprofile` (also at course context) to decide
  * whether to render edit links. This suite verifies the expected capability
- * matrix per role mirrors the established Lehreransicht behavior, adapted to
- * course-level checks.
+ * matrix per role mirrors the established Aufgabenchatbot-Dashboard behavior,
+ * adapted to course-level checks.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -86,7 +86,7 @@ final class course_cockpit_access_test extends \advanced_testcase {
     /**
      * Teachers without editing rights can view the Kurs-Cockpit (the summary
      * overview is read-only for them) but cannot see edit links — they lack
-     * `manageprofile`, exactly as in the Lehreransicht.
+     * `manageprofile`, exactly as in the Aufgabenchatbot-Dashboard.
      */
     public function test_teacher_without_editing_can_view_but_not_manage_profile(): void {
         $course = $this->create_course();
@@ -112,7 +112,7 @@ final class course_cockpit_access_test extends \advanced_testcase {
 
     /**
      * Managers hold both capabilities via the manager archetype even without an
-     * explicit enrolment — consistent with the Lehreransicht matrix.
+     * explicit enrolment — consistent with the Aufgabenchatbot-Dashboard matrix.
      */
     public function test_manager_can_view_and_manage_profile_via_archetype(): void {
         global $DB;

@@ -70,8 +70,8 @@ $capabilities = [
     ],
 
     // Activate/deactivate the Plenumsphase (lock state) of an activity's Aufgabenbot,
-    // both as a shortcut directly at the activity and from the Lehreransicht (issue
-    // #7); RISK_CONFIG since it changes the Aufgabenbot's behaviour for every
+    // both as a shortcut directly at the activity and from the Aufgabenchatbot-Dashboard
+    // (issue #7); RISK_CONFIG since it changes the Aufgabenbot's behaviour for every
     // student. Same broad teacher access as viewstudentchats/generatesummary —
     // a live-classroom action any teacher monitoring the activity may need, not
     // restricted to those who may edit the Aufgabenprofil itself (manageprofile).

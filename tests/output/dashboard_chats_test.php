@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Unit tests for the Lehreransicht's "Schülerchats" widget exported template data.
+ * Unit tests for the Aufgabenchatbot-Dashboard's "Schülerchats" widget exported template data.
  *
  * Covers acceptance criterion "Lehrkraft mit viewstudentchats sieht Schuelerchats
  * gruppiert nach Schueler inkl. aller Nachrichtentypen" from issue #6 — the widget
@@ -35,11 +35,11 @@ use stdClass;
 defined('MOODLE_INTERNAL') || die();
 
 /**
- * Tests for {@see teacherview_chats}.
+ * Tests for {@see dashboard_chats}.
  *
- * @covers \local_ai_task_guide\output\teacherview_chats
+ * @covers \local_ai_task_guide\output\dashboard_chats
  */
-final class teacherview_chats_test extends \advanced_testcase {
+final class dashboard_chats_test extends \advanced_testcase {
 
     /**
      * Set up before every test.
@@ -101,14 +101,14 @@ final class teacherview_chats_test extends \advanced_testcase {
             $this->fake_message(message::SENDER_BOT, 'Schau dir den ersten Rechenschritt an.'),
         ]);
 
-        $widget = new teacherview_chats([$group]);
+        $widget = new dashboard_chats([$group]);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertTrue($data->hasgroups);
         $this->assertCount(1, $data->groups);
         $this->assertSame('Anna Beispiel', $data->groups[0]->studentname);
         $this->assertSame(
-            get_string('teacherview_chats_messagecount', 'local_ai_task_guide', 2),
+            get_string('dashboard_chats_messagecount', 'local_ai_task_guide', 2),
             $data->groups[0]->messagecount
         );
 
@@ -137,7 +137,7 @@ final class teacherview_chats_test extends \advanced_testcase {
         );
         $group = $this->fake_group('Lea Lehrer', [$imagemessage, $pdfmessage]);
 
-        $widget = new teacherview_chats([$group]);
+        $widget = new dashboard_chats([$group]);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         [$exportedimage, $exportedpdf] = $data->groups[0]->messages;
@@ -158,11 +158,11 @@ final class teacherview_chats_test extends \advanced_testcase {
     public function test_exports_empty_state_when_no_groups_exist(): void {
         global $PAGE;
 
-        $widget = new teacherview_chats([]);
+        $widget = new dashboard_chats([]);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->hasgroups);
         $this->assertSame([], $data->groups);
-        $this->assertSame(get_string('teacherview_chats_empty', 'local_ai_task_guide'), $data->emptylabel);
+        $this->assertSame(get_string('dashboard_chats_empty', 'local_ai_task_guide'), $data->emptylabel);
     }
 }

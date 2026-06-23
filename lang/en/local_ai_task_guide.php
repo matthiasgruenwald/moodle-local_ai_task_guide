@@ -109,26 +109,26 @@ $string['aufgabenbot_upload_error_multipage'] = 'Only single-page PDFs can be at
 $string['aufgabenbot_upload_error_pdflibrary'] = 'The PDF library could not be loaded.';
 $string['aufgabenbot_upload_error_processing'] = 'The file could not be processed.';
 
-// Lehreransicht: header, tabs, Schuelerchats, Zusammenfassung (#6).
-$string['teacherview_nav'] = 'Aufgabenbot: Overview';
-$string['teacherview_title'] = 'Teacher view: {$a}';
-$string['teacherview_tab_profile'] = 'Aufgabenprofil';
-$string['teacherview_tab_chats'] = 'Schülerchats';
-$string['teacherview_tab_summary'] = 'Zusammenfassung';
-$string['teacherview_editprofile'] = 'Edit Aufgabenprofil';
-$string['teacherview_status_noprofile'] = 'No Aufgabenprofil created yet';
-$string['teacherview_plenumsphase'] = 'Plenumsphase';
-$string['teacherview_chats_empty'] = 'No Schülerchats for this activity yet.';
-$string['teacherview_chats_messagecount'] = '{$a} message(s)';
-$string['teacherview_summary_empty'] = 'No Zusammenfassung yet.';
-$string['teacherview_summary_generate'] = 'Generate Zusammenfassung';
-$string['teacherview_summary_refresh'] = 'Update Zusammenfassung';
-$string['teacherview_summary_meta'] = 'Created by {$a->creator} on {$a->date}';
-$string['teacherview_summary_generated'] = 'Zusammenfassung updated.';
-$string['teacherview_summary_error_nochats'] = 'There are no Schülerchats yet to summarize.';
-$string['teacherview_summary_error_generic'] = 'The Zusammenfassung could not be generated right now. Please try again later.';
+// Aufgabenchatbot-Dashboard: header, tabs, Schuelerchats, Zusammenfassung (#6).
+$string['dashboard_nav'] = 'Aufgabenchatbot: Dashboard';
+$string['dashboard_title'] = 'Aufgabenchatbot Dashboard: {$a}';
+$string['dashboard_tab_profile'] = 'Aufgabenprofil';
+$string['dashboard_tab_chats'] = 'Schülerchats';
+$string['dashboard_tab_summary'] = 'Zusammenfassung';
+$string['dashboard_editprofile'] = 'Edit Aufgabenprofil';
+$string['dashboard_status_noprofile'] = 'No Aufgabenprofil created yet';
+$string['dashboard_plenumsphase'] = 'Plenumsphase';
+$string['dashboard_chats_empty'] = 'No Schülerchats for this activity yet.';
+$string['dashboard_chats_messagecount'] = '{$a} message(s)';
+$string['dashboard_summary_empty'] = 'No Zusammenfassung yet.';
+$string['dashboard_summary_generate'] = 'Generate Zusammenfassung';
+$string['dashboard_summary_refresh'] = 'Update Zusammenfassung';
+$string['dashboard_summary_meta'] = 'Created by {$a->creator} on {$a->date}';
+$string['dashboard_summary_generated'] = 'Zusammenfassung updated.';
+$string['dashboard_summary_error_nochats'] = 'There are no Schülerchats yet to summarize.';
+$string['dashboard_summary_error_generic'] = 'The Zusammenfassung could not be generated right now. Please try again later.';
 
-// Plenumsphase: lock + optional auto-unlock, activity shortcut + Lehreransicht (#7).
+// Plenumsphase: lock + optional auto-unlock, activity shortcut + Aufgabenchatbot-Dashboard (#7).
 $string['plenumsphase_lock'] = 'Start Plenumsphase';
 $string['plenumsphase_unlock'] = 'End Plenumsphase';
 $string['plenumsphase_status_locked'] = 'Plenumsphase active – the Aufgabenbot is locked for students.';

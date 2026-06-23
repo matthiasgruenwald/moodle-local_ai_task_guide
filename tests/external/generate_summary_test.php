@@ -143,7 +143,7 @@ final class generate_summary_test extends \advanced_testcase {
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessageMatches(
-            '/' . preg_quote(get_string('teacherview_summary_error_nochats', 'local_ai_task_guide'), '/') . '/'
+            '/' . preg_quote(get_string('dashboard_summary_error_nochats', 'local_ai_task_guide'), '/') . '/'
         );
         generate_summary::execute($cmid);
 

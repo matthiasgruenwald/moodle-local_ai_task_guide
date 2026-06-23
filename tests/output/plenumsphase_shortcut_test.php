@@ -70,7 +70,7 @@ final class plenumsphase_shortcut_test extends \advanced_testcase {
         global $PAGE;
 
         $profile = $this->active_profile();
-        $returnurl = new moodle_url('/local/ai_task_guide/teacher_view.php', ['cmid' => 7]);
+        $returnurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 7]);
 
         $shortcut = new plenumsphase_shortcut(7, $profile, $returnurl);
         $data = $shortcut->export_for_template($PAGE->get_renderer('core'));
@@ -93,7 +93,7 @@ final class plenumsphase_shortcut_test extends \advanced_testcase {
         global $PAGE;
 
         $profile = $this->active_profile();
-        $returnurl = new moodle_url('/local/ai_task_guide/teacher_view.php', ['cmid' => 7]);
+        $returnurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 7]);
 
         $shortcut = new plenumsphase_shortcut(7, $profile, $returnurl);
         $renderer = $PAGE->get_renderer('core');

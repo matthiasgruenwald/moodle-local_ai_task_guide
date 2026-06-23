@@ -36,8 +36,8 @@ use local_ai_task_guide\aufgabenprofil;
  * get_plenumsphase_status: lets the Aufgabenbot widget poll for Plenumsphase lock/unlock changes.
  *
  * Issue #19 UAT (Phase 6) found the widget only reflected a Plenumsphase
- * started or ended elsewhere (activity-page shortcut, Lehreransicht) after a
- * full page reload — the student kept reading/writing until their next send
+ * started or ended elsewhere (activity-page shortcut, Aufgabenchatbot-Dashboard)
+ * after a full page reload — the student kept reading/writing until their next send
  * attempt, and auto-unlock never re-enabled the chat without a manual reload.
  * This read-only status check is polled by the widget so it can show the lock
  * overlay immediately and reload once the Plenumsphase ends.
