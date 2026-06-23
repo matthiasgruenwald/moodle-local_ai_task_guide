@@ -24,6 +24,7 @@
 
 namespace local_ai_task_guide\output;
 
+use local_ai_task_guide\local\schuelerchat_overview;
 use local_ai_task_guide\message;
 use moodle_url;
 use renderable;
@@ -49,18 +50,39 @@ use stdClass;
  * sorts by `lastactivity` descending) is auto-selected, so a wide viewport
  * always has something to show in the detail area on first load.
  *
+ * Issue #56 adds three sort controls (Vorname/Nachname/letzte Aktivität) above
+ * the sidebar: clicking the already-active key reverses its direction,
+ * clicking another key switches to it with a sensible default direction
+ * (alphabetical asc for names, most-recent-first desc for last activity).
+ * `$sortby`/`$sortdir` are carried in `$baseurl` (see {@see dashboard.php}) so
+ * every link generated here — sort controls, student selection, back link —
+ * preserves the active sort across the server reload a click causes.
+ *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class dashboard_chats implements renderable, templatable {
 
+    /** Default sort direction per sort key, used when switching to a key that wasn't already active. */
+    private const DEFAULT_SORTDIR = [
+        schuelerchat_overview::SORTBY_FIRSTNAME => schuelerchat_overview::SORTDIR_ASC,
+        schuelerchat_overview::SORTBY_LASTNAME => schuelerchat_overview::SORTDIR_ASC,
+        schuelerchat_overview::SORTBY_LASTACTIVITY => schuelerchat_overview::SORTDIR_DESC,
+    ];
+
     /**
      * Create the exportable.
      *
-     * @param stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()}.
+     * @param stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()},
+     *                           already sorted by `$sortby`/`$sortdir`.
      * @param int|null $selectedstudentid The `studentid` URL parameter, or null if absent.
-     * @param moodle_url $baseurl The Schuelerchats tab's base URL (carries `cmid` and `tab`),
-     *                            used to build per-student selection links and the back link.
+     * @param moodle_url $baseurl The Schuelerchats tab's base URL (carries `cmid`, `tab`, and the
+     *                            active `sortby`/`sortdir` so selection/back links preserve the
+     *                            active sort across a reload), used to build per-student selection
+     *                            links and the back link. Sort control links override `sortby`/
+     *                            `sortdir` on top of this.
+     * @param string $sortby The active `schuelerchat_overview::SORTBY_*` sort key.
+     * @param string $sortdir The active `schuelerchat_overview::SORTDIR_*` sort direction.
      */
     public function __construct(
         /** @var stdClass[] The Schuelerchat groups to display. */
@@ -68,7 +90,11 @@ class dashboard_chats implements renderable, templatable {
         /** @var int|null The `studentid` URL parameter, or null if absent. */
         private readonly ?int $selectedstudentid,
         /** @var moodle_url The Schuelerchats tab's base URL. */
-        private readonly moodle_url $baseurl
+        private readonly moodle_url $baseurl,
+        /** @var string The active sort key. */
+        private readonly string $sortby = schuelerchat_overview::SORTBY_LASTACTIVITY,
+        /** @var string The active sort direction. */
+        private readonly string $sortdir = schuelerchat_overview::SORTDIR_DESC
     ) {
     }
 
@@ -82,6 +108,11 @@ class dashboard_chats implements renderable, templatable {
         $studentidexplicit = $this->selectedstudentid !== null;
         $selectedgroup = $this->resolve_selected_group();
 
+        $data->sortcontrols = [
+            $this->export_sort_control(schuelerchat_overview::SORTBY_FIRSTNAME, 'dashboard_chats_sortby_firstname'),
+            $this->export_sort_control(schuelerchat_overview::SORTBY_LASTNAME, 'dashboard_chats_sortby_lastname'),
+            $this->export_sort_control(schuelerchat_overview::SORTBY_LASTACTIVITY, 'dashboard_chats_sortby_lastactivity'),
+        ];
         $data->students = array_map(
             fn(stdClass $group) => $this->export_sidebar_entry($group, $selectedgroup),
             $this->groups
@@ -91,6 +122,46 @@ class dashboard_chats implements renderable, templatable {
         $data->selectedgroup = $selectedgroup === null ? null : $this->export_selected_group($selectedgroup);
 
         return $data;
+    }
+
+    /**
+     * Export one sort control (Issue #56): a link toggling/switching to the
+     * given sort key, plus the indicator state the template needs to highlight
+     * the active key and its direction.
+     *
+     * Clicking the already-active key's link reverses the current direction;
+     * clicking any other key's link switches to that key using its sensible
+     * default direction ({@see DEFAULT_SORTDIR}).
+     *
+     * @param string $sortby One of the `schuelerchat_overview::SORTBY_*` constants.
+     * @param string $labelstring The language string key for this control's label.
+     * @return stdClass `{label, url, isactive, isascending}`
+     */
+    private function export_sort_control(string $sortby, string $labelstring): stdClass {
+        $isactive = $sortby === $this->sortby;
+        $nextdir = $isactive
+            ? $this->opposite_direction($this->sortdir)
+            : self::DEFAULT_SORTDIR[$sortby];
+
+        $data = new stdClass();
+        $data->label = get_string($labelstring, 'local_ai_task_guide');
+        $data->url = (new moodle_url($this->baseurl, ['sortby' => $sortby, 'sortdir' => $nextdir]))->out(false);
+        $data->isactive = $isactive;
+        $data->isascending = $isactive && $this->sortdir === schuelerchat_overview::SORTDIR_ASC;
+
+        return $data;
+    }
+
+    /**
+     * The direction opposite to the given one.
+     *
+     * @param string $sortdir One of the `schuelerchat_overview::SORTDIR_*` constants.
+     * @return string The opposite direction.
+     */
+    private function opposite_direction(string $sortdir): string {
+        return $sortdir === schuelerchat_overview::SORTDIR_ASC
+            ? schuelerchat_overview::SORTDIR_DESC
+            : schuelerchat_overview::SORTDIR_ASC;
     }
 
     /**

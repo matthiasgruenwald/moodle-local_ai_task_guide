@@ -148,11 +148,31 @@ final class schuelerchat_overview_test extends \advanced_testcase {
     }
 
     /**
-     * Groups are ordered by last activity descending (Issue #55) — the student
+     * Groups default to last activity descending (Issue #55) — the student
      * whose conversation received the most recent message (by any sender) comes
      * first, regardless of student full name.
      */
-    public function test_groups_are_ordered_by_lastactivity_descending(): void {
+    public function test_groups_are_ordered_by_lastactivity_descending_by_default(): void {
+        [$zoeconv, $annaconv, $now] = $this->create_two_student_chats();
+        $this->add_message((int) $zoeconv->get('id'), message::SENDER_STUDENT, 'Frage von Zoe', '', '', $now - 100);
+        $this->add_message((int) $annaconv->get('id'), message::SENDER_STUDENT, 'Frage von Anna', '', '', $now);
+
+        $cmid = (int) $zoeconv->get('cmid');
+        $groups = schuelerchat_overview::for_cmid($cmid);
+
+        // Anna's message was created after Zoe's, so Anna (more recent activity) comes first.
+        $this->assertSame(['Anna Arnold', 'Zoe Ziegler'], array_map(fn($group) => fullname($group->user), $groups));
+    }
+
+    /**
+     * Create two students ("Zoe Ziegler" and "Anna Arnold") enrolled in a fresh
+     * course/activity, each with their own (still messageless) conversation, for
+     * the sort-order tests (Issue #56).
+     *
+     * @return array{0: conversation, 1: conversation, 2: int} Zoe's conversation,
+     *         Anna's conversation, and the current timestamp.
+     */
+    private function create_two_student_chats(): array {
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         $page = $generator->create_module('page', ['course' => $course->id]);
@@ -163,18 +183,55 @@ final class schuelerchat_overview_test extends \advanced_testcase {
         $generator->enrol_user($zoe->id, $course->id, 'student');
         $generator->enrol_user($anna->id, $course->id, 'student');
 
-        // Zoe chats first (older activity), Anna chats afterwards (more recent activity).
-        $now = time();
         $zoeconv = conversation::get_or_create_for_cmid_and_user($cmid, (int) $zoe->id);
-        $this->add_message((int) $zoeconv->get('id'), message::SENDER_STUDENT, 'Frage von Zoe', '', '', $now - 100);
-
         $annaconv = conversation::get_or_create_for_cmid_and_user($cmid, (int) $anna->id);
+
+        return [$zoeconv, $annaconv, time()];
+    }
+
+    /**
+     * All six Issue #56 sort combinations (firstname/lastname/lastactivity ×
+     * asc/desc) produce the expected student order.
+     *
+     * @dataProvider sort_combination_provider
+     * @param string $sortby
+     * @param string $sortdir
+     * @param string[] $expectedorder Expected full names, in order.
+     */
+    public function test_sorts_groups_by_key_and_direction(string $sortby, string $sortdir, array $expectedorder): void {
+        [$zoeconv, $annaconv, $now] = $this->create_two_student_chats();
+        // Zoe's last message is older than Anna's, so lastactivity and
+        // alphabetical order disagree — this is what makes the six
+        // combinations distinguishable.
+        $this->add_message((int) $zoeconv->get('id'), message::SENDER_STUDENT, 'Frage von Zoe', '', '', $now - 100);
         $this->add_message((int) $annaconv->get('id'), message::SENDER_STUDENT, 'Frage von Anna', '', '', $now);
 
-        $groups = schuelerchat_overview::for_cmid($cmid);
+        $cmid = (int) $zoeconv->get('cmid');
+        $groups = schuelerchat_overview::for_cmid($cmid, $sortby, $sortdir);
 
-        // Anna's message was created after Zoe's, so Anna (more recent activity) comes first.
-        $this->assertSame(['Anna Arnold', 'Zoe Ziegler'], array_map(fn($group) => fullname($group->user), $groups));
+        $this->assertSame($expectedorder, array_map(fn($group) => fullname($group->user), $groups));
+    }
+
+    /**
+     * Data provider for {@see test_sorts_groups_by_key_and_direction()}.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string[]}>
+     */
+    public static function sort_combination_provider(): array {
+        return [
+            'firstname asc' => [schuelerchat_overview::SORTBY_FIRSTNAME, schuelerchat_overview::SORTDIR_ASC,
+                ['Anna Arnold', 'Zoe Ziegler']],
+            'firstname desc' => [schuelerchat_overview::SORTBY_FIRSTNAME, schuelerchat_overview::SORTDIR_DESC,
+                ['Zoe Ziegler', 'Anna Arnold']],
+            'lastname asc' => [schuelerchat_overview::SORTBY_LASTNAME, schuelerchat_overview::SORTDIR_ASC,
+                ['Anna Arnold', 'Zoe Ziegler']],
+            'lastname desc' => [schuelerchat_overview::SORTBY_LASTNAME, schuelerchat_overview::SORTDIR_DESC,
+                ['Zoe Ziegler', 'Anna Arnold']],
+            'lastactivity asc' => [schuelerchat_overview::SORTBY_LASTACTIVITY, schuelerchat_overview::SORTDIR_ASC,
+                ['Zoe Ziegler', 'Anna Arnold']],
+            'lastactivity desc' => [schuelerchat_overview::SORTBY_LASTACTIVITY, schuelerchat_overview::SORTDIR_DESC,
+                ['Anna Arnold', 'Zoe Ziegler']],
+        ];
     }
 
     /**

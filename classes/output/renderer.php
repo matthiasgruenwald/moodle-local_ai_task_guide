@@ -66,13 +66,22 @@ class renderer extends plugin_renderer_base {
     /**
      * Render the Aufgabenchatbot-Dashboard's "Schülerchats" master-detail tab content.
      *
-     * @param \stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()}.
+     * @param \stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()},
+     *                            already sorted by `$sortby`/`$sortdir`.
      * @param int|null $selectedstudentid The `studentid` URL parameter, or null if absent.
      * @param \moodle_url $baseurl The Schuelerchats tab's base URL (carries `cmid` and `tab`).
+     * @param string $sortby The active sort key, see {@see schuelerchat_overview::SORTBY_*}.
+     * @param string $sortdir The active sort direction, see {@see schuelerchat_overview::SORTDIR_*}.
      * @return string The rendered HTML.
      */
-    public function render_teacher_chats(array $groups, ?int $selectedstudentid, \moodle_url $baseurl): string {
-        $widget = new dashboard_chats($groups, $selectedstudentid, $baseurl);
+    public function render_teacher_chats(
+        array $groups,
+        ?int $selectedstudentid,
+        \moodle_url $baseurl,
+        string $sortby,
+        string $sortdir
+    ): string {
+        $widget = new dashboard_chats($groups, $selectedstudentid, $baseurl, $sortby, $sortdir);
 
         return $this->render_from_template('local_ai_task_guide/dashboard_chats', $widget->export_for_template($this));
     }

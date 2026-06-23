@@ -43,6 +43,31 @@ use stdClass;
 class schuelerchat_overview {
 
     /**
+     * Sort key: student first name.
+     */
+    public const SORTBY_FIRSTNAME = 'firstname';
+
+    /**
+     * Sort key: student last name.
+     */
+    public const SORTBY_LASTNAME = 'lastname';
+
+    /**
+     * Sort key: timestamp of the conversation's most recent message.
+     */
+    public const SORTBY_LASTACTIVITY = 'lastactivity';
+
+    /**
+     * Sort direction: ascending.
+     */
+    public const SORTDIR_ASC = 'asc';
+
+    /**
+     * Sort direction: descending.
+     */
+    public const SORTDIR_DESC = 'desc';
+
+    /**
      * Resolve all Schuelerchats of an activity, grouped by student.
      *
      * Each group bundles the student's user record, their (one and only,
@@ -55,16 +80,22 @@ class schuelerchat_overview {
      * {@see conversation}'s `timemodified`, which Moodle's persistent base class
      * never updates after creation) and `studentmessagecount` (messages sent by
      * the student only, excluding bot replies). Groups are ordered by
-     * `lastactivity` descending — Issue #55's default sort, sortable views
-     * follow in a later issue (#56). Deleted users are skipped: their chats
-     * remain stored (nothing is deleted), but there is no one left to group
-     * them under in a teacher-facing overview.
+     * `$sortby`/`$sortdir` (Issue #56), defaulting to Issue #55's "letzte
+     * Aktivität absteigend". Deleted users are skipped: their chats remain
+     * stored (nothing is deleted), but there is no one left to group them under
+     * in a teacher-facing overview.
      *
      * @param int $cmid The course module id of the activity.
+     * @param string $sortby One of the `SORTBY_*` constants.
+     * @param string $sortdir One of the `SORTDIR_*` constants.
      * @return stdClass[] Groups as `{user, conversation, messages, lastactivity, studentmessagecount}`,
-     *                    ordered by `lastactivity` descending; empty array if nobody has chatted yet.
+     *                    ordered by `$sortby`/`$sortdir`; empty array if nobody has chatted yet.
      */
-    public static function for_cmid(int $cmid): array {
+    public static function for_cmid(
+        int $cmid,
+        string $sortby = self::SORTBY_LASTACTIVITY,
+        string $sortdir = self::SORTDIR_DESC
+    ): array {
         $conversations = conversation::get_records(['cmid' => $cmid]);
 
         $groups = [];
@@ -90,8 +121,41 @@ class schuelerchat_overview {
             ];
         }
 
-        usort($groups, fn(stdClass $a, stdClass $b) => $b->lastactivity - $a->lastactivity);
+        return self::sort_groups($groups, $sortby, $sortdir);
+    }
 
-        return $groups;
+    /**
+     * Sort groups by a sort key + direction (Issue #56).
+     *
+     * Names are sorted with {@see core_collator::asort()} (locale-aware,
+     * consistent with Moodle's own user-list sorting) rather than `usort()`
+     * with `strcmp()` — `core_collator` exposes no `compare()`, only
+     * collection-sorting helpers, so the sort key is extracted into its own
+     * array, sorted with its original `$groups` indexes preserved, and that
+     * order is then applied back to `$groups`. `lastactivity` is a plain
+     * integer comparison via `usort()`, ascending or descending.
+     *
+     * @param stdClass[] $groups
+     * @param string $sortby One of the `SORTBY_*` constants.
+     * @param string $sortdir One of the `SORTDIR_*` constants.
+     * @return stdClass[] `$groups` reordered by `$sortby`/`$sortdir`.
+     */
+    private static function sort_groups(array $groups, string $sortby, string $sortdir): array {
+        if ($sortby === self::SORTBY_LASTACTIVITY) {
+            $direction = $sortdir === self::SORTDIR_DESC ? -1 : 1;
+            usort($groups, fn(stdClass $a, stdClass $b) => $direction * ($a->lastactivity - $b->lastactivity));
+
+            return $groups;
+        }
+
+        $property = $sortby === self::SORTBY_FIRSTNAME ? 'firstname' : 'lastname';
+        $keys = array_map(fn(stdClass $group) => $group->user->{$property}, $groups);
+
+        \core_collator::asort($keys);
+        if ($sortdir === self::SORTDIR_DESC) {
+            $keys = array_reverse($keys, true);
+        }
+
+        return array_values(array_map(fn(int $index) => $groups[$index], array_keys($keys)));
     }
 }

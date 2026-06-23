@@ -124,6 +124,12 @@ $string['dashboard_chats_messagecount'] = '{$a} message(s)';
 // Schuelerchats sidebar master-detail navigation (#55).
 $string['dashboard_chats_back'] = 'Back to student list';
 $string['dashboard_chats_noselection'] = 'Select a student from the list to see their chat.';
+
+// Schuelerchats sidebar sort controls (#56).
+$string['dashboard_chats_sortby_firstname'] = 'First name';
+$string['dashboard_chats_sortby_lastname'] = 'Last name';
+$string['dashboard_chats_sortby_lastactivity'] = 'Last activity';
+
 $string['dashboard_summary_empty'] = 'No Zusammenfassung yet.';
 $string['dashboard_summary_generate'] = 'Generate Zusammenfassung';
 $string['dashboard_summary_refresh'] = 'Update Zusammenfassung';

@@ -26,6 +26,10 @@
     an explicit click-through (show the chat with a back button) without any
     client-side script.
 
+    Issue #56 adds three sort control links (Vorname/Nachname/letzte Aktivität)
+    above the student list, each a plain server-reload link (no AMD-JS) setting
+    `sortby`/`sortdir`; the active one is highlighted and shows a direction arrow.
+
     Context variables required for this template:
     * hasgroups - bool - whether there is at least one Schuelerchat group to display
     * emptylabel - string - message shown when there are no Schuelerchats yet
@@ -33,6 +37,11 @@
     * hasselection - bool - whether a student is currently selected
     * studentidexplicit - bool - whether the selection came from an explicit `studentid` URL
         parameter (a click) rather than the auto-selected topmost student on first load
+    * sortcontrols - array - the three sort control links, list of {label, url, isactive, isascending} objects
+        * label - string - the sort control's localized label (e.g. "First name")
+        * url - string - URL toggling/switching to this sort key (sets `sortby`/`sortdir`)
+        * isactive - bool - whether this is the currently active sort key
+        * isascending - bool - whether the currently active direction is ascending (only meaningful when isactive)
     * students - array - sidebar entries, list of {firstname, lastname, lastactivity,
         studentmessagecount, selecturl, isselected} objects
         * firstname - string - the student's first name
@@ -60,6 +69,20 @@
         "noselectionlabel": "Select a student from the list to see their chat.",
         "hasselection": true,
         "studentidexplicit": false,
+        "sortcontrols": [
+            {
+                "label": "First name",
+                "url": "dashboard.php?cmid=5&tab=chats&sortby=firstname&sortdir=asc",
+                "isactive": false,
+                "isascending": false
+            },
+            {
+                "label": "Last activity",
+                "url": "dashboard.php?cmid=5&tab=chats&sortby=lastactivity&sortdir=asc",
+                "isactive": true,
+                "isascending": false
+            }
+        ],
         "students": [
             {
                 "firstname": "Anna",
@@ -84,6 +107,18 @@
 <div class="local-ai-task-guide-dashboard-chats {{#studentidexplicit}}dashboard-chats--explicit-selection{{/studentidexplicit}}{{^studentidexplicit}}dashboard-chats--auto-selection{{/studentidexplicit}}" data-region="dashboard-chats">
     {{#hasgroups}}
         <nav class="dashboard-chats-sidebar" data-region="dashboard-chats-sidebar">
+            <ul class="dashboard-chats-sortcontrols" data-region="dashboard-chats-sortcontrols">
+                {{#sortcontrols}}
+                    <li class="dashboard-chats-sortcontrol {{#isactive}}dashboard-chats-sortcontrol-active{{/isactive}}">
+                        <a href="{{url}}" class="dashboard-chats-sortcontrol-link">
+                            <span class="dashboard-chats-sortcontrol-label">{{label}}</span>
+                            {{#isactive}}
+                                <span class="dashboard-chats-sortcontrol-arrow">{{#isascending}}▲{{/isascending}}{{^isascending}}▼{{/isascending}}</span>
+                            {{/isactive}}
+                        </a>
+                    </li>
+                {{/sortcontrols}}
+            </ul>
             <ul class="dashboard-chats-studentlist">
                 {{#students}}
                     <li class="dashboard-chats-student {{#isselected}}dashboard-chats-student-selected{{/isselected}}">

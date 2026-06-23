@@ -31,6 +31,7 @@
 
 namespace local_ai_task_guide\output;
 
+use local_ai_task_guide\local\schuelerchat_overview;
 use local_ai_task_guide\message;
 use moodle_url;
 use stdClass;
@@ -257,5 +258,146 @@ final class dashboard_chats_test extends \advanced_testcase {
 
         $this->assertFalse($data->hasselection);
         $this->assertNull($data->selectedgroup);
+    }
+
+    /**
+     * The widget exports exactly three sort controls, in a fixed order
+     * (firstname, lastname, lastactivity), each labelled and carrying a link
+     * that sets `sortby`/`sortdir` (Issue #56 acceptance criterion: "Drei
+     * Sortier-Steuerelemente: Vorname, Nachname, letzte Aktivität").
+     */
+    public function test_exports_three_sortcontrols_in_fixed_order(): void {
+        global $PAGE;
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([], null, $baseurl, schuelerchat_overview::SORTBY_LASTACTIVITY,
+            schuelerchat_overview::SORTDIR_DESC);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertCount(3, $data->sortcontrols);
+        $this->assertSame(
+            [
+                get_string('dashboard_chats_sortby_firstname', 'local_ai_task_guide'),
+                get_string('dashboard_chats_sortby_lastname', 'local_ai_task_guide'),
+                get_string('dashboard_chats_sortby_lastactivity', 'local_ai_task_guide'),
+            ],
+            array_map(fn($control) => $control->label, $data->sortcontrols)
+        );
+        foreach ($data->sortcontrols as $control) {
+            $this->assertStringContainsString('sortby=', $control->url);
+            $this->assertStringContainsString('sortdir=', $control->url);
+        }
+    }
+
+    /**
+     * Exactly one sort control is flagged active — the one matching the
+     * currently active sort key — so the template can highlight it (Issue #56
+     * acceptance criterion: "Aktiver Sortierschlüssel ... visuell erkennbar").
+     */
+    public function test_exactly_one_sortcontrol_is_flagged_active(): void {
+        global $PAGE;
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([], null, $baseurl, schuelerchat_overview::SORTBY_LASTNAME,
+            schuelerchat_overview::SORTDIR_ASC);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $active = array_values(array_filter($data->sortcontrols, fn($control) => $control->isactive));
+        $this->assertCount(1, $active);
+        $this->assertSame(get_string('dashboard_chats_sortby_lastname', 'local_ai_task_guide'), $active[0]->label);
+        $this->assertTrue($active[0]->isascending);
+    }
+
+    /**
+     * Clicking the link of the already-active sort key must reverse the
+     * current direction (Issue #56 acceptance criterion: "Klick auf aktiven
+     * Schlüssel dreht die Sortierrichtung um").
+     */
+    public function test_active_sortcontrol_link_reverses_current_direction(): void {
+        global $PAGE;
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([], null, $baseurl, schuelerchat_overview::SORTBY_LASTACTIVITY,
+            schuelerchat_overview::SORTDIR_DESC);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $active = array_values(array_filter($data->sortcontrols, fn($control) => $control->isactive))[0];
+
+        $this->assertStringContainsString('sortby=' . schuelerchat_overview::SORTBY_LASTACTIVITY, $active->url);
+        $this->assertStringContainsString('sortdir=' . schuelerchat_overview::SORTDIR_ASC, $active->url);
+    }
+
+    /**
+     * Clicking the link of a sort key that is not currently active must
+     * switch to it using its sensible default direction (Issue #56 acceptance
+     * criterion: "Klick auf anderen Schlüssel wechselt den Schlüssel mit
+     * sinnvoller Default-Richtung") — alphabetical asc for names, most-recent-
+     * first desc for last activity.
+     *
+     * @dataProvider inactive_sortcontrol_default_direction_provider
+     * @param string $activesortby The currently active sort key.
+     * @param string $targetlabelstring The language string of the inactive control to inspect.
+     * @param string $expecteddefaultdir The expected default direction in that control's link.
+     */
+    public function test_inactive_sortcontrol_link_switches_with_default_direction(
+        string $activesortby,
+        string $targetlabelstring,
+        string $expecteddefaultdir
+    ): void {
+        global $PAGE;
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        // Direction is irrelevant to this scenario, but must be set to something.
+        $widget = new dashboard_chats([], null, $baseurl, $activesortby, schuelerchat_overview::SORTDIR_DESC);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $targetlabel = get_string($targetlabelstring, 'local_ai_task_guide');
+        $target = current(array_filter($data->sortcontrols, fn($control) => $control->label === $targetlabel));
+
+        $this->assertFalse($target->isactive);
+        $this->assertStringContainsString('sortdir=' . $expecteddefaultdir, $target->url);
+    }
+
+    /**
+     * Data provider for {@see test_inactive_sortcontrol_link_switches_with_default_direction()}.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function inactive_sortcontrol_default_direction_provider(): array {
+        return [
+            'switching to firstname defaults to asc' => [
+                schuelerchat_overview::SORTBY_LASTACTIVITY, 'dashboard_chats_sortby_firstname', schuelerchat_overview::SORTDIR_ASC,
+            ],
+            'switching to lastname defaults to asc' => [
+                schuelerchat_overview::SORTBY_LASTACTIVITY, 'dashboard_chats_sortby_lastname', schuelerchat_overview::SORTDIR_ASC,
+            ],
+            'switching to lastactivity defaults to desc' => [
+                schuelerchat_overview::SORTBY_FIRSTNAME, 'dashboard_chats_sortby_lastactivity', schuelerchat_overview::SORTDIR_DESC,
+            ],
+        ];
+    }
+
+    /**
+     * Student selection links must preserve the active `sortby`/`sortdir` from
+     * `$baseurl` (Issue #56 acceptance criterion: "Gewählte Sortierung ... bleibt
+     * nach Schüler-Auswahl ... erhalten") — the widget itself never strips
+     * parameters already present on `$baseurl`.
+     */
+    public function test_sidebar_selecturl_preserves_sort_params_carried_in_baseurl(): void {
+        global $PAGE;
+
+        $group = $this->fake_group(7, 'Anna Beispiel', [$this->fake_message(message::SENDER_STUDENT, 'Frage')], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', [
+            'cmid' => 5,
+            'sortby' => schuelerchat_overview::SORTBY_FIRSTNAME,
+            'sortdir' => schuelerchat_overview::SORTDIR_ASC,
+        ]);
+        $widget = new dashboard_chats([$group], null, $baseurl, schuelerchat_overview::SORTBY_FIRSTNAME,
+            schuelerchat_overview::SORTDIR_ASC);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertStringContainsString('sortby=' . schuelerchat_overview::SORTBY_FIRSTNAME, $data->students[0]->selecturl);
+        $this->assertStringContainsString('sortdir=' . schuelerchat_overview::SORTDIR_ASC, $data->students[0]->selecturl);
     }
 }

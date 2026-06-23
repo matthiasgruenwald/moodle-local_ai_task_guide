@@ -41,6 +41,23 @@ $tab = optional_param('tab', 'chats', PARAM_ALPHA);
 $action = optional_param('action', '', PARAM_ALPHA);
 $studentid = optional_param('studentid', null, PARAM_INT);
 
+// Schuelerchats sidebar sort controls (#56): an invalid/unknown value falls
+// back to Issue #55's original default ("letzte Aktivitaet absteigend")
+// rather than erroring — defense in depth against a stale/tampered URL.
+$validsortby = [
+    schuelerchat_overview::SORTBY_FIRSTNAME,
+    schuelerchat_overview::SORTBY_LASTNAME,
+    schuelerchat_overview::SORTBY_LASTACTIVITY,
+];
+$sortby = optional_param('sortby', schuelerchat_overview::SORTBY_LASTACTIVITY, PARAM_ALPHA);
+if (!in_array($sortby, $validsortby, true)) {
+    $sortby = schuelerchat_overview::SORTBY_LASTACTIVITY;
+}
+$sortdir = optional_param('sortdir', schuelerchat_overview::SORTDIR_DESC, PARAM_ALPHA);
+if ($sortdir !== schuelerchat_overview::SORTDIR_ASC) {
+    $sortdir = schuelerchat_overview::SORTDIR_DESC;
+}
+
 $cm = get_coursemodule_from_id(null, $cmid, 0, false, MUST_EXIST);
 $context = context_module::instance($cm->id);
 
@@ -155,7 +172,7 @@ if ($canmanageplenumsphase && $profile !== null) {
 
 echo $OUTPUT->tabtree($tabs, $selectedtab);
 
-$groups = schuelerchat_overview::for_cmid($cmid);
+$groups = schuelerchat_overview::for_cmid($cmid, $sortby, $sortdir);
 
 if ($selectedtab === 'summary') {
     $summary = summary::get_for_cmid($cmid);
@@ -172,8 +189,12 @@ if ($selectedtab === 'summary') {
         echo $OUTPUT->single_button($generateurl, $generatelabel, 'post');
     }
 } else {
-    $chatstaburl = new moodle_url($pageurl, ['tab' => 'chats']);
-    echo $renderer->render_teacher_chats($groups, $studentid, $chatstaburl);
+    // $chatstaburl carries the active sortby/sortdir (Issue #56) so every link
+    // the dashboard_chats widget builds from it — student selection and the
+    // back-to-list link alike — preserves the active sort across a reload.
+    // The widget's own sort-control links override sortby/sortdir on top of it.
+    $chatstaburl = new moodle_url($pageurl, ['tab' => 'chats', 'sortby' => $sortby, 'sortdir' => $sortdir]);
+    echo $renderer->render_teacher_chats($groups, $studentid, $chatstaburl, $sortby, $sortdir);
 }
 
 echo $OUTPUT->footer();
