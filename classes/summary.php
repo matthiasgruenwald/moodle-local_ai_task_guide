@@ -60,6 +60,10 @@ class summary extends persistent {
             'content' => [
                 'type' => PARAM_RAW,
             ],
+            'focus' => [
+                'type' => PARAM_RAW,
+                'default' => '',
+            ],
         ];
     }
 
@@ -105,16 +109,19 @@ class summary extends persistent {
      *
      * @param int $cmid The course module id.
      * @param string $content The generated Zusammenfassung text.
+     * @param string $focus The Zusammenfassungs-Schwerpunkt actually used for this generation
+     *                       (Default from #62 or Override from #63), or empty if none was used.
      * @return self The stored Zusammenfassung.
      */
-    public static function store_for_cmid(int $cmid, string $content): self {
+    public static function store_for_cmid(int $cmid, string $content, string $focus = ''): self {
         $summary = self::get_for_cmid($cmid);
 
         if ($summary === null) {
-            $summary = new self(0, (object) ['cmid' => $cmid, 'content' => $content]);
+            $summary = new self(0, (object) ['cmid' => $cmid, 'content' => $content, 'focus' => $focus]);
             $summary->create();
         } else {
             $summary->set('content', $content);
+            $summary->set('focus', $focus);
             $summary->save();
         }
 

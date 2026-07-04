@@ -136,6 +136,7 @@ $string['dashboard_summary_empty'] = 'No Zusammenfassung yet.';
 $string['dashboard_summary_generate'] = 'Generate Zusammenfassung';
 $string['dashboard_summary_refresh'] = 'Update Zusammenfassung';
 $string['dashboard_summary_meta'] = 'Created by {$a->creator} on {$a->date}';
+$string['dashboard_summary_focus'] = 'Summary focus used: {$a}';
 $string['dashboard_summary_generated'] = 'Zusammenfassung updated.';
 $string['dashboard_summary_error_nochats'] = 'There are no Schülerchats yet to summarize.';
 $string['dashboard_summary_error_generic'] = 'The Zusammenfassung could not be generated right now. Please try again later.';

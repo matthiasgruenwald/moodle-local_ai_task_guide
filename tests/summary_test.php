@@ -118,4 +118,42 @@ final class summary_test extends \advanced_testcase {
         $this->expectException(\core\invalid_persistent_exception::class);
         summary::store_for_cmid(401, '   ');
     }
+
+    /**
+     * The Zusammenfassungs-Schwerpunkt actually used for a generation (Default or
+     * Override) is persisted alongside the content, so it stays traceable
+     * afterwards (Issue #64 acceptance criterion).
+     */
+    public function test_store_persists_focus_alongside_content(): void {
+        $summary = summary::store_for_cmid(501, 'Zusammenfassung.', 'Schüleräußerungen stärker gewichten');
+
+        $this->assertSame('Schüleräußerungen stärker gewichten', $summary->get('focus'));
+
+        $reloaded = summary::get_for_cmid(501);
+        $this->assertSame('Schüleräußerungen stärker gewichten', $reloaded->get('focus'));
+    }
+
+    /**
+     * Overwriting an existing Zusammenfassung updates the stored focus too — the
+     * previous run's focus must not linger once a new one was used.
+     */
+    public function test_store_updates_focus_on_existing_summary(): void {
+        summary::store_for_cmid(502, 'Erste Fassung.', 'Erster Schwerpunkt');
+        $updated = summary::store_for_cmid(502, 'Zweite Fassung.', 'Zweiter Schwerpunkt');
+
+        $this->assertSame('Zweiter Schwerpunkt', $updated->get('focus'));
+
+        $reloaded = summary::get_for_cmid(502);
+        $this->assertSame('Zweiter Schwerpunkt', $reloaded->get('focus'));
+    }
+
+    /**
+     * An empty focus is a valid, non-erroneous state — unlike `content`, which
+     * must not be empty (Issue #64 acceptance criterion).
+     */
+    public function test_empty_focus_is_a_valid_state(): void {
+        $summary = summary::store_for_cmid(503, 'Zusammenfassung ohne Schwerpunkt.');
+
+        $this->assertSame('', $summary->get('focus'));
+    }
 }

@@ -109,7 +109,7 @@ class generate_summary extends external_api {
             throw new moodle_exception('dashboard_summary_error_generic', 'local_ai_task_guide', '', null, $result->get_errormessage());
         }
 
-        $summary = summary::store_for_cmid($cmid, $result->get_content());
+        $summary = summary::store_for_cmid($cmid, $result->get_content(), $summaryfocus);
 
         return self::summary_to_external($summary);
     }

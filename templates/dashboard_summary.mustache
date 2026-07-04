@@ -26,18 +26,25 @@
     * hassummary - bool - whether a Zusammenfassung has been generated yet
     * content - string - the Zusammenfassung text (only present if hassummary)
     * meta - string - localized "Created by {creator} on {date}" label (only present if hassummary)
+    * hasfocus - bool - whether a non-empty Zusammenfassungs-Schwerpunkt was used (only present if hassummary)
+    * focus - string - localized "Summary focus used: {focus}" label (only present if hasfocus)
     * emptylabel - string - message shown when no Zusammenfassung exists yet (only present if not hassummary)
 
     Example context (json):
     {
         "hassummary": true,
         "content": "Die Schüler:innen fragten häufig nach Aufgabe 2 ...",
-        "meta": "Created by Mara Lehrer on 8 June 2026, 9:00 AM"
+        "meta": "Created by Mara Lehrer on 8 June 2026, 9:00 AM",
+        "hasfocus": true,
+        "focus": "Summary focus used: Schüleräußerungen stärker gewichten"
     }
 }}
 <div class="local-ai-task-guide-dashboard-summary" data-region="dashboard-summary">
     {{#hassummary}}
         <p class="dashboard-summary-meta">{{meta}}</p>
+        {{#hasfocus}}
+            <p class="dashboard-summary-focus">{{focus}}</p>
+        {{/hasfocus}}
         <div class="dashboard-summary-content">{{content}}</div>
     {{/hassummary}}
     {{^hassummary}}

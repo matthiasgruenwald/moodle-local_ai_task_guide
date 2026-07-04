@@ -124,5 +124,18 @@ function xmldb_local_ai_task_guide_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026070400, 'local', 'ai_task_guide');
     }
 
+    if ($oldversion < 2026070401) {
+        $table = new xmldb_table('local_ai_task_guide_summary');
+
+        // Explicit '' default lets this NOT NULL field be added safely even if the
+        // table already holds rows (Moodle's dbman requires a default for that).
+        $focus = new xmldb_field('focus', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, '', 'content');
+        if (!$dbman->field_exists($table, $focus)) {
+            $dbman->add_field($table, $focus);
+        }
+
+        upgrade_plugin_savepoint(true, 2026070401, 'local', 'ai_task_guide');
+    }
+
     return true;
 }

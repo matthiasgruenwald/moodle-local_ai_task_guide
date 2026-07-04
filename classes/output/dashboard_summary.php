@@ -65,6 +65,12 @@ class dashboard_summary implements renderable, templatable {
                 'creator' => fullname(\core_user::get_user((int) $this->summary->get('usermodified'))),
                 'date' => userdate((int) $this->summary->get('timemodified')),
             ]);
+
+            $focus = (string) $this->summary->get('focus');
+            $data->hasfocus = $focus !== '';
+            if ($data->hasfocus) {
+                $data->focus = get_string('dashboard_summary_focus', 'local_ai_task_guide', $focus);
+            }
         } else {
             $data->emptylabel = get_string('dashboard_summary_empty', 'local_ai_task_guide');
         }

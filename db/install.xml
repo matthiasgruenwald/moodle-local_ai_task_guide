@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/ai_task_guide/db" VERSION="2026070400" COMMENT="XMLDB file for Moodle local/ai_task_guide"
+<XMLDB PATH="local/ai_task_guide/db" VERSION="2026070401" COMMENT="XMLDB file for Moodle local/ai_task_guide"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -70,6 +70,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Course module id this Zusammenfassung belongs to. One Zusammenfassung per activity, overwritten in place on manual update."/>
         <FIELD NAME="content" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="The generated Zusammenfassung text."/>
+        <FIELD NAME="focus" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Zusammenfassungs-Schwerpunkt actually used for this generation (Default or Override), empty if none (Issue #64)."/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

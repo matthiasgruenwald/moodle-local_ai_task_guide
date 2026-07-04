@@ -88,4 +88,43 @@ final class dashboard_summary_test extends \advanced_testcase {
         $this->assertFalse($data->hassummary);
         $this->assertSame(get_string('dashboard_summary_empty', 'local_ai_task_guide'), $data->emptylabel);
     }
+
+    /**
+     * A non-empty stored Zusammenfassungs-Schwerpunkt is exported as an additional
+     * line, alongside the existing creator/date meta line (Issue #64 acceptance
+     * criterion).
+     */
+    public function test_exports_focus_line_when_focus_is_nonempty(): void {
+        global $PAGE;
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        $stored = summary::store_for_cmid(43, 'Zusammenfassungstext.', 'Schüleräußerungen stärker gewichten');
+
+        $widget = new dashboard_summary($stored);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertTrue($data->hasfocus);
+        $this->assertSame(
+            get_string('dashboard_summary_focus', 'local_ai_task_guide', 'Schüleräußerungen stärker gewichten'),
+            $data->focus
+        );
+    }
+
+    /**
+     * An empty stored focus adds no extra line/information — the common case must
+     * stay as concise as before (Issue #64 acceptance criterion: regression
+     * against unnecessary UI output).
+     */
+    public function test_exports_no_focus_line_when_focus_is_empty(): void {
+        global $PAGE;
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        $stored = summary::store_for_cmid(44, 'Zusammenfassungstext.');
+
+        $widget = new dashboard_summary($stored);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertFalse($data->hasfocus);
+        $this->assertObjectNotHasProperty('focus', $data);
+    }
 }
