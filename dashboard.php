@@ -93,8 +93,13 @@ $summarytaburl = new moodle_url($pageurl, ['tab' => 'summary']);
 if ($action === 'generatesummary' && $cangeneratesummary) {
     require_sesskey();
 
+    // WYSIWYG one-time override (Issue #63): whatever the teacher submitted in the
+    // textarea, including an emptied field, is passed through as-is — no silent
+    // fallback to the profile default inside generate_summary::execute().
+    $summaryfocusoverride = optional_param('summaryfocusoverride', '', PARAM_RAW);
+
     try {
-        generate_summary::execute($cmid);
+        generate_summary::execute($cmid, $summaryfocusoverride);
         redirect($summarytaburl, get_string('dashboard_summary_generated', 'local_ai_task_guide'), null,
             \core\output\notification::NOTIFY_SUCCESS);
     } catch (moodle_exception $e) {
@@ -167,7 +172,30 @@ if ($selectedtab === 'summary') {
         $generatelabel = $summary === null
             ? get_string('dashboard_summary_generate', 'local_ai_task_guide')
             : get_string('dashboard_summary_refresh', 'local_ai_task_guide');
-        echo $OUTPUT->single_button($generateurl, $generatelabel, 'post');
+
+        // One-time Schwerpunkt override (Issue #63): prefilled with the profile
+        // default, but submitted WYSIWYG — clearing it means "no Schwerpunkt for
+        // this run", not a silent fallback to the default.
+        $summaryfocusdefault = $profile !== null ? (string) $profile->get('summaryfocus') : '';
+
+        echo \html_writer::start_tag('form', ['method' => 'post', 'action' => $generateurl->out_omit_querystring()]);
+        foreach ($generateurl->params() as $paramname => $paramvalue) {
+            echo \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $paramname, 'value' => $paramvalue]);
+        }
+        echo \html_writer::tag('label', get_string('profile_summaryfocus', 'local_ai_task_guide'),
+            ['for' => 'id_summaryfocusoverride']);
+        echo \html_writer::tag('textarea', s($summaryfocusdefault), [
+            'name' => 'summaryfocusoverride',
+            'id' => 'id_summaryfocusoverride',
+            'rows' => 3,
+            'cols' => 60,
+        ]);
+        echo \html_writer::empty_tag('input', [
+            'type' => 'submit',
+            'value' => $generatelabel,
+            'class' => 'btn btn-primary',
+        ]);
+        echo \html_writer::end_tag('form');
     }
 } else {
     // $chatstaburl carries the active sortby/sortdir (Issue #56) so every link

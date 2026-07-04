@@ -57,6 +57,14 @@ class generate_summary extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'cmid' => new external_value(PARAM_INT, 'The course module id of the activity'),
+            'summaryfocusoverride' => new external_value(
+                PARAM_RAW,
+                'One-time Zusammenfassungs-Schwerpunkt override for this run (Issue #63). Empty ' .
+                    'string means explicitly none; null falls back to the profile default.',
+                VALUE_DEFAULT,
+                null,
+                NULL_ALLOWED
+            ),
         ]);
     }
 
@@ -70,12 +78,18 @@ class generate_summary extends external_api {
      * direkt zugaenglich" presupposes there is something worth summarizing).
      *
      * @param int $cmid The course module id of the activity.
+     * @param string|null $summaryfocusoverride One-time Schwerpunkt override (Issue #63);
+     *                                           null falls back to the profile default, an
+     *                                           empty string means explicitly none.
      * @return array The stored Zusammenfassung in external structure shape.
      */
-    public static function execute(int $cmid): array {
+    public static function execute(int $cmid, ?string $summaryfocusoverride = null): array {
         global $USER;
 
-        ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
+        ['cmid' => $cmid, 'summaryfocusoverride' => $summaryfocusoverride] = self::validate_parameters(
+            self::execute_parameters(),
+            ['cmid' => $cmid, 'summaryfocusoverride' => $summaryfocusoverride]
+        );
 
         $cm = self::get_course_module($cmid);
         $context = context_module::instance($cm->id);
@@ -88,7 +102,8 @@ class generate_summary extends external_api {
             throw new moodle_exception('dashboard_summary_error_nochats', 'local_ai_task_guide');
         }
 
-        $result = self::request_summary($cm->name, $groups, $context->id, self::resolve_summaryfocus($cmid));
+        $summaryfocus = self::resolve_effective_summaryfocus($cmid, $summaryfocusoverride);
+        $result = self::request_summary($cm->name, $groups, $context->id, $summaryfocus);
 
         if ($result->get_code() !== 200) {
             throw new moodle_exception('dashboard_summary_error_generic', 'local_ai_task_guide', '', null, $result->get_errormessage());
@@ -157,6 +172,23 @@ class generate_summary extends external_api {
         $profile = aufgabenprofil::get_for_cmid($cmid);
 
         return $profile !== null ? (string) $profile->get('summaryfocus') : '';
+    }
+
+    /**
+     * Resolve the Zusammenfassungs-Schwerpunkt actually used for this generation run.
+     *
+     * A one-time override (Issue #63) always wins over the persisted profile
+     * default, WYSIWYG — an explicitly empty override means "no Schwerpunkt for
+     * this run", not a silent fallback to the default. Only a genuinely absent
+     * override (null) falls back to {@see resolve_summaryfocus()}. The persisted
+     * profile default itself is never modified by this resolution.
+     *
+     * @param int $cmid The course module id of the activity.
+     * @param string|null $override The submitted override, or null if none was given.
+     * @return string The Schwerpunkt text to use for this generation.
+     */
+    private static function resolve_effective_summaryfocus(int $cmid, ?string $override): string {
+        return $override ?? self::resolve_summaryfocus($cmid);
     }
 
     /**

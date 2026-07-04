@@ -201,4 +201,107 @@ final class generate_summary_test extends \advanced_testcase {
 
         $this->assertSame('', $method->invoke(null, $cmid));
     }
+
+    /**
+     * A non-null override (even a differing one) is passed through verbatim,
+     * regardless of the persisted profile default (Issue #63 acceptance criterion:
+     * "der übergebene Wert ... wird unverändert an den Prompt-Builder weitergereicht").
+     */
+    public function test_effective_summaryfocus_uses_override_verbatim_when_provided(): void {
+        [, $cmid] = $this->create_course_with_activity();
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Erklaere Bruchrechnen.',
+            'summaryfocus' => 'Default-Schwerpunkt',
+        ]);
+        $profile->save();
+
+        $method = new \ReflectionMethod(generate_summary::class, 'resolve_effective_summaryfocus');
+        $method->setAccessible(true);
+
+        $this->assertSame('Abweichender Override', $method->invoke(null, $cmid, 'Abweichender Override'));
+    }
+
+    /**
+     * An explicitly empty override means "no Schwerpunkt for this run" — no silent
+     * fallback to the profile default (Issue #63 acceptance criterion: "geleertes
+     * Override-Feld führt zu einer Generierung ohne Schwerpunkt-Baustein im Prompt").
+     */
+    public function test_effective_summaryfocus_empty_override_means_explicitly_none_not_fallback(): void {
+        [, $cmid] = $this->create_course_with_activity();
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Erklaere Bruchrechnen.',
+            'summaryfocus' => 'Default-Schwerpunkt',
+        ]);
+        $profile->save();
+
+        $method = new \ReflectionMethod(generate_summary::class, 'resolve_effective_summaryfocus');
+        $method->setAccessible(true);
+
+        $this->assertSame('', $method->invoke(null, $cmid, ''));
+    }
+
+    /**
+     * No override provided (null) falls back to the persisted profile default —
+     * covers callers other than the dashboard form, which always submits a value.
+     */
+    public function test_effective_summaryfocus_falls_back_to_profile_default_when_override_not_provided(): void {
+        [, $cmid] = $this->create_course_with_activity();
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Erklaere Bruchrechnen.',
+            'summaryfocus' => 'Default-Schwerpunkt',
+        ]);
+        $profile->save();
+
+        $method = new \ReflectionMethod(generate_summary::class, 'resolve_effective_summaryfocus');
+        $method->setAccessible(true);
+
+        $this->assertSame('Default-Schwerpunkt', $method->invoke(null, $cmid, null));
+    }
+
+    /**
+     * A teacher without editing rights (holds generatesummary, not manageprofile)
+     * can generate with an override that differs from the profile default — no
+     * additional capability error — and the stored profile default is left
+     * untouched afterwards (Issue #63 acceptance criteria: "kann erfolgreich ...
+     * generieren" and "gespeicherte Default-Schwerpunkt bleibt unveraendert").
+     */
+    public function test_teacher_without_editing_rights_can_use_differing_override_without_altering_default(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->add_chat_message($cmid, (int) $student->id, 'Wie geht das?');
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Erklaere Bruchrechnen.',
+            'summaryfocus' => 'Default-Schwerpunkt',
+        ]);
+        $profile->save();
+
+        $this->enrol_and_login($course, 'teacher');
+
+        // Past the capability/chats gates, the request reaches the AI round trip and
+        // fails there (local_ai_manager isn't configured in this test) — any
+        // exception other than a capability rejection proves the gates let the
+        // request through (the AI round trip itself is out of scope, see the class
+        // doc comment).
+        try {
+            generate_summary::execute($cmid, 'Abweichender Override');
+            $this->fail('Expected an exception from the (unconfigured) AI round trip.');
+        } catch (\required_capability_exception $e) {
+            $this->fail('Teacher without editing rights must not be blocked by a capability error.');
+        } catch (\moodle_exception $e) {
+            // Expected: the unconfigured AI round trip fails past the gates.
+        }
+
+        $reloaded = new aufgabenprofil($profile->get('id'));
+        $this->assertSame('Default-Schwerpunkt', $reloaded->get('summaryfocus'));
+    }
 }
