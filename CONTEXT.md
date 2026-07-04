@@ -52,6 +52,10 @@ _Avoid_: Prompt-Assistent, Interaktiv erstellen, Rückfragen-Modus (moo-gpts umf
 Gespeicherte, manuell aktualisierte KI-Zusammenfassung der Schülerchats einer Aktivität für Lehrkräfte (mit/ohne Bearbeitungsrechte), inkl. Zeitstempel und Ersteller. Anders als moo-gpts Pendant kein automatischer Refresh — Lehrkraft löst AI-Kosten bewusst aus.
 _Avoid_: Live-Unterrichts-Überblick (moo-gpt-Begriff mit Live-/Auto-Refresh-Semantik, die hier nicht gilt)
 
+**Zusammenfassungs-Schwerpunkt**:
+Optionaler Freitext-Hinweis, der die Gewichtung der Unterrichts-Zusammenfassung steuert (z. B. mehr Gewicht auf Schüleräußerungen, ohne KI-Antworten ganz auszublenden). Ergänzt die feste Zusammenfassungs-Instruktion, ersetzt sie nicht. Liegt als Default im Aufgabenprofil (analog zum Aufgabenprompt) und ist pro Generierung überschreibbar; der Override ist rein einmalig — er ändert den gespeicherten Default nicht — und an die `generatesummary`-Capability gekoppelt, nicht an Profil-Bearbeitungsrechte, sodass auch Lehrkräfte ohne Editierrechte (PRD Story 38) ihn für ihren Lauf setzen können. Ein leeres Override-Feld bedeutet explizit "kein Schwerpunkt für diesen Lauf", nicht "Default verwenden". Der tatsächlich verwendete Schwerpunkt (Default oder Override) wird zusammen mit der generierten Zusammenfassung gespeichert und angezeigt. Das „Prüfen & verbessern"-Werkzeug gilt dafür nicht (V1 out of scope).
+_Avoid_: Fokus-Prompt, Summary Prompt (unspezifische Vorgänger-Bezeichnungen aus der Feature-Diskussion)
+
 ## Zustände & Steuerung
 
 **Profilstatus**:
