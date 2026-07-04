@@ -29,6 +29,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\local\schuelerchat_overview;
 use local_ai_task_guide\local\summary_builder;
 use local_ai_task_guide\summary;
@@ -87,7 +88,7 @@ class generate_summary extends external_api {
             throw new moodle_exception('dashboard_summary_error_nochats', 'local_ai_task_guide');
         }
 
-        $result = self::request_summary($cm->name, $groups, $context->id);
+        $result = self::request_summary($cm->name, $groups, $context->id, self::resolve_summaryfocus($cmid));
 
         if ($result->get_code() !== 200) {
             throw new moodle_exception('dashboard_summary_error_generic', 'local_ai_task_guide', '', null, $result->get_errormessage());
@@ -125,14 +126,37 @@ class generate_summary extends external_api {
      * @param string $activitytitle The activity's display title.
      * @param \stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()}.
      * @param int $contextid The Moodle context id of the activity.
+     * @param string $summaryfocus Zusammenfassungs-Schwerpunkt to weight the prompt with, or empty.
      * @return \local_ai_manager\local\prompt_response The AI manager's response.
      */
-    private static function request_summary(string $activitytitle, array $groups, int $contextid): \local_ai_manager\local\prompt_response {
-        $prompt = summary_builder::build_prompt($activitytitle, $groups);
+    private static function request_summary(
+        string $activitytitle,
+        array $groups,
+        int $contextid,
+        string $summaryfocus
+    ): \local_ai_manager\local\prompt_response {
+        $prompt = summary_builder::build_prompt($activitytitle, $groups, $summaryfocus);
 
         $aimanager = new \local_ai_manager\manager('singleprompt');
 
         return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid);
+    }
+
+    /**
+     * Resolve the Zusammenfassungs-Schwerpunkt default persisted on the activity's
+     * Aufgabenprofil, if any.
+     *
+     * This Slice deliberately reads only the persisted profile default — no UI
+     * element on this external function allows a per-run override (that follows
+     * in Issue #63).
+     *
+     * @param int $cmid The course module id of the activity.
+     * @return string The Schwerpunkt text, or an empty string if none is configured.
+     */
+    private static function resolve_summaryfocus(int $cmid): string {
+        $profile = aufgabenprofil::get_for_cmid($cmid);
+
+        return $profile !== null ? (string) $profile->get('summaryfocus') : '';
     }
 
     /**

@@ -172,4 +172,34 @@ final class summary_builder_test extends \advanced_testcase {
 
         $this->assertStringContainsString(get_string('summary_prompt_nochats', 'local_ai_task_guide'), $prompt);
     }
+
+    /**
+     * An empty Zusammenfassungs-Schwerpunkt must not change the generated prompt at
+     * all (byte-identical) — no regression for activities without a configured
+     * Schwerpunkt (Issue #62 acceptance criterion).
+     */
+    public function test_empty_summaryfocus_produces_byte_identical_prompt(): void {
+        $withoutparam = summary_builder::build_prompt('Bruchrechnung', []);
+        $withemptyfocus = summary_builder::build_prompt('Bruchrechnung', [], '');
+
+        $this->assertSame($withoutparam, $withemptyfocus);
+    }
+
+    /**
+     * A non-empty Zusammenfassungs-Schwerpunkt adds a weighting block in addition
+     * to, not instead of, the fixed summary instruction (Issue #62 acceptance
+     * criterion — "ergaenzt die feste Instruktion, ersetzt sie nicht").
+     */
+    public function test_nonempty_summaryfocus_adds_block_without_replacing_instruction(): void {
+        $prompt = summary_builder::build_prompt('Bruchrechnung', [], 'Schüleräußerungen stärker gewichten');
+
+        $this->assertStringContainsString(
+            get_string('summary_prompt_instruction', 'local_ai_task_guide'),
+            $prompt
+        );
+        $this->assertStringContainsString(
+            get_string('summary_prompt_focus', 'local_ai_task_guide', 'Schüleräußerungen stärker gewichten'),
+            $prompt
+        );
+    }
 }

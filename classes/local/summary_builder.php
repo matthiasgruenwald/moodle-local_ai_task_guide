@@ -53,13 +53,20 @@ class summary_builder {
      * @param \stdClass[] $groups Schuelerchat groups as returned by {@see schuelerchat_overview::for_cmid()}
      *                            (`{user, conversation, messages}`); only `messages` is used here —
      *                            the group order determines the anonymized student numbering.
+     * @param string $summaryfocus Optional Zusammenfassungs-Schwerpunkt: a weighting hint added after
+     *                              the fixed instruction, additive rather than a replacement for it
+     *                              (Issue #62). Empty by default — produces the unchanged prompt.
      * @return string The combined prompt text, ready to send as a single-shot request.
      */
-    public static function build_prompt(string $activitytitle, array $groups): string {
+    public static function build_prompt(string $activitytitle, array $groups, string $summaryfocus = ''): string {
         $parts = [
             get_string('summary_prompt_instruction', 'local_ai_task_guide'),
             get_string('summary_prompt_activitytitle', 'local_ai_task_guide', $activitytitle),
         ];
+
+        if (trim($summaryfocus) !== '') {
+            $parts[] = get_string('summary_prompt_focus', 'local_ai_task_guide', $summaryfocus);
+        }
 
         if (empty($groups)) {
             $parts[] = get_string('summary_prompt_nochats', 'local_ai_task_guide');

@@ -43,6 +43,8 @@ $string['profile_icon'] = 'Icon/avatar';
 $string['profile_icon_help'] = 'Display symbol shown to students instead of the bot name as the Aufgabenbot\'s avatar.';
 $string['profile_opener'] = 'Opener';
 $string['profile_opener_help'] = 'First message from the Aufgabenbot when it is opened.';
+$string['profile_summaryfocus'] = 'Summary focus';
+$string['profile_summaryfocus_help'] = 'Optional weighting hint added to the fixed summary instruction (e.g. weigh student statements more heavily) — it does not replace that instruction. Applies to every Unterrichts-Zusammenfassung generation for this activity.';
 $string['profile_uploadmode'] = 'Upload mode';
 $string['profile_uploadmode_help'] = 'Controls which attachments students may add to their messages. "Images and single-page PDFs" converts an attached PDF to an image in the student\'s browser before sending it — only the first page of a PDF is supported as a result; multi-page PDFs are rejected.';
 $string['profile_uploadmode_off'] = 'No attachments';
@@ -161,6 +163,7 @@ $string['summary_prompt_instruction'] = 'You are supporting a teacher. Summarize
 $string['summary_prompt_activitytitle'] = 'Activity: {$a}';
 $string['summary_prompt_studentlabel'] = 'Student {$a}';
 $string['summary_prompt_nochats'] = 'There are no Schülerchats for this activity yet.';
+$string['summary_prompt_focus'] = 'Pay particular attention to: {$a}';
 $string['summary_prompt_attachment'] = 'Attachment';
 
 // Context diagnosis + context preview (#9).

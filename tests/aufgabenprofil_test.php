@@ -103,6 +103,28 @@ final class aufgabenprofil_test extends \advanced_testcase {
     }
 
     /**
+     * The Zusammenfassungs-Schwerpunkt persists like `opener`: optional, defaults
+     * to empty, has no effect on activation (Issue #62 acceptance criterion).
+     */
+    public function test_summaryfocus_persists_and_defaults_empty_without_affecting_activation(): void {
+        $profile = new aufgabenprofil(0, $this->draft_record(109, [
+            'prompt' => 'Erklaere Bruchrechnen.',
+        ]));
+        $profile->save();
+
+        $this->assertSame('', $profile->get('summaryfocus'));
+        $this->assertTrue($profile->can_activate());
+
+        $profile->set('summaryfocus', 'Schüleräußerungen stärker gewichten');
+        $profile->save();
+        $profile->activate();
+
+        $reloaded = new aufgabenprofil($profile->get('id'));
+        $this->assertSame('Schüleräußerungen stärker gewichten', $reloaded->get('summaryfocus'));
+        $this->assertTrue($reloaded->is_active());
+    }
+
+    /**
      * Activation without an Aufgabenprompt is blocked with a clear error (PRD story 17).
      */
     public function test_activation_without_prompt_is_blocked(): void {

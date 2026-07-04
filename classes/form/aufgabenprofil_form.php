@@ -88,6 +88,13 @@ class aufgabenprofil_form extends \core\form\persistent {
         $mform->setType('opener', PARAM_RAW);
         $mform->addHelpButton('opener', 'profile_opener', 'local_ai_task_guide');
 
+        // No "Pruefen & verbessern"-Werkzeug for this field — that tool stays
+        // exclusive to the Aufgabenprompt (Issue #62 acceptance criterion).
+        $mform->addElement('textarea', 'summaryfocus', get_string('profile_summaryfocus', 'local_ai_task_guide'),
+            ['rows' => 3, 'cols' => 60]);
+        $mform->setType('summaryfocus', PARAM_RAW);
+        $mform->addHelpButton('summaryfocus', 'profile_summaryfocus', 'local_ai_task_guide');
+
         $mform->addElement('select', 'uploadmode', get_string('profile_uploadmode', 'local_ai_task_guide'), [
             aufgabenprofil::UPLOADMODE_OFF => get_string('profile_uploadmode_off', 'local_ai_task_guide'),
             aufgabenprofil::UPLOADMODE_IMAGES => get_string('profile_uploadmode_images', 'local_ai_task_guide'),

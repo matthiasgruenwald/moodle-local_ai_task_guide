@@ -145,4 +145,29 @@ final class aufgabenprofil_form_test extends \advanced_testcase {
         $this->assertLessThanOrEqual($promptindex + 2, $buttonindex,
             'Nur ein Hilfe-Element für "prompt" darf zwischen Aufgabenprompt und "Prüfen & verbessern"-Button stehen.');
     }
+
+    /**
+     * Issue #62: the Aufgabenprofil form exposes an optional Zusammenfassungs-Schwerpunkt
+     * field with a help button, and explicitly has no "Prüfen & verbessern"-Werkzeug for
+     * it — that tool remains exclusive to the Aufgabenprompt.
+     */
+    public function test_summaryfocus_field_has_help_button_and_no_improve_tool(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $page->cmid]);
+
+        $url = new \moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $page->cmid]);
+        $form = new aufgabenprofil_form($url, ['persistent' => $profile]);
+
+        $ref = new \ReflectionProperty($form, '_form');
+        $ref->setAccessible(true);
+        $mform = $ref->getValue($form);
+
+        $this->assertTrue($mform->elementExists('summaryfocus'));
+        $this->assertNotEmpty($mform->getElement('summaryfocus')->getHelpButton());
+        $this->assertFalse($mform->elementExists('improvesummaryfocus'));
+        $this->assertFalse($mform->elementExists('improvesummaryfocusgroup'));
+    }
 }

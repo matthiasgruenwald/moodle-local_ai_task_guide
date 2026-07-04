@@ -113,5 +113,16 @@ function xmldb_local_ai_task_guide_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026061500, 'local', 'ai_task_guide');
     }
 
+    if ($oldversion < 2026070400) {
+        $table = new xmldb_table('local_ai_task_guide_profile');
+
+        $summaryfocus = new xmldb_field('summaryfocus', XMLDB_TYPE_TEXT, null, null, null, null, null, 'opener');
+        if (!$dbman->field_exists($table, $summaryfocus)) {
+            $dbman->add_field($table, $summaryfocus);
+        }
+
+        upgrade_plugin_savepoint(true, 2026070400, 'local', 'ai_task_guide');
+    }
+
     return true;
 }

@@ -109,6 +109,11 @@ class aufgabenprofil extends persistent {
                 'default' => '',
                 'null' => NULL_ALLOWED,
             ],
+            'summaryfocus' => [
+                'type' => PARAM_RAW,
+                'default' => '',
+                'null' => NULL_ALLOWED,
+            ],
             'uploadmode' => [
                 'type' => PARAM_ALPHA,
                 'default' => self::UPLOADMODE_OFF,

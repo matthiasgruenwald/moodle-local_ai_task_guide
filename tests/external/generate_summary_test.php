@@ -34,6 +34,7 @@
 
 namespace local_ai_task_guide\external;
 
+use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
 use local_ai_task_guide\summary;
@@ -164,5 +165,40 @@ final class generate_summary_test extends \advanced_testcase {
         role_assign($roleid, $manager->id, \context_course::instance($course->id)->id);
 
         $this->assertTrue(has_capability('local/ai_task_guide:generatesummary', $context, $manager));
+    }
+
+    /**
+     * generate_summary reads the Zusammenfassungs-Schwerpunkt persisted on the
+     * Aufgabenprofil to pass along to the prompt builder — no UI element exists
+     * on this external function for a per-run override (Issue #62 acceptance
+     * criterion; the override itself follows in issue #63).
+     */
+    public function test_resolves_summaryfocus_from_profile_default(): void {
+        [, $cmid] = $this->create_course_with_activity();
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Erklaere Bruchrechnen.',
+            'summaryfocus' => 'Schüleräußerungen stärker gewichten',
+        ]);
+        $profile->save();
+
+        $method = new \ReflectionMethod(generate_summary::class, 'resolve_summaryfocus');
+        $method->setAccessible(true);
+
+        $this->assertSame('Schüleräußerungen stärker gewichten', $method->invoke(null, $cmid));
+    }
+
+    /**
+     * An activity without an Aufgabenprofil (or with an empty Schwerpunkt) resolves
+     * to an empty Schwerpunkt, keeping the generated prompt unaffected.
+     */
+    public function test_resolves_empty_summaryfocus_when_no_profile_exists(): void {
+        [, $cmid] = $this->create_course_with_activity();
+
+        $method = new \ReflectionMethod(generate_summary::class, 'resolve_summaryfocus');
+        $method->setAccessible(true);
+
+        $this->assertSame('', $method->invoke(null, $cmid));
     }
 }

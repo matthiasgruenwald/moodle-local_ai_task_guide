@@ -43,6 +43,8 @@ $string['profile_icon'] = 'Icon/Avatar';
 $string['profile_icon_help'] = 'Darstellungssymbol, das den Schülerinnen und Schülern anstelle des Botnamens als Avatar des Aufgabenbots angezeigt wird.';
 $string['profile_opener'] = 'Opener';
 $string['profile_opener_help'] = 'Erste Nachricht des Aufgabenbots beim Öffnen.';
+$string['profile_summaryfocus'] = 'Zusammenfassungs-Schwerpunkt';
+$string['profile_summaryfocus_help'] = 'Optionaler Gewichtungshinweis, der die feste Zusammenfassungs-Instruktion ergänzt (z. B. Schüleräußerungen stärker gewichten) — ersetzt diese Instruktion nicht. Gilt für jede Unterrichts-Zusammenfassung dieser Aktivität.';
 $string['profile_uploadmode'] = 'Upload-Modus';
 $string['profile_uploadmode_help'] = 'Legt fest, welche Anhänge Schülerinnen und Schüler an ihre Nachrichten anhängen dürfen. "Bilder und einseitige PDFs" wandelt ein angehängtes PDF im Browser der Schülerin/des Schülers in ein Bild um, bevor es gesendet wird — deshalb wird nur die erste Seite eines PDFs unterstützt; mehrseitige PDFs werden abgelehnt.';
 $string['profile_uploadmode_off'] = 'Keine Anhänge';
@@ -151,6 +153,7 @@ $string['summary_prompt_instruction'] = 'Du unterstützt eine Lehrkraft. Fasse d
 $string['summary_prompt_activitytitle'] = 'Aktivität: {$a}';
 $string['summary_prompt_studentlabel'] = 'Schüler:in {$a}';
 $string['summary_prompt_nochats'] = 'Es liegen noch keine Schülerchats zu dieser Aktivität vor.';
+$string['summary_prompt_focus'] = 'Lege dabei besonderes Gewicht auf: {$a}';
 $string['summary_prompt_attachment'] = 'Anhang';
 
 // Kontextdiagnose + Kontext-Vorschau (#9).
