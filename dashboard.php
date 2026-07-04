@@ -31,6 +31,7 @@
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\external\generate_summary;
+use local_ai_task_guide\local\profile_transition;
 use local_ai_task_guide\local\schuelerchat_overview;
 use local_ai_task_guide\summary;
 
@@ -89,20 +90,8 @@ if (($action === 'activate' || $action === 'deactivate') && $canmanageprofile) {
         throw new moodle_exception('error_noprofile', 'local_ai_task_guide', $pageurl);
     }
 
-    if ($action === 'activate') {
-        try {
-            $profile->activate();
-            redirect($pageurl, get_string('profile_activated', 'local_ai_task_guide'), null,
-                \core\output\notification::NOTIFY_SUCCESS);
-        } catch (moodle_exception $e) {
-            redirect($pageurl, get_string('error_activatewithoutprompt', 'local_ai_task_guide'), null,
-                \core\output\notification::NOTIFY_ERROR);
-        }
-    } else {
-        $profile->deactivate();
-        redirect($pageurl, get_string('profile_deactivated', 'local_ai_task_guide'), null,
-            \core\output\notification::NOTIFY_SUCCESS);
-    }
+    $result = profile_transition::apply($profile, $action);
+    redirect($pageurl, $result->get_message(), null, $result->get_notificationtype());
 }
 
 // Manual Zusammenfassung (re-)generation must run before any output is sent —

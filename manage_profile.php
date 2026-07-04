@@ -30,6 +30,7 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\form\aufgabenprofil_form;
 use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\context_diagnosis;
+use local_ai_task_guide\local\profile_transition;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -64,20 +65,8 @@ if ($action === 'activate' || $action === 'deactivate') {
         throw new moodle_exception('error_noprofile', 'local_ai_task_guide', $returnurl);
     }
 
-    if ($action === 'activate') {
-        try {
-            $profile->activate();
-            redirect($pageurl, get_string('profile_activated', 'local_ai_task_guide'), null,
-                \core\output\notification::NOTIFY_SUCCESS);
-        } catch (moodle_exception $e) {
-            redirect($pageurl, get_string('error_activatewithoutprompt', 'local_ai_task_guide'), null,
-                \core\output\notification::NOTIFY_ERROR);
-        }
-    } else {
-        $profile->deactivate();
-        redirect($pageurl, get_string('profile_deactivated', 'local_ai_task_guide'), null,
-            \core\output\notification::NOTIFY_SUCCESS);
-    }
+    $result = profile_transition::apply($profile, $action);
+    redirect($pageurl, $result->get_message(), null, $result->get_notificationtype());
 }
 
 $form = new aufgabenprofil_form($pageurl, ['persistent' => $profile]);
