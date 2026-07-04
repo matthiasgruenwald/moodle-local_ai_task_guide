@@ -35,6 +35,7 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_extractor;
+use local_ai_task_guide\local\attachment_policy;
 use local_ai_task_guide\local\prompt_builder;
 use local_ai_task_guide\message;
 use moodle_exception;
@@ -139,7 +140,7 @@ class send_message extends external_api {
             throw new moodle_exception('aufgabenbot_messagetoolong', 'local_ai_task_guide', message::MAX_MESSAGE_LENGTH);
         }
 
-        self::validate_attachment($attachment, $attachmenttype, $profile);
+        attachment_policy::validate($attachment, $attachmenttype, $profile);
 
         $conversation = conversation::get_or_create_for_cmid_and_user($cm->id, (int) $USER->id);
         $history = array_map(
@@ -153,7 +154,7 @@ class send_message extends external_api {
         $studentmessage = self::store_message($conversation, message::SENDER_STUDENT, $message, $attachment, $attachmenttype);
 
         $activitycontext = activity_context_extractor::extract($cm);
-        $image = self::resolve_image_for_reply($attachment, $activitycontext);
+        $image = attachment_policy::resolve_image_for_reply($attachment, $activitycontext);
 
         $result = $image !== null
             ? self::request_image_aware_reply($activitycontext, $profile, $history, $message, $context->id, $image)
@@ -169,60 +170,6 @@ class send_message extends external_api {
             'studentmessage' => self::message_to_external($studentmessage),
             'botmessage' => self::message_to_external($botmessage),
         ];
-    }
-
-    /**
-     * Validate a student-supplied attachment against the active Aufgabenprofil's Upload-Modus.
-     *
-     * Empty attachment and type are always allowed (no attachment); a present type must be one
-     * of the known kinds, and the Upload-Modus gates which kinds are permitted at all — "off"
-     * rejects every attachment, "images" additionally rejects PDFs, "files" allows both (Issue #5
-     * acceptance criterion: "Tests für Upload-Validierung je Modus: off lehnt ab, images akzeptiert
-     * Bilder/lehnt PDF ab, files akzeptiert beides").
-     *
-     * @param string $attachment The attachment data URI, or '' for none.
-     * @param string $attachmenttype The attachment type, or '' for none.
-     * @param aufgabenprofil $profile The active Aufgabenprofil providing the Upload-Modus.
-     */
-    private static function validate_attachment(string $attachment, string $attachmenttype, aufgabenprofil $profile): void {
-        if ($attachment === '' && $attachmenttype === '') {
-            return;
-        }
-
-        if ($attachmenttype !== '' && !in_array($attachmenttype, message::get_attachmenttype_options(), true)) {
-            throw new moodle_exception('aufgabenbot_upload_error_unsupportedtype', 'local_ai_task_guide');
-        }
-
-        $uploadmode = $profile->get('uploadmode');
-
-        if ($uploadmode === aufgabenprofil::UPLOADMODE_OFF) {
-            throw new moodle_exception('aufgabenbot_upload_error_uploadnotallowed', 'local_ai_task_guide');
-        }
-
-        if ($uploadmode === aufgabenprofil::UPLOADMODE_IMAGES && $attachmenttype === message::ATTACHMENTTYPE_PDF) {
-            throw new moodle_exception('aufgabenbot_upload_error_pdfnotallowed', 'local_ai_task_guide');
-        }
-    }
-
-    /**
-     * Resolve which image data URI, if any, should accompany the `itt` request.
-     *
-     * A student-supplied attachment takes precedence over images embedded in the activity
-     * (Issue #5: "bei vorhandenem Anhang IMMER über itt routen"); a single-page PDF attachment
-     * has already been rendered to an image client-side, so the server only ever sees an
-     * `image/...` data URI here regardless of `attachmenttype`.
-     *
-     * @param string $attachment The attachment data URI, or '' for none.
-     * @param activity_context $activitycontext The extracted Aktivitaetskontext.
-     * @return string|null The image data URI to send, or null when neither an attachment nor a
-     *                      readable embedded image is present (the `chat` purpose is used instead).
-     */
-    private static function resolve_image_for_reply(string $attachment, activity_context $activitycontext): ?string {
-        if ($attachment !== '') {
-            return $attachment;
-        }
-
-        return $activitycontext->has_readable_images() ? $activitycontext->readable_images()[0]->datauri : null;
     }
 
     /**
