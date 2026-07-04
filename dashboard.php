@@ -45,19 +45,11 @@ $studentid = optional_param('studentid', null, PARAM_INT);
 // Schuelerchats sidebar sort controls (#56): an invalid/unknown value falls
 // back to Issue #55's original default ("letzte Aktivitaet absteigend")
 // rather than erroring — defense in depth against a stale/tampered URL.
-$validsortby = [
-    schuelerchat_overview::SORTBY_FIRSTNAME,
-    schuelerchat_overview::SORTBY_LASTNAME,
-    schuelerchat_overview::SORTBY_LASTACTIVITY,
-];
-$sortby = optional_param('sortby', schuelerchat_overview::SORTBY_LASTACTIVITY, PARAM_ALPHA);
-if (!in_array($sortby, $validsortby, true)) {
-    $sortby = schuelerchat_overview::SORTBY_LASTACTIVITY;
-}
-$sortdir = optional_param('sortdir', schuelerchat_overview::SORTDIR_DESC, PARAM_ALPHA);
-if ($sortdir !== schuelerchat_overview::SORTDIR_ASC) {
-    $sortdir = schuelerchat_overview::SORTDIR_DESC;
-}
+// Sortier-Politik (valid keys, fallback) lives in schuelerchat_overview (#59).
+[$sortby, $sortdir] = schuelerchat_overview::resolve_sort(
+    optional_param('sortby', null, PARAM_ALPHA),
+    optional_param('sortdir', null, PARAM_ALPHA)
+);
 
 $cm = get_coursemodule_from_id(null, $cmid, 0, false, MUST_EXIST);
 $context = context_module::instance($cm->id);

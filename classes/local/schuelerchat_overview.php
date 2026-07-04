@@ -67,6 +67,63 @@ class schuelerchat_overview {
      */
     public const SORTDIR_DESC = 'desc';
 
+    /** Sort key used when no valid `sortby` is given (Issue #56 default: "letzte Aktivität"). */
+    private const FALLBACK_SORTBY = self::SORTBY_LASTACTIVITY;
+
+    /** Sort direction used when no valid `sortdir` is given, independent of `sortby`. */
+    private const FALLBACK_SORTDIR = self::SORTDIR_DESC;
+
+    /**
+     * Sensible default direction per sort key, used by sort-control links (Issue #56)
+     * when switching to a key that isn't already active: alphabetical ascending for
+     * names, most-recent-first descending for last activity.
+     */
+    private const DEFAULT_SORTDIR_BY_KEY = [
+        self::SORTBY_FIRSTNAME => self::SORTDIR_ASC,
+        self::SORTBY_LASTNAME => self::SORTDIR_ASC,
+        self::SORTBY_LASTACTIVITY => self::SORTDIR_DESC,
+    ];
+
+    /**
+     * Resolve the sort key/direction to use for a Schuelerchats overview from raw,
+     * possibly invalid or absent, `sortby`/`sortdir` values — typically straight from
+     * the `sortby`/`sortdir` URL parameters. Single source of truth for the Sortier-
+     * Politik (Issue #56): valid sort keys, and what to fall back to when the given
+     * key or direction is missing or not recognised (defense in depth against a
+     * stale/tampered URL).
+     *
+     * The two are resolved independently, matching the previous per-parameter
+     * fallback behaviour: an invalid `sortby` does not affect how `sortdir` is
+     * resolved, and vice versa.
+     *
+     * @param string|null $sortby Raw sort key, or null if absent.
+     * @param string|null $sortdir Raw sort direction, or null if absent.
+     * @return array{0: string, 1: string} `[sortby, sortdir]`, both guaranteed to be
+     *                                     valid `SORTBY_*`/`SORTDIR_*` values.
+     */
+    public static function resolve_sort(?string $sortby, ?string $sortdir): array {
+        $validsortby = [self::SORTBY_FIRSTNAME, self::SORTBY_LASTNAME, self::SORTBY_LASTACTIVITY];
+        if (!in_array($sortby, $validsortby, true)) {
+            $sortby = self::FALLBACK_SORTBY;
+        }
+
+        $sortdir = $sortdir === self::SORTDIR_ASC ? self::SORTDIR_ASC : self::FALLBACK_SORTDIR;
+
+        return [$sortby, $sortdir];
+    }
+
+    /**
+     * The sensible default sort direction for a given, already-valid sort key —
+     * used by sort-control links (Issue #56) when switching to a key that isn't
+     * already active.
+     *
+     * @param string $sortby One of the `SORTBY_*` constants.
+     * @return string One of the `SORTDIR_*` constants.
+     */
+    public static function default_sortdir_for(string $sortby): string {
+        return self::DEFAULT_SORTDIR_BY_KEY[$sortby] ?? self::FALLBACK_SORTDIR;
+    }
+
     /**
      * Resolve all Schuelerchats of an activity, grouped by student.
      *

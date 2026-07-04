@@ -63,13 +63,6 @@ use stdClass;
  */
 class dashboard_chats implements renderable, templatable {
 
-    /** Default sort direction per sort key, used when switching to a key that wasn't already active. */
-    private const DEFAULT_SORTDIR = [
-        schuelerchat_overview::SORTBY_FIRSTNAME => schuelerchat_overview::SORTDIR_ASC,
-        schuelerchat_overview::SORTBY_LASTNAME => schuelerchat_overview::SORTDIR_ASC,
-        schuelerchat_overview::SORTBY_LASTACTIVITY => schuelerchat_overview::SORTDIR_DESC,
-    ];
-
     /**
      * Create the exportable.
      *
@@ -131,7 +124,7 @@ class dashboard_chats implements renderable, templatable {
      *
      * Clicking the already-active key's link reverses the current direction;
      * clicking any other key's link switches to that key using its sensible
-     * default direction ({@see DEFAULT_SORTDIR}).
+     * default direction ({@see schuelerchat_overview::default_sortdir_for()}).
      *
      * @param string $sortby One of the `schuelerchat_overview::SORTBY_*` constants.
      * @param string $labelstring The language string key for this control's label.
@@ -141,7 +134,7 @@ class dashboard_chats implements renderable, templatable {
         $isactive = $sortby === $this->sortby;
         $nextdir = $isactive
             ? $this->opposite_direction($this->sortdir)
-            : self::DEFAULT_SORTDIR[$sortby];
+            : schuelerchat_overview::default_sortdir_for($sortby);
 
         $data = new stdClass();
         $data->label = get_string($labelstring, 'local_ai_task_guide');

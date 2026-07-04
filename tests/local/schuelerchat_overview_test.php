@@ -307,4 +307,84 @@ final class schuelerchat_overview_test extends \advanced_testcase {
         $this->assertCount(1, $groupsa[0]->messages);
         $this->assertSame('Frage zu Aktivitaet A', $groupsa[0]->messages[0]->get('message'));
     }
+
+    /**
+     * A valid sort key with an explicit direction resolves unchanged (Issue #59:
+     * `resolve_sort()` is the single owner of the Sortier-Politik previously
+     * duplicated in dashboard.php).
+     */
+    public function test_resolve_sort_keeps_valid_key_and_explicit_direction(): void {
+        [$sortby, $sortdir] = schuelerchat_overview::resolve_sort(
+            schuelerchat_overview::SORTBY_FIRSTNAME,
+            schuelerchat_overview::SORTDIR_ASC
+        );
+
+        $this->assertSame(schuelerchat_overview::SORTBY_FIRSTNAME, $sortby);
+        $this->assertSame(schuelerchat_overview::SORTDIR_ASC, $sortdir);
+    }
+
+    /**
+     * A valid sort key without a direction falls back to "desc" — matching
+     * dashboard.php's previous behaviour, independent of which key was given.
+     */
+    public function test_resolve_sort_falls_back_to_desc_when_direction_missing(): void {
+        [$sortby, $sortdir] = schuelerchat_overview::resolve_sort(schuelerchat_overview::SORTBY_FIRSTNAME, null);
+
+        $this->assertSame(schuelerchat_overview::SORTBY_FIRSTNAME, $sortby);
+        $this->assertSame(schuelerchat_overview::SORTDIR_DESC, $sortdir);
+    }
+
+    /**
+     * An invalid or missing sort key falls back to "lastactivity" (Issue #55's
+     * original default), independent of the given direction.
+     */
+    public function test_resolve_sort_falls_back_to_lastactivity_for_invalid_key(): void {
+        [$sortby, $sortdir] = schuelerchat_overview::resolve_sort('bogus', schuelerchat_overview::SORTDIR_ASC);
+
+        $this->assertSame(schuelerchat_overview::SORTBY_LASTACTIVITY, $sortby);
+        $this->assertSame(schuelerchat_overview::SORTDIR_ASC, $sortdir);
+    }
+
+    /**
+     * Both a missing key and a missing direction fall back together.
+     */
+    public function test_resolve_sort_falls_back_to_lastactivity_desc_when_both_missing(): void {
+        [$sortby, $sortdir] = schuelerchat_overview::resolve_sort(null, null);
+
+        $this->assertSame(schuelerchat_overview::SORTBY_LASTACTIVITY, $sortby);
+        $this->assertSame(schuelerchat_overview::SORTDIR_DESC, $sortdir);
+    }
+
+    /**
+     * An invalid direction falls back to "desc", independent of the sort key.
+     */
+    public function test_resolve_sort_falls_back_to_desc_for_invalid_direction(): void {
+        [$sortby, $sortdir] = schuelerchat_overview::resolve_sort(schuelerchat_overview::SORTBY_LASTNAME, 'bogus');
+
+        $this->assertSame(schuelerchat_overview::SORTBY_LASTNAME, $sortby);
+        $this->assertSame(schuelerchat_overview::SORTDIR_DESC, $sortdir);
+    }
+
+    /**
+     * The default direction per sort key (Issue #56 sort-control links): names
+     * default to ascending, last activity defaults to descending.
+     *
+     * @dataProvider default_sortdir_provider
+     */
+    public function test_default_sortdir_for_key(string $sortby, string $expected): void {
+        $this->assertSame($expected, schuelerchat_overview::default_sortdir_for($sortby));
+    }
+
+    /**
+     * Data provider for {@see test_default_sortdir_for_key()}.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function default_sortdir_provider(): array {
+        return [
+            'firstname' => [schuelerchat_overview::SORTBY_FIRSTNAME, schuelerchat_overview::SORTDIR_ASC],
+            'lastname' => [schuelerchat_overview::SORTBY_LASTNAME, schuelerchat_overview::SORTDIR_ASC],
+            'lastactivity' => [schuelerchat_overview::SORTBY_LASTACTIVITY, schuelerchat_overview::SORTDIR_DESC],
+        ];
+    }
 }
