@@ -67,7 +67,9 @@ class dashboard_summary implements renderable, templatable {
             ]);
 
             $focus = (string) $this->summary->get('focus');
-            $data->hasfocus = $focus !== '';
+            // Same criterion as summary_builder::build_prompt() for whether the focus
+            // actually affected the prompt (whitespace-only counts as none).
+            $data->hasfocus = trim($focus) !== '';
             if ($data->hasfocus) {
                 $data->focus = get_string('dashboard_summary_focus', 'local_ai_task_guide', $focus);
             }

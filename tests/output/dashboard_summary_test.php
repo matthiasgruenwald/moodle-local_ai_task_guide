@@ -127,4 +127,22 @@ final class dashboard_summary_test extends \advanced_testcase {
         $this->assertFalse($data->hasfocus);
         $this->assertObjectNotHasProperty('focus', $data);
     }
+
+    /**
+     * A whitespace-only stored focus must not be shown as "used" — it never
+     * affected the prompt either (see summary_builder::build_prompt(), which
+     * applies the same trim check), so the display must not claim otherwise.
+     */
+    public function test_exports_no_focus_line_when_focus_is_whitespace_only(): void {
+        global $PAGE;
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        $stored = summary::store_for_cmid(45, 'Zusammenfassungstext.', '   ');
+
+        $widget = new dashboard_summary($stored);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertFalse($data->hasfocus);
+        $this->assertObjectNotHasProperty('focus', $data);
+    }
 }
