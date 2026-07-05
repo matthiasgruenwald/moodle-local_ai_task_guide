@@ -127,11 +127,16 @@ function xmldb_local_ai_task_guide_upgrade(int $oldversion): bool {
     if ($oldversion < 2026070401) {
         $table = new xmldb_table('local_ai_task_guide_summary');
 
-        // Explicit '' default lets this NOT NULL field be added safely even if the
-        // table already holds rows (Moodle's dbman requires a default for that).
-        $focus = new xmldb_field('focus', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, '', 'content');
+        // TEXT columns cannot carry a DB-level DEFAULT, so a NOT NULL text field
+        // must be added nullable, backfilled, then locked to NOT NULL — otherwise
+        // adding it to a non-empty table fails (Moodle DDL requirement).
+        $focus = new xmldb_field('focus', XMLDB_TYPE_TEXT, null, null, null, null, null, 'content');
         if (!$dbman->field_exists($table, $focus)) {
             $dbman->add_field($table, $focus);
+            $DB->set_field('local_ai_task_guide_summary', 'focus', '', []);
+
+            $focus = new xmldb_field('focus', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null, 'content');
+            $dbman->change_field_notnull($table, $focus);
         }
 
         upgrade_plugin_savepoint(true, 2026070401, 'local', 'ai_task_guide');
