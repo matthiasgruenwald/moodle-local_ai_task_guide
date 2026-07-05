@@ -182,14 +182,17 @@ if ($selectedtab === 'summary') {
         foreach ($generateurl->params() as $paramname => $paramvalue) {
             echo \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $paramname, 'value' => $paramvalue]);
         }
+        echo \html_writer::start_div('form-group');
         echo \html_writer::tag('label', get_string('profile_summaryfocus', 'local_ai_task_guide'),
-            ['for' => 'id_summaryfocusoverride']);
+            ['for' => 'id_summaryfocusoverride', 'class' => 'form-label']);
+        echo $OUTPUT->help_icon('profile_summaryfocus', 'local_ai_task_guide');
         echo \html_writer::tag('textarea', s($summaryfocusdefault), [
             'name' => 'summaryfocusoverride',
             'id' => 'id_summaryfocusoverride',
             'rows' => 3,
-            'cols' => 60,
+            'class' => 'form-control',
         ]);
+        echo \html_writer::end_div();
         echo \html_writer::empty_tag('input', [
             'type' => 'submit',
             'value' => $generatelabel,
