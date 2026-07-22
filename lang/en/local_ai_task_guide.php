@@ -119,6 +119,7 @@ $string['dashboard_tab_chats'] = 'Schülerchats';
 $string['dashboard_tab_summary'] = 'Zusammenfassung';
 $string['dashboard_editprofile'] = 'Edit Aufgabenprofil';
 $string['dashboard_status_noprofile'] = 'No Aufgabenprofil created yet';
+$string['dashboard_tasktext_show'] = 'Show task text';
 $string['dashboard_plenumsphase'] = 'Plenumsphase';
 $string['dashboard_chats_empty'] = 'No Schülerchats for this activity yet.';
 $string['dashboard_chats_messagecount'] = '{$a} message(s)';

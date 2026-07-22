@@ -69,6 +69,19 @@ $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('dashboard_title', 'local_ai_task_guide', $cm->name));
 $PAGE->set_heading($cm->name);
 
+// The activity description is useful here, but should not push the dashboard
+// content down on every visit. Keep Moodle's own rendered intro (including
+// embedded files) behind a native disclosure widget.
+if (!empty($PAGE->activityrecord->intro)) {
+    $description = format_module_intro($cm->modname, $PAGE->activityrecord, $cm->id);
+    $PAGE->activityheader->set_description(
+        html_writer::tag('details',
+            html_writer::tag('summary', get_string('dashboard_tasktext_show', 'local_ai_task_guide')) . $description,
+            ['class' => 'local-ai-task-guide-dashboard-tasktext']
+        )
+    );
+}
+
 $profile = aufgabenprofil::get_for_cmid($cmid);
 
 // Activate/deactivate mirrors manage_profile.php's state-machine transitions —
