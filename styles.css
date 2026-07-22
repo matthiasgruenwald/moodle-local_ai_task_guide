@@ -268,6 +268,11 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     font-weight: bold;
 }
 
+.local-ai-task-guide-dashboard-tasktext > summary {
+    cursor: pointer;
+    padding: 0.75rem 0;
+}
+
 /**
  * Schuelerchats master-detail layout (Issue #55): sidebar list + detail pane
  * side by side on a wide viewport, CSS Grid two-column. Selection itself is a
