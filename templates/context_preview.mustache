@@ -25,6 +25,7 @@
     * previewtitle   - string - section heading for the preview block
     * title          - string - activity title (or placeholder if empty)
     * description    - string - extracted plain-text instruction
+    * descriptionshowlabel - string - toggle label for the collapsed description
     * hasimages      - bool   - whether there are any readable images
     * images         - array  - each: {src: string}
     * haserrors      - bool   - whether there are any extraction errors
@@ -42,6 +43,7 @@
         "previewtitle": "Kontext-Vorschau",
         "title": "Bruchrechnen",
         "description": "Löse die Aufgabe.",
+        "descriptionshowlabel": "Aufgabentext anzeigen",
         "hasimages": true,
         "images": [{"src": "data:image/png;base64,abc"}],
         "haserrors": false,
@@ -65,7 +67,10 @@
     </h3>
 
     <div class="context-preview-body">
-        <pre class="context-preview-description">{{description}}</pre>
+        <details class="context-preview-details">
+            <summary class="context-preview-summary">{{descriptionshowlabel}}</summary>
+            <pre class="context-preview-description">{{description}}</pre>
+        </details>
 
         {{#hasimages}}
         <div class="context-preview-images">

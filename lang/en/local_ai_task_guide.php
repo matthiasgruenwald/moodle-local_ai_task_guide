@@ -180,6 +180,7 @@ $string['diagnosis_noidentity'] = 'No display title, icon and opener set – stu
 $string['diagnosis_unavailable'] = 'Activity not available (no database record)';
 $string['diagnosis_preview_notitle'] = '(no title)';
 $string['diagnosis_preview_nodescription'] = '(no instruction)';
+$string['diagnosis_preview_descriptionshow'] = 'Show task description';
 $string['diagnosis_preview_images'] = 'Embedded images ({$a})';
 
 // Prompt tool: check & improve (#10).

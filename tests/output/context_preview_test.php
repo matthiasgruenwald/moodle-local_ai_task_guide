@@ -113,6 +113,18 @@ final class context_preview_test extends \advanced_testcase {
     }
 
     /**
+     * Export enthält Label für die aufklappbare Beschreibung.
+     */
+    public function test_export_includes_description_show_label(): void {
+        $ctx  = new activity_context('T', 'D', []);
+        $diag = $this->green_diagnosis();
+
+        $data = (new context_preview($ctx, $diag))->export_for_template($this->renderer());
+
+        $this->assertNotEmpty($data->descriptionshowlabel);
+    }
+
+    /**
      * Diagnose-Badge und Findings werden mit Bootstrap-Klassen gerendert statt mit
      * eigenem custom CSS (Issue #21: Design-Konformität).
      */

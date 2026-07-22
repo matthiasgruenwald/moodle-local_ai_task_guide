@@ -170,6 +170,7 @@ $string['diagnosis_noidentity'] = 'Kein Anzeigetitel, Icon und Opener gesetzt �
 $string['diagnosis_unavailable'] = 'Aktivität nicht abrufbar (kein Datenbankrecord)';
 $string['diagnosis_preview_notitle'] = '(kein Titel)';
 $string['diagnosis_preview_nodescription'] = '(keine Instruktion)';
+$string['diagnosis_preview_descriptionshow'] = 'Aufgabentext anzeigen';
 $string['diagnosis_preview_images'] = 'Eingebettete Bilder ({$a})';
 
 // Prompt-Werkzeug: Prüfen & verbessern (#10).

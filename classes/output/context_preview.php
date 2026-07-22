@@ -92,8 +92,9 @@ class context_preview implements renderable, templatable {
         );
         $data->diagnosis = $diag;
 
-        $data->previewtitle   = get_string('diagnosis_preview_title', 'local_ai_task_guide');
-        $data->diagnosistitle = get_string('diagnosis_title', 'local_ai_task_guide');
+        $data->previewtitle         = get_string('diagnosis_preview_title', 'local_ai_task_guide');
+        $data->descriptionshowlabel = get_string('diagnosis_preview_descriptionshow', 'local_ai_task_guide');
+        $data->diagnosistitle       = get_string('diagnosis_title', 'local_ai_task_guide');
 
         return $data;
     }
