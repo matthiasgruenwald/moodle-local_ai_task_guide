@@ -79,8 +79,7 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot {
     width: 1.5rem;
     height: 1.5rem;
     border-radius: 50%;
-    background: currentColor;
-    opacity: 0.2;
+    object-fit: cover;
 }
 
 /**

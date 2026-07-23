@@ -25,6 +25,7 @@
 namespace local_ai_task_guide\form;
 
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\local\avatar_library;
 
 /**
  * Editor form for the Aufgabenprofil — shared regardless of entry point
@@ -79,7 +80,8 @@ class aufgabenprofil_form extends \core\form\persistent {
         );
         $mform->setType('improveprompt', PARAM_RAW);
 
-        $mform->addElement('text', 'icon', get_string('profile_icon', 'local_ai_task_guide'));
+        $mform->addElement('select', 'icon', get_string('profile_icon', 'local_ai_task_guide'),
+            avatar_library::get_options());
         $mform->setType('icon', PARAM_ALPHANUMEXT);
         $mform->addHelpButton('icon', 'profile_icon', 'local_ai_task_guide');
 
@@ -109,6 +111,20 @@ class aufgabenprofil_form extends \core\form\persistent {
         $mform->addHelpButton('mathmode', 'profile_mathmode', 'local_ai_task_guide');
 
         $this->add_action_buttons();
+    }
+
+    /**
+     * Show a valid fallback for legacy free-text avatar values.
+     *
+     * @return \stdClass
+     */
+    protected function get_default_data() {
+        $data = parent::get_default_data();
+        if (isset($data->icon) && !array_key_exists($data->icon, avatar_library::get_options())) {
+            $data->icon = avatar_library::resolve($data->icon);
+        }
+
+        return $data;
     }
 
     /**

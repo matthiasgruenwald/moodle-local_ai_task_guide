@@ -30,6 +30,7 @@ namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 
 defined('MOODLE_INTERNAL') || die();
@@ -71,6 +72,25 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertSame('Mathe-Coach', $data->title);
         $this->assertSame('Frag mich, wenn du nicht weiterkommst!', $data->hint);
         $this->assertSame('robot', $data->icon);
+    }
+
+    /**
+     * An invalid or removed profile value is rendered with the built-in fallback URL.
+     */
+    public function test_widget_exports_resolved_fallback_avatar_url(): void {
+        global $PAGE;
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => 7,
+            'prompt' => 'Hilf bei Bruchrechnen.',
+            'icon' => 'slot1',
+        ]);
+
+        $widget = new aufgabenbot_widget(7, $profile);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertSame(avatar_library::FALLBACK_1, avatar_library::resolve('slot1'));
+        $this->assertStringContainsString('fallback1', $data->iconurl);
     }
 
     /**

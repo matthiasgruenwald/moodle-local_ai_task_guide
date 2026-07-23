@@ -170,4 +170,27 @@ final class aufgabenprofil_form_test extends \advanced_testcase {
         $this->assertFalse($mform->elementExists('improvesummaryfocus'));
         $this->assertFalse($mform->elementExists('improvesummaryfocusgroup'));
     }
+
+    /**
+     * Legacy free-text avatar values are shown as the safe built-in fallback.
+     */
+    public function test_legacy_avatar_value_loads_as_fallback_selection(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $page->cmid,
+            'icon' => 'leaf',
+        ]);
+
+        $url = new \moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $page->cmid]);
+        $form = new aufgabenprofil_form($url, ['persistent' => $profile]);
+
+        $ref = new \ReflectionProperty($form, '_form');
+        $ref->setAccessible(true);
+        $mform = $ref->getValue($form);
+
+        $this->assertSame(['fallback1'], $mform->getElement('icon')->getValue());
+    }
 }

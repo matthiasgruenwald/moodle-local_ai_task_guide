@@ -27,7 +27,8 @@
     * cmid - int - the course module id this widget belongs to
     * title - string - display title from the Aufgabenprofil (or plugin default)
     * hint - string - hint/opener line shown to students
-    * icon - string|null - icon/avatar identifier from the Aufgabenprofil
+    * icon - string|null - stored icon/avatar identifier from the Aufgabenprofil
+    * iconurl - string - resolved avatar URL, including the fallback avatar
     * opentitle - string - accessible label for the launcher button
     * closetitle - string - accessible label for the close button
     * sendtitle - string - accessible label for the send button
@@ -48,6 +49,7 @@
         "title": "Matheaufgabe 3",
         "hint": "Frag mich, wenn du nicht weiterkommst.",
         "icon": null,
+        "iconurl": "https://example.org/theme/image.php/local_ai_task_guide/fallback1/0/fallback1",
         "opentitle": "Aufgabenbot öffnen",
         "closetitle": "Schließen",
         "sendtitle": "Senden",
@@ -71,7 +73,7 @@
             aria-controls="aufgabenbot-panel-{{cmid}}"
             title="{{opentitle}}">
         <span class="aufgabenbot-launcher-title">{{title}}</span>
-        <span class="aufgabenbot-icon" data-icon="{{icon}}" aria-hidden="true"></span>
+        <img class="aufgabenbot-icon" src="{{iconurl}}" data-icon="{{icon}}" alt="" aria-hidden="true">
     </button>
 
     <section id="aufgabenbot-panel-{{cmid}}"

@@ -25,6 +25,52 @@
 defined('MOODLE_INTERNAL') || die();
 
 /**
+ * Serve administrator-managed Aufgabenbot avatars.
+ *
+ * @param stdClass|null $course Course object, unused for system files.
+ * @param stdClass|null $cm Course module object, unused for system files.
+ * @param context $context File context.
+ * @param string $filearea File area.
+ * @param array $args Item id and filename.
+ * @param bool $forcedownload Whether to force a download.
+ * @param array $options File serving options.
+ * @return bool
+ */
+function local_ai_task_guide_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
+    require_login();
+
+    if ($context->contextlevel !== CONTEXT_SYSTEM
+            || !in_array($filearea, \local_ai_task_guide\local\avatar_library::get_admin_fileareas(), true)
+            || count($args) !== 2
+            || (int) $args[0] !== 0) {
+        return false;
+    }
+
+    $filename = clean_param($args[1], PARAM_FILE);
+    $configured = ltrim((string) get_config('local_ai_task_guide', $filearea), '/');
+    if ($filename === '' || $filename !== $configured) {
+        return false;
+    }
+
+    $file = get_file_storage()->get_file(
+        $context->id,
+        'local_ai_task_guide',
+        $filearea,
+        0,
+        '/',
+        $filename
+    );
+    if (!$file || $file->is_directory()) {
+        send_file_not_found();
+        return false;
+    }
+
+    send_stored_file($file, 0, 0, $forcedownload, $options + ['cacheability' => 'public']);
+
+    return true;
+}
+
+/**
  * Add local_ai_task_guide shortcuts to the activity settings navigation.
  *
  * @param settings_navigation $nav The settings navigation instance.

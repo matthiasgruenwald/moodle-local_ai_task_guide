@@ -26,6 +26,7 @@ namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 use renderable;
 use templatable;
@@ -72,6 +73,7 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->title = $title !== '' ? $title : get_string('aufgabenbot_defaulttitle', 'local_ai_task_guide');
         $data->hint = $hint !== '' ? $hint : get_string('aufgabenbot_defaulthint', 'local_ai_task_guide');
         $data->icon = $icon !== '' ? $icon : null;
+        $data->iconurl = avatar_library::get_url($icon, $output)->out(false);
         $data->opentitle = get_string('aufgabenbot_opentitle', 'local_ai_task_guide');
         $data->closetitle = get_string('aufgabenbot_close', 'local_ai_task_guide');
         $data->sendtitle = get_string('aufgabenbot_send', 'local_ai_task_guide');
