@@ -61,7 +61,7 @@ class aufgabenbot_widget implements renderable, templatable {
 
     #[\Override]
     public function export_for_template(\renderer_base $output): stdClass {
-        global $USER;
+        global $DB, $USER;
 
         $title = trim((string) $this->profile->get('title'));
         $hint = trim((string) $this->profile->get('opener'));
@@ -78,6 +78,15 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->closetitle = get_string('aufgabenbot_close', 'local_ai_task_guide');
         $data->sendtitle = get_string('aufgabenbot_send', 'local_ai_task_guide');
         $data->copytitle = get_string('aufgabenbot_copy', 'local_ai_task_guide');
+        $data->actionstitle = get_string('aufgabenbot_actions', 'local_ai_task_guide');
+        $data->newchat = get_string('aufgabenbot_newchat', 'local_ai_task_guide');
+        $data->history = get_string('aufgabenbot_history', 'local_ai_task_guide');
+        $data->contextlengthtitle = get_string('aufgabenbot_contextlength', 'local_ai_task_guide');
+        $data->contextlengthhelp = get_string('aufgabenbot_contextlength_help', 'local_ai_task_guide');
+        $data->contextlengthmessages = get_string('aufgabenbot_contextlength_messages', 'local_ai_task_guide');
+        $data->canmanagecontext = $DB->record_exists('course_modules', ['id' => $this->cmid])
+            && has_capability('local/ai_task_guide:manageprofile', context_module::instance($this->cmid));
+        $data->contextlength = 8;
         $data->viewstitle = get_string('aufgabenbot_views', 'local_ai_task_guide');
         $data->viewwindow = get_string('aufgabenbot_view_window', 'local_ai_task_guide');
         $data->viewopenfull = get_string('aufgabenbot_view_openfull', 'local_ai_task_guide');

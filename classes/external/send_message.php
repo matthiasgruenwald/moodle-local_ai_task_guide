@@ -53,6 +53,9 @@ use moodle_exception;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class send_message extends external_api {
+    /** Default number of prior messages sent as conversation context. */
+    public const DEFAULT_CONTEXT_LENGTH = 8;
+
     /**
      * Describes the input parameters.
      *
@@ -64,6 +67,12 @@ class send_message extends external_api {
             'message' => new external_value(PARAM_RAW, 'The text message to send to the Aufgabenbot'),
             'attachment' => new external_value(PARAM_RAW, 'Optional attachment as a data URI', VALUE_DEFAULT, ''),
             'attachmenttype' => new external_value(PARAM_ALPHA, 'Optional attachment type (image or pdf)', VALUE_DEFAULT, ''),
+            'contextlength' => new external_value(
+                PARAM_INT,
+                'Maximum number of prior messages sent as conversation context',
+                VALUE_DEFAULT,
+                self::DEFAULT_CONTEXT_LENGTH
+            ),
         ]);
     }
 
@@ -83,9 +92,16 @@ class send_message extends external_api {
      * @param string $attachment Optional attachment as a `data:<mimetype>;base64,...` URI, or '' for none.
      * @param string $attachmenttype Optional attachment type ({@see message::ATTACHMENTTYPE_IMAGE} or
      *                               {@see message::ATTACHMENTTYPE_PDF}), or '' for none.
+     * @param int $contextlength Maximum number of prior messages sent as conversation context.
      * @return array The stored student message and the bot's reply.
      */
-    public static function execute(int $cmid, string $message, string $attachment = '', string $attachmenttype = ''): array {
+    public static function execute(
+        int $cmid,
+        string $message,
+        string $attachment = '',
+        string $attachmenttype = '',
+        int $contextlength = self::DEFAULT_CONTEXT_LENGTH
+    ): array {
         global $USER;
 
         [
@@ -93,11 +109,13 @@ class send_message extends external_api {
             'message' => $message,
             'attachment' => $attachment,
             'attachmenttype' => $attachmenttype,
+            'contextlength' => $contextlength,
         ] = self::validate_parameters(self::execute_parameters(), [
             'cmid' => $cmid,
             'message' => $message,
             'attachment' => $attachment,
             'attachmenttype' => $attachmenttype,
+            'contextlength' => $contextlength,
         ]);
 
         $message = trim($message);
@@ -109,6 +127,10 @@ class send_message extends external_api {
 
         $context = context_module::instance($cm->id);
         self::validate_context($context);
+
+        $contextlength = has_capability('local/ai_task_guide:manageprofile', $context)
+            ? max(1, $contextlength)
+            : self::DEFAULT_CONTEXT_LENGTH;
 
         if (!aufgabenbot::can_use($context)) {
             throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
@@ -149,6 +171,7 @@ class send_message extends external_api {
             ],
             message::get_for_conversation((int) $conversation->get('id'))
         );
+        $history = prompt_builder::limit_history($history, $contextlength);
 
         $studentmessage = self::store_message($conversation, message::SENDER_STUDENT, $message, $attachment, $attachmenttype);
 

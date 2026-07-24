@@ -112,6 +112,53 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
+     * Only an editing teacher sees the context-length control; the default is 8.
+     */
+    public function test_widget_exports_context_controls_only_for_editing_teachers(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $page->cmid, 'prompt' => 'Hilf.']);
+        $widget = new aufgabenbot_widget((int) $page->cmid, $profile);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertTrue($data->canmanagecontext);
+        $this->assertSame(8, $data->contextlength);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot((int) $page->cmid, $profile);
+        $this->assertStringContainsString('data-region="aufgabenbot-context-length"', $html);
+        $this->assertStringContainsString('value="8"', $html);
+    }
+
+    /**
+     * Students do not see teacher controls, while unavailable chat management actions explain
+     * that they will be added later.
+     */
+    public function test_widget_hides_context_control_and_disables_chat_management_for_students(): void {
+        global $PAGE;
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $student = $generator->create_user();
+        $generator->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $page->cmid, 'prompt' => 'Hilf.']);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot((int) $page->cmid, $profile);
+
+        $this->assertStringNotContainsString('data-region="aufgabenbot-context-length"', $html);
+        $this->assertStringContainsString(get_string('aufgabenbot_newchat', 'local_ai_task_guide'), $html);
+        $this->assertStringContainsString(get_string('aufgabenbot_history', 'local_ai_task_guide'), $html);
+        $this->assertStringContainsString('disabled aria-disabled="true"', $html);
+    }
+
+    /**
      * An unlocked Aufgabenbot exports `locked = false` and no overlay text — the
      * default case, chat fully usable (issue #7).
      */

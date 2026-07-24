@@ -145,6 +145,24 @@ final class prompt_builder_test extends \advanced_testcase {
     }
 
     /**
+     * The context-length setting keeps the newest messages and drops older ones.
+     */
+    public function test_context_length_keeps_only_latest_messages(): void {
+        $history = [
+            ['sender' => 'user', 'message' => 'alt'],
+            ['sender' => 'assistant', 'message' => 'alte Antwort'],
+            ['sender' => 'user', 'message' => 'neu'],
+            ['sender' => 'assistant', 'message' => 'neue Antwort'],
+        ];
+
+        $this->assertSame(
+            [$history[2], $history[3]],
+            prompt_builder::limit_history($history, 2)
+        );
+        $this->assertSame($history, prompt_builder::limit_history($history, 8));
+    }
+
+    /**
      * An empty Aufgabenprompt and disabled Math-Modus still yield a usable system prompt
      * (intro + activity title), so the bot always knows which activity it belongs to.
      */

@@ -44,6 +44,7 @@ const SELECTORS = {
     LAUNCHER: '[data-action="aufgabenbot-toggle"]',
     PANEL: '[data-region="aufgabenbot-panel"]',
     CLOSE: '[data-action="aufgabenbot-close"]',
+    CONTEXT_LENGTH: '[data-region="aufgabenbot-context-length"]',
     VIEW: '[data-action="aufgabenbot-view"]',
     FORM: '[data-region="aufgabenbot-form"]',
     INPUT: '[data-region="aufgabenbot-input"]',
@@ -277,13 +278,14 @@ const pdfToJpeg = async(file) => {
  * @param {string} message The text message to send.
  * @param {string} [attachment] Optional attachment as a data URI, or '' for none.
  * @param {string} [attachmenttype] Optional attachment type ('image'/'pdf'), or '' for none.
+ * @param {number} [contextlength] Maximum number of prior messages sent as context.
  * @returns {Promise<{studentmessage: object, botmessage: object}|null>} the stored exchange, or null on error
  */
-export const sendMessage = async(cmid, message, attachment = '', attachmenttype = '') => {
+export const sendMessage = async(cmid, message, attachment = '', attachmenttype = '', contextlength = 8) => {
     try {
         return await fetchMany([{
             methodname: 'local_ai_task_guide_send_message',
-            args: {cmid, message, attachment, attachmenttype},
+            args: {cmid, message, attachment, attachmenttype, contextlength},
         }])[0];
     } catch (error) {
         if (error?.errorcode === LOCKED_ERRORCODE) {
@@ -614,6 +616,7 @@ const initWidget = (root) => {
     const cmid = parseInt(root.dataset.cmid, 10);
     const launcher = root.querySelector(SELECTORS.LAUNCHER);
     const closeButton = root.querySelector(SELECTORS.CLOSE);
+    const contextLengthInput = root.querySelector(SELECTORS.CONTEXT_LENGTH);
     const viewButtons = root.querySelectorAll(SELECTORS.VIEW);
     const form = root.querySelector(SELECTORS.FORM);
     const input = root.querySelector(SELECTORS.INPUT);
@@ -657,7 +660,14 @@ const initWidget = (root) => {
         appendMessage(messagesEl, 'student', message, attachment?.dataUri ?? '');
         upload.reset();
 
-        const result = await sendMessage(cmid, message, attachment?.dataUri ?? '', attachment?.attachmenttype ?? '');
+        const contextlength = Number.parseInt(contextLengthInput?.value, 10) || 8;
+        const result = await sendMessage(
+            cmid,
+            message,
+            attachment?.dataUri ?? '',
+            attachment?.attachmenttype ?? '',
+            contextlength
+        );
 
         if (result && result.locked) {
             // The Plenumsphase started while the chat was open — conceal it now,

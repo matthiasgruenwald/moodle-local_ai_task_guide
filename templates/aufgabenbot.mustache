@@ -33,6 +33,14 @@
     * closetitle - string - accessible label for the close button
     * sendtitle - string - accessible label for the send button
     * copytitle - string - accessible label for message copy buttons
+    * actionstitle - string - accessible label for the chat actions menu
+    * newchat - string - disabled new-chat label explaining later availability
+    * history - string - disabled history label explaining later availability
+    * canmanagecontext - bool - whether the current user may change context length
+    * contextlength - int - default number of prior messages sent as context
+    * contextlengthtitle - string - context length label
+    * contextlengthhelp - string - context length explanation
+    * contextlengthmessages - string - context length unit label
     * viewstitle - string - accessible label for the views menu
     * viewwindow - string - label for chat window mode
     * viewopenfull - string - label for fullscreen mode
@@ -90,6 +98,37 @@
         <header class="aufgabenbot-header card-header d-flex align-items-center justify-content-between">
             <span class="aufgabenbot-header-title fw-bold">{{title}}</span>
             <div class="aufgabenbot-header-actions">
+                <div class="dropdown">
+                    <button type="button"
+                            class="btn btn-icon icon-no-margin p-0"
+                            data-toggle="dropdown"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="{{actionstitle}}"
+                            title="{{actionstitle}}">
+                        <i class="fa fa-ellipsis" aria-hidden="true"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end">
+                        <button type="button" class="dropdown-item" disabled aria-disabled="true">{{newchat}}</button>
+                        <button type="button" class="dropdown-item" disabled aria-disabled="true">{{history}}</button>
+                        {{#canmanagecontext}}
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item-text aufgabenbot-context-length-settings">
+                            <label for="aufgabenbot-context-length-{{cmid}}">{{contextlengthtitle}}</label>
+                            <div class="d-flex align-items-center gap-1">
+                                <input id="aufgabenbot-context-length-{{cmid}}"
+                                       class="form-control form-control-sm"
+                                       data-region="aufgabenbot-context-length"
+                                       type="number"
+                                       min="1"
+                                       value="{{contextlength}}">
+                                <span>{{contextlengthmessages}}</span>
+                            </div>
+                            <small class="form-text text-muted">{{contextlengthhelp}}</small>
+                        </div>
+                        {{/canmanagecontext}}
+                    </div>
+                </div>
                 <div class="dropdown">
                     <button type="button"
                             class="btn btn-icon icon-no-margin p-0"
