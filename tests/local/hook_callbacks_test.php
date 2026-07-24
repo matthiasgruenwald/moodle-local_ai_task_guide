@@ -29,7 +29,6 @@ use local_ai_task_guide\kurseinstellung;
 use core\hook\output\before_footer_html_generation;
 use core_course\hook\after_form_submission;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see hook_callbacks}.
@@ -37,7 +36,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\local\hook_callbacks
  */
 final class hook_callbacks_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -119,6 +117,8 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
+     * A student without the capability cannot see the Plenumsphase control.
+     *
      * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
      */
     public function test_plenumsphase_control_hidden_when_no_profile_exists_without_capability(): void {
@@ -145,6 +145,8 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
+     * A student without the capability cannot see the control for a draft profile.
+     *
      * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
      */
     public function test_plenumsphase_control_hidden_for_draft_profile_without_capability(): void {
@@ -156,6 +158,8 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
+     * A student without the capability cannot see the control for an active profile.
+     *
      * @see test_plenumsphase_control_hidden_when_no_profile_exists_with_capability
      */
     public function test_plenumsphase_control_hidden_for_active_profile_without_capability(): void {
@@ -368,7 +372,7 @@ final class hook_callbacks_test extends \advanced_testcase {
      * also see the Aufgabenbot-Avatar for an active Aufgabenprofil (issue #22) —
      * but not the Gear-Icon, which requires `manageprofile`.
      */
-    public function test_activity_page_hook_shows_aufgabenbot_widget_without_config_icon_for_teacher_with_viewstudentchats_only(): void {
+    public function test_activity_page_hook_shows_widget_without_config_icon_for_non_editing_teacher(): void {
         global $PAGE;
 
         $generator = $this->getDataGenerator();

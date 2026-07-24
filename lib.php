@@ -22,7 +22,53 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
+/**
+ * Serve administrator-managed Aufgabenbot avatars.
+ *
+ * @param stdClass|null $course Course object, unused for system files.
+ * @param stdClass|null $cm Course module object, unused for system files.
+ * @param context $context File context.
+ * @param string $filearea File area.
+ * @param array $args Item id and filename.
+ * @param bool $forcedownload Whether to force a download.
+ * @param array $options File serving options.
+ * @return bool
+ */
+function local_ai_task_guide_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
+    require_login();
+
+    if (
+        $context->contextlevel !== CONTEXT_SYSTEM
+            || !in_array($filearea, \local_ai_task_guide\local\avatar_library::get_admin_fileareas(), true)
+            || count($args) !== 2
+            || (int) $args[0] !== 0
+    ) {
+        return false;
+    }
+
+    $filename = clean_param($args[1], PARAM_FILE);
+    $configured = ltrim((string) get_config('local_ai_task_guide', $filearea), '/');
+    if ($filename === '' || $filename !== $configured) {
+        return false;
+    }
+
+    $file = get_file_storage()->get_file(
+        $context->id,
+        'local_ai_task_guide',
+        $filearea,
+        0,
+        '/',
+        $filename
+    );
+    if (!$file || $file->is_directory()) {
+        send_file_not_found();
+        return false;
+    }
+
+    send_stored_file($file, 0, 0, $forcedownload, $options + ['cacheability' => 'public']);
+
+    return true;
+}
 
 /**
  * Add local_ai_task_guide shortcuts to the activity settings navigation.
@@ -46,8 +92,10 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
         return;
     }
 
-    if (has_capability('local/ai_task_guide:manageprofile', $context)
-            && !$modulesettings->get('local_ai_task_guide_profile_editor')) {
+    if (
+        has_capability('local/ai_task_guide:manageprofile', $context)
+            && !$modulesettings->get('local_ai_task_guide_profile_editor')
+    ) {
         $modulesettings->add(
             get_string('profile_editortitle', 'local_ai_task_guide'),
             new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $PAGE->cm->id]),
@@ -57,8 +105,10 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
         );
     }
 
-    if (has_capability('local/ai_task_guide:viewstudentchats', $context)
-            && !$modulesettings->get('local_ai_task_guide_dashboard')) {
+    if (
+        has_capability('local/ai_task_guide:viewstudentchats', $context)
+            && !$modulesettings->get('local_ai_task_guide_dashboard')
+    ) {
         $modulesettings->add(
             get_string('dashboard_nav', 'local_ai_task_guide'),
             new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => $PAGE->cm->id]),

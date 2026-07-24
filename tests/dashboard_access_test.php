@@ -35,7 +35,6 @@
 
 namespace local_ai_task_guide;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for the Aufgabenchatbot-Dashboard's capability matrix.
@@ -47,7 +46,6 @@ defined('MOODLE_INTERNAL') || die();
  * @coversNothing
  */
 final class dashboard_access_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -99,12 +97,21 @@ final class dashboard_access_test extends \advanced_testcase {
         bool $generatesummary,
         bool $manageprofile
     ): void {
-        $this->assertSame($viewstudentchats, has_capability('local/ai_task_guide:viewstudentchats', $context, $user),
-            'local/ai_task_guide:viewstudentchats');
-        $this->assertSame($generatesummary, has_capability('local/ai_task_guide:generatesummary', $context, $user),
-            'local/ai_task_guide:generatesummary');
-        $this->assertSame($manageprofile, has_capability('local/ai_task_guide:manageprofile', $context, $user),
-            'local/ai_task_guide:manageprofile');
+        $this->assertSame(
+            $viewstudentchats,
+            has_capability('local/ai_task_guide:viewstudentchats', $context, $user),
+            'local/ai_task_guide:viewstudentchats'
+        );
+        $this->assertSame(
+            $generatesummary,
+            has_capability('local/ai_task_guide:generatesummary', $context, $user),
+            'local/ai_task_guide:generatesummary'
+        );
+        $this->assertSame(
+            $manageprofile,
+            has_capability('local/ai_task_guide:manageprofile', $context, $user),
+            'local/ai_task_guide:manageprofile'
+        );
     }
 
     /**

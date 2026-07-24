@@ -32,7 +32,6 @@ namespace local_ai_task_guide\output;
 use local_ai_task_guide\aufgabenprofil;
 use moodle_url;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see plenumsphase_shortcut}.
@@ -40,7 +39,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\plenumsphase_shortcut
  */
 final class plenumsphase_shortcut_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

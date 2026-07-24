@@ -40,7 +40,6 @@ use local_ai_task_guide\aufgabenprofil;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class profile_transition {
-
     /** The requested transition succeeded. */
     const OUTCOME_SUCCESS = 'success';
 
@@ -48,11 +47,15 @@ final class profile_transition {
     const OUTCOME_ERROR = 'error';
 
     /**
+     * Create a transition result.
+     *
      * @param string $outcome One of the OUTCOME_* constants.
      * @param string $langkey Lang string key (component local_ai_task_guide) describing the outcome.
      */
     private function __construct(
+        /** @var string The transition outcome. */
         private readonly string $outcome,
+        /** @var string The language string key describing the outcome. */
         private readonly string $langkey,
     ) {
     }

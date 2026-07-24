@@ -40,7 +40,7 @@ $functions = [
         'classname' => 'local_ai_task_guide\external\get_plenumsphase_status',
         'methodname' => 'execute',
         'description' => 'Check whether the Plenumsphase currently locks the Aufgabenbot of an activity for students.',
-        // 'write' (not 'read'): is_locked() may persist an auto-unlock once the
+        // Use 'write' (not 'read'): is_locked() may persist an auto-unlock once the
         // configured duration has elapsed (aufgabenprofil::is_locked()).
         'type' => 'write',
         'ajax' => true,

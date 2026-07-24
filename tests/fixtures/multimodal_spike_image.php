@@ -35,7 +35,6 @@ namespace local_ai_task_guide\fixtures;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class multimodal_spike_image {
-
     /** @var int width of the generated PNG in pixels */
     private const WIDTH = 400;
 

@@ -14,9 +14,13 @@ _Avoid_: Kursbot, MOOBOT, Chat-Widget (das ist der allgemeine `block_ai_chat`-Bo
 Die Konfiguration des Aufgabenbots für eine konkrete Moodle-Aktivität (Course Module / `cmid`): Status (`draft`/`active`), Aufgabenprompt, Anzeigetitel, Icon/Avatar, Opener, Upload-Modus, Math-Modus. Ersetzt im neuen Plugin das Konzept der „Widget-Konfiguration" aus moo-gpt — kein dreistufiges Vererbungsmodell (System → Lehrer → Aktivität), sondern ein eigenständiges Profil pro Aktivität.
 _Avoid_: Widget-Konfiguration, Aktivitätskonfiguration (moo-gpt-Begriffe mit Vererbungs-Semantik, die hier nicht gilt)
 
-**Aufgabenchatbot**:
-UI-Branding-Präfix für alle lehrkraft-seitigen Einstiegspunkte zu einem Aufgabenprofil (z. B. „Aufgabenchatbot: Einstellungen", „Aufgabenchatbot: Cockpit"). Bezeichnet dieselbe zugrunde liegende Aufgabenprofil-Entität — nur die Außensicht für Lehrkräfte.
-_Avoid_: Aufgabenprofil (in UI-Texten/Menüs)
+**Avatar-Bibliothek**:
+Die systemweite Auswahl verfügbarer Avatare für Aufgabenprofile: zwei unveränderliche, mit dem Plugin ausgelieferte Fallback-Avatare sowie acht vom Administrator gepflegte Avatar-Slots. Ein Aufgabenprofil verweist auf genau einen Avatar-Slot; wird ein administrierter Avatar entfernt, verwendet das Profil einen ausgelieferten Fallback. Persönliche Avatar-Bibliotheken gehören nicht zu diesem Release.
+_Avoid_: Persönliche Avatar-Bibliothek, Kurs-Avatar-Bibliothek
+
+**KI-Aufgabenhilfe**:
+UI-Branding für die lehrkraft-seitigen Einstiegspunkte zu einem Aufgabenprofil (z. B. „KI-Aufgabenhilfe: Einstellungen", „KI-Aufgabenhilfe: Übersicht"). Bezeichnet dieselbe zugrunde liegende Aufgabenprofil-Entität — nur die Außensicht für Lehrkräfte.
+_Avoid_: Aufgabenchatbot, Aufgabenprofil (in UI-Texten/Menüs)
 
 **Aufgabenprompt**:
 Aktivitätsspezifischer Prompt, der das didaktische Verhalten des Aufgabenbots für genau diese Aufgabe steuert. Pflichtfeld für die Aktivierung eines Aufgabenprofils. Enthält Leitplanken zu Fach/Thema, Rolle des Bots, Lernziel, Antwortstil, Didaktik und Verboten.

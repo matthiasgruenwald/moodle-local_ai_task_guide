@@ -37,14 +37,17 @@ namespace local_ai_task_guide\local;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class activity_context_image {
-
     /**
+     * Create an activity context image value.
+     *
      * @param string|null $datauri A `data:<mimetype>;base64,...` URI, or null if unreadable.
      * @param string|null $errorlangstring A lang string key (component local_ai_task_guide) describing why
      *                                     the image could not be read, or null if it is readable.
      */
     private function __construct(
+        /** @var string|null The image data URI. */
         public readonly ?string $datauri,
+        /** @var string|null The language string key for an unreadable image. */
         public readonly ?string $errorlangstring,
     ) {
     }

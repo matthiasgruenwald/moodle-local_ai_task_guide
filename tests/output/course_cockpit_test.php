@@ -30,7 +30,6 @@ namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\aufgabenprofil;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see course_cockpit}.
@@ -38,7 +37,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\course_cockpit
  */
 final class course_cockpit_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

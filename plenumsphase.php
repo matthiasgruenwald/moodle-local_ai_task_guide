@@ -54,20 +54,31 @@ if ($action === 'lock') {
 
     if (trim($duration) !== '') {
         if (!is_numeric($duration) || (int) $duration < 1 || (int) $duration > aufgabenprofil::MAX_AUTOUNLOCK_MINUTES) {
-            redirect($returnurl,
+            redirect(
+                $returnurl,
                 get_string('plenumsphase_error_invalidduration', 'local_ai_task_guide', aufgabenprofil::MAX_AUTOUNLOCK_MINUTES),
-                null, \core\output\notification::NOTIFY_ERROR);
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
         }
         $minutes = (int) $duration;
     }
 
     $profile->lock($minutes);
-    redirect($returnurl, get_string('plenumsphase_locked_notification', 'local_ai_task_guide'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        $returnurl,
+        get_string('plenumsphase_locked_notification', 'local_ai_task_guide'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 } else if ($action === 'unlock') {
     $profile->unlock();
-    redirect($returnurl, get_string('plenumsphase_unlocked_notification', 'local_ai_task_guide'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        $returnurl,
+        get_string('plenumsphase_unlocked_notification', 'local_ai_task_guide'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 } else {
     throw new moodle_exception('invalidparameter', 'debug', $returnurl);
 }

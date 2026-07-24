@@ -48,7 +48,6 @@ use context;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class aufgabenbot {
-
     /**
      * Whether the Aufgabenbot is visible/usable for the given user on the given activity.
      *
@@ -96,7 +95,7 @@ class aufgabenbot {
      * @return bool True if the user can access the activity.
      */
     public static function is_activity_accessible_for(cm_info $cm, int $userid): bool {
-        // cm_info is always resolved for a specific user (defaults to $USER); guard against
+        // The cm_info is always resolved for a specific user (defaults to $USER); guard against
         // accidentally checking a cm_info that was resolved for a different user.
         if ((int) $cm->get_modinfo()->get_user_id() !== $userid) {
             $modinfo = get_fast_modinfo($cm->get_course(), $userid);

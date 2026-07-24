@@ -35,7 +35,6 @@ use core_privacy\local\request\writer;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see provider}.
@@ -43,7 +42,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\privacy\provider
  */
 final class provider_test extends \core_privacy\tests\provider_testcase {
-
     /**
      * Set up before every test.
      */

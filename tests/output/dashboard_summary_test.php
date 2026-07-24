@@ -31,7 +31,6 @@ namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\summary;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see dashboard_summary}.
@@ -39,7 +38,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\dashboard_summary
  */
 final class dashboard_summary_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

@@ -24,7 +24,6 @@
 
 namespace local_ai_task_guide\local;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see context_diagnosis}.
@@ -32,7 +31,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\local\context_diagnosis
  */
 final class context_diagnosis_test extends \advanced_testcase {
-
     /**
      * Build a minimal readable activity_context.
      */

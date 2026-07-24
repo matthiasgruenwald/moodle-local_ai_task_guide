@@ -25,6 +25,7 @@
 namespace local_ai_task_guide\form;
 
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\local\avatar_library;
 
 /**
  * Editor form for the Aufgabenprofil — shared regardless of entry point
@@ -40,7 +41,6 @@ use local_ai_task_guide\aufgabenprofil;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class aufgabenprofil_form extends \core\form\persistent {
-
     /** @var string Persistent class name. */
     protected static $persistentclass = aufgabenprofil::class;
 
@@ -61,8 +61,12 @@ class aufgabenprofil_form extends \core\form\persistent {
         $mform->addRule('title', null, 'maxlength', 255, 'client');
         $mform->addHelpButton('title', 'profile_title', 'local_ai_task_guide');
 
-        $mform->addElement('textarea', 'prompt', get_string('profile_prompt', 'local_ai_task_guide'),
-            ['rows' => 12, 'cols' => 60]);
+        $mform->addElement(
+            'textarea',
+            'prompt',
+            get_string('profile_prompt', 'local_ai_task_guide'),
+            ['rows' => 12, 'cols' => 60]
+        );
         $mform->setType('prompt', PARAM_RAW);
         $mform->addHelpButton('prompt', 'profile_prompt', 'local_ai_task_guide');
 
@@ -70,8 +74,12 @@ class aufgabenprofil_form extends \core\form\persistent {
         // continues to the Prompt-Werkzeug. JS enables/disables this button live based on
         // the textarea content, independent of the saved Profilstatus/prompt.
         $mform->addGroup(
-            [$mform->createElement('submit', 'improveprompt', get_string('improve_prompt_button', 'local_ai_task_guide'),
-                ['class' => 'local-ai-task-guide-promptimprove-button'])],
+            [$mform->createElement(
+                'submit',
+                'improveprompt',
+                get_string('improve_prompt_button', 'local_ai_task_guide'),
+                ['class' => 'local-ai-task-guide-promptimprove-button']
+            )],
             'improvepromptgroup',
             '',
             ' ',
@@ -79,19 +87,32 @@ class aufgabenprofil_form extends \core\form\persistent {
         );
         $mform->setType('improveprompt', PARAM_RAW);
 
-        $mform->addElement('text', 'icon', get_string('profile_icon', 'local_ai_task_guide'));
+        $mform->addElement(
+            'select',
+            'icon',
+            get_string('profile_icon', 'local_ai_task_guide'),
+            avatar_library::get_options()
+        );
         $mform->setType('icon', PARAM_ALPHANUMEXT);
         $mform->addHelpButton('icon', 'profile_icon', 'local_ai_task_guide');
 
-        $mform->addElement('textarea', 'opener', get_string('profile_opener', 'local_ai_task_guide'),
-            ['rows' => 3, 'cols' => 60]);
+        $mform->addElement(
+            'textarea',
+            'opener',
+            get_string('profile_opener', 'local_ai_task_guide'),
+            ['rows' => 3, 'cols' => 60]
+        );
         $mform->setType('opener', PARAM_RAW);
         $mform->addHelpButton('opener', 'profile_opener', 'local_ai_task_guide');
 
         // No "Pruefen & verbessern"-Werkzeug for this field — that tool stays
         // exclusive to the Aufgabenprompt (Issue #62 acceptance criterion).
-        $mform->addElement('textarea', 'summaryfocus', get_string('profile_summaryfocus', 'local_ai_task_guide'),
-            ['rows' => 3, 'cols' => 60]);
+        $mform->addElement(
+            'textarea',
+            'summaryfocus',
+            get_string('profile_summaryfocus', 'local_ai_task_guide'),
+            ['rows' => 3, 'cols' => 60]
+        );
         $mform->setType('summaryfocus', PARAM_RAW);
         $mform->addHelpButton('summaryfocus', 'profile_summaryfocus', 'local_ai_task_guide');
 
@@ -103,12 +124,30 @@ class aufgabenprofil_form extends \core\form\persistent {
         $mform->setType('uploadmode', PARAM_ALPHA);
         $mform->addHelpButton('uploadmode', 'profile_uploadmode', 'local_ai_task_guide');
 
-        $mform->addElement('advcheckbox', 'mathmode', get_string('profile_otheroptions', 'local_ai_task_guide'),
-            get_string('profile_mathmode', 'local_ai_task_guide'));
+        $mform->addElement(
+            'advcheckbox',
+            'mathmode',
+            get_string('profile_otheroptions', 'local_ai_task_guide'),
+            get_string('profile_mathmode', 'local_ai_task_guide')
+        );
         $mform->setType('mathmode', PARAM_BOOL);
         $mform->addHelpButton('mathmode', 'profile_mathmode', 'local_ai_task_guide');
 
         $this->add_action_buttons();
+    }
+
+    /**
+     * Show a valid fallback for legacy free-text avatar values.
+     *
+     * @return \stdClass
+     */
+    protected function get_default_data() {
+        $data = parent::get_default_data();
+        if (isset($data->icon) && !array_key_exists($data->icon, avatar_library::get_options())) {
+            $data->icon = avatar_library::resolve($data->icon);
+        }
+
+        return $data;
     }
 
     /**

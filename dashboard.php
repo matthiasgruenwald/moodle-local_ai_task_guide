@@ -75,7 +75,8 @@ $PAGE->set_heading($cm->name);
 if (!empty($PAGE->activityrecord->intro)) {
     $description = format_module_intro($cm->modname, $PAGE->activityrecord, $cm->id);
     $PAGE->activityheader->set_description(
-        html_writer::tag('details',
+        html_writer::tag(
+            'details',
             html_writer::tag('summary', get_string('dashboard_tasktext_show', 'local_ai_task_guide')) . $description,
             ['class' => 'local-ai-task-guide-dashboard-tasktext']
         )
@@ -113,23 +114,33 @@ if ($action === 'generatesummary' && $cangeneratesummary) {
 
     try {
         generate_summary::execute($cmid, $summaryfocusoverride);
-        redirect($summarytaburl, get_string('dashboard_summary_generated', 'local_ai_task_guide'), null,
-            \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            $summarytaburl,
+            get_string('dashboard_summary_generated', 'local_ai_task_guide'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     } catch (moodle_exception $e) {
         redirect($summarytaburl, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
     }
 }
 
 $tabs = [
-    new tabobject('chats', new moodle_url($pageurl, ['tab' => 'chats']),
-        get_string('dashboard_tab_chats', 'local_ai_task_guide')),
+    new tabobject(
+        'chats',
+        new moodle_url($pageurl, ['tab' => 'chats']),
+        get_string('dashboard_tab_chats', 'local_ai_task_guide')
+    ),
 ];
 if ($cangeneratesummary) {
     $tabs[] = new tabobject('summary', $summarytaburl, get_string('dashboard_tab_summary', 'local_ai_task_guide'));
 }
 if ($canmanageprofile) {
-    $tabs[] = new tabobject('profile', new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $cmid]),
-        get_string('dashboard_tab_profile', 'local_ai_task_guide'));
+    $tabs[] = new tabobject(
+        'profile',
+        new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $cmid]),
+        get_string('dashboard_tab_profile', 'local_ai_task_guide')
+    );
 }
 
 $selectedtab = ($tab === 'summary' && $cangeneratesummary) ? 'summary' : 'chats';
@@ -145,8 +156,11 @@ $statusstring = $profile === null
     : ($profile->is_active()
         ? get_string('profile_status_active', 'local_ai_task_guide')
         : get_string('profile_status_draft', 'local_ai_task_guide'));
-echo \html_writer::tag('p', get_string('profile_currentstatus', 'local_ai_task_guide', $statusstring),
-    ['class' => 'dashboard-status']);
+echo \html_writer::tag(
+    'p',
+    get_string('profile_currentstatus', 'local_ai_task_guide', $statusstring),
+    ['class' => 'dashboard-status']
+);
 
 if ($canmanageprofile && $profile !== null) {
     $toggleurl = new moodle_url($pageurl, [
@@ -178,8 +192,10 @@ if ($selectedtab === 'summary') {
     echo $renderer->render_teacher_summary($summary);
 
     if (empty($groups)) {
-        echo $OUTPUT->notification(get_string('dashboard_summary_error_nochats', 'local_ai_task_guide'),
-            \core\output\notification::NOTIFY_INFO);
+        echo $OUTPUT->notification(
+            get_string('dashboard_summary_error_nochats', 'local_ai_task_guide'),
+            \core\output\notification::NOTIFY_INFO
+        );
     } else {
         $generateurl = new moodle_url($summarytaburl, ['action' => 'generatesummary', 'sesskey' => sesskey()]);
         $generatelabel = $summary === null
@@ -196,8 +212,11 @@ if ($selectedtab === 'summary') {
             echo \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $paramname, 'value' => $paramvalue]);
         }
         echo \html_writer::start_div('form-group');
-        echo \html_writer::tag('label', get_string('profile_summaryfocus', 'local_ai_task_guide'),
-            ['for' => 'id_summaryfocusoverride', 'class' => 'form-label']);
+        echo \html_writer::tag(
+            'label',
+            get_string('profile_summaryfocus', 'local_ai_task_guide'),
+            ['for' => 'id_summaryfocusoverride', 'class' => 'form-label']
+        );
         echo $OUTPUT->help_icon('profile_summaryfocus', 'local_ai_task_guide');
         echo \html_writer::tag('textarea', s($summaryfocusdefault), [
             'name' => 'summaryfocusoverride',
@@ -214,7 +233,7 @@ if ($selectedtab === 'summary') {
         echo \html_writer::end_tag('form');
     }
 } else {
-    // $chatstaburl carries the active sortby/sortdir (Issue #56) so every link
+    // The $chatstaburl carries the active sortby/sortdir (Issue #56) so every link
     // the dashboard_chats widget builds from it — student selection and the
     // back-to-list link alike — preserves the active sort across a reload.
     // The widget's own sort-control links override sortby/sortdir on top of it.

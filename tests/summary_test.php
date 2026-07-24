@@ -31,7 +31,6 @@
 
 namespace local_ai_task_guide;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see summary}.
@@ -39,7 +38,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\summary
  */
 final class summary_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

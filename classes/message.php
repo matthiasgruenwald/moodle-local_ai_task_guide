@@ -41,7 +41,6 @@ use lang_string;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class message extends persistent {
-
     /** Table name for the persistent. */
     const TABLE = 'local_ai_task_guide_msg';
 

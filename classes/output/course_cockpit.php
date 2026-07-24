@@ -41,7 +41,6 @@ use stdClass;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class course_cockpit implements renderable, templatable {
-
     /**
      * Create the cockpit renderable.
      *
@@ -111,12 +110,16 @@ class course_cockpit implements renderable, templatable {
             $exported->isactive = false;
         }
 
-        $exported->activityurl = (new moodle_url('/mod/' . $item['modname'] . '/view.php',
-            ['id' => $item['cmid']]))->out(false);
+        $exported->activityurl = (new moodle_url(
+            '/mod/' . $item['modname'] . '/view.php',
+            ['id' => $item['cmid']]
+        ))->out(false);
 
         if ($this->canmanageprofile) {
-            $exported->editurl = (new moodle_url('/local/ai_task_guide/manage_profile.php',
-                ['cmid' => $item['cmid']]))->out(false);
+            $exported->editurl = (new moodle_url(
+                '/local/ai_task_guide/manage_profile.php',
+                ['cmid' => $item['cmid']]
+            ))->out(false);
         }
 
         return $exported;

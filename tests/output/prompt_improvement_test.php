@@ -24,7 +24,6 @@
 
 namespace local_ai_task_guide\output;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see prompt_improvement}.
@@ -32,12 +31,16 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\prompt_improvement
  */
 final class prompt_improvement_test extends \advanced_testcase {
-
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
     }
 
+    /**
+     * Get the core renderer used by template tests.
+     *
+     * @return \renderer_base
+     */
     private function renderer(): \renderer_base {
         global $PAGE;
         return $PAGE->get_renderer('core');

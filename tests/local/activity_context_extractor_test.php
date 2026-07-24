@@ -41,7 +41,6 @@ require_once(__DIR__ . '/../fixtures/multimodal_spike_image.php');
  * @covers \local_ai_task_guide\local\activity_context_extractor
  */
 final class activity_context_extractor_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

@@ -24,7 +24,6 @@
 
 namespace local_ai_task_guide;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for callbacks in lib.php.
@@ -32,7 +31,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers ::local_ai_task_guide_extend_settings_navigation
  */
 final class lib_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

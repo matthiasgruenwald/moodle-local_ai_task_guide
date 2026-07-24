@@ -46,7 +46,6 @@ use local_ai_task_guide\aufgabenprofil;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class get_plenumsphase_status extends external_api {
-
     /**
      * Describes the input parameters.
      *

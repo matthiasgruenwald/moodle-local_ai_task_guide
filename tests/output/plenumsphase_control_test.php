@@ -32,7 +32,6 @@ namespace local_ai_task_guide\output;
 use local_ai_task_guide\aufgabenprofil;
 use moodle_url;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see plenumsphase_control}.
@@ -40,7 +39,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\plenumsphase_control
  */
 final class plenumsphase_control_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -129,8 +127,11 @@ final class plenumsphase_control_test extends \advanced_testcase {
         $control = new plenumsphase_control(7, $profile, $returnurl);
         $data = $control->export_for_template($PAGE->get_renderer('core'));
 
-        $expected = get_string('plenumsphase_status_locked_until', 'local_ai_task_guide',
-            userdate($profile->get('lockeduntil'), get_string('strftimetime24', 'langconfig')));
+        $expected = get_string(
+            'plenumsphase_status_locked_until',
+            'local_ai_task_guide',
+            userdate($profile->get('lockeduntil'), get_string('strftimetime24', 'langconfig'))
+        );
         $this->assertTrue($data->locked);
         $this->assertSame($expected, $data->statustext);
     }

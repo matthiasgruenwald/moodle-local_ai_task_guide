@@ -79,8 +79,7 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot {
     width: 1.5rem;
     height: 1.5rem;
     border-radius: 50%;
-    background: currentColor;
-    opacity: 0.2;
+    object-fit: cover;
 }
 
 /**
@@ -144,11 +143,11 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message {
     max-width: 85%;
-    white-space: pre-wrap;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message-student {
     align-self: flex-end;
+    white-space: pre-wrap;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message-bot {

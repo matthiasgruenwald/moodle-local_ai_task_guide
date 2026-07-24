@@ -36,7 +36,6 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see send_message}.
@@ -44,7 +43,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\external\send_message
  */
 final class send_message_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -103,6 +101,28 @@ final class send_message_test extends \advanced_testcase {
      */
     private function pdf_data_uri(): string {
         return 'data:application/pdf;base64,JVBERi0xLjQK';
+    }
+
+    /**
+     * Bot responses returned to the live chat use Moodle's text filters too.
+     */
+    public function test_bot_response_is_formatted_with_moodle_filters(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => 2]);
+        $conversation->create();
+        $botmessage = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_BOT,
+            'message' => 'Formel \\( f(x) = ax^2 + bx + c \\)',
+        ]);
+        $botmessage->create();
+
+        $method = new \ReflectionMethod(send_message::class, 'message_to_external');
+        $formatted = $method->invoke(null, $botmessage, \context_module::instance($cmid));
+
+        $this->assertStringContainsString('filter_mathjaxloader_equation', $formatted['message']);
+        $this->assertStringContainsString('\\( f(x) = ax^2 + bx + c \\)', $formatted['message']);
+        $this->assertDebuggingNotCalled();
     }
 
     /**
@@ -185,7 +205,9 @@ final class send_message_test extends \advanced_testcase {
         $this->setUser($student);
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessageMatches('/' . preg_quote(get_string('aufgabenbot_error_noaccess', 'local_ai_task_guide'), '/') . '/');
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_noaccess', 'local_ai_task_guide'), '/') . '/'
+        );
         send_message::execute($cmid, 'Hallo Aufgabenbot!');
     }
 
@@ -273,7 +295,9 @@ final class send_message_test extends \advanced_testcase {
         $this->setUser($student);
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessageMatches('/' . preg_quote(get_string('aufgabenbot_emptymessage', 'local_ai_task_guide'), '/') . '/');
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_emptymessage', 'local_ai_task_guide'), '/') . '/'
+        );
         send_message::execute($cmid, '   ');
 
         $this->assertNull(conversation::get_for_cmid_and_user($cmid, (int) $student->id));

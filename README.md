@@ -25,6 +25,13 @@ Auth/Caps, DB-Zugriff, AI-Connector/Logging, Chat-UI-Muster und Kontextzugriff k
 aus Moodle-Core, `local_ai_manager` und `block_ai_chat`. Siehe ADR 0009, Abschnitt
 „Was Moodle/Plugins liefern".
 
+## Chat-Oberfläche
+
+Die Oberfläche der KI-Aufgabenhilfe übernimmt bewusst Aufbau und Stil von
+`block_ai_chat`, bleibt aber ein eigenes Widget mit eigenem Verlauf und Aufgabenprofil.
+`block_ai_chat` ist keine Plugin-Abhängigkeit: Bei dessen Updates wird die lokale
+Oberfläche manuell gegen die aktuelle Referenz abgeglichen und bei Bedarf angepasst.
+
 ## Sprachen
 
 Moodles Plugin-Richtlinie empfiehlt, nur `lang/en` mitzuliefern und Übersetzungen über

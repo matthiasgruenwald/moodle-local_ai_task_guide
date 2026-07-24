@@ -34,6 +34,7 @@
  */
 
 import {call as fetchMany} from 'core/ajax';
+import {notifyFilterContentUpdated} from 'core_filters/events';
 import {addNotification, exception as displayException} from 'core/notification';
 import {get_string as getString} from 'core/str';
 
@@ -330,7 +331,7 @@ const appendMessage = (messagesEl, sender, text, attachment = '') => {
     }
 
     if (text !== '') {
-        const textEl = document.createElement('span');
+        const textEl = document.createElement('div');
         if (sender === 'bot') {
             // Bot replies arrive as HTML from the AI tool — render them as such,
             // analog block_ai_chat/reply.mustache's `{{{text}}}` (issue #21).
@@ -343,6 +344,7 @@ const appendMessage = (messagesEl, sender, text, attachment = '') => {
     }
 
     messagesEl.appendChild(item);
+    notifyFilterContentUpdated([item]);
     messagesEl.scrollTop = messagesEl.scrollHeight;
 };
 

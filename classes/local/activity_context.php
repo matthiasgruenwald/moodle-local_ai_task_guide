@@ -35,15 +35,19 @@ namespace local_ai_task_guide\local;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class activity_context {
-
     /**
+     * Create an activity context value.
+     *
      * @param string $title The activity's display title.
      * @param string $description The extracted instruction/description as plain text (may be empty).
      * @param activity_context_image[] $images Embedded images, in encounter order, readable or not.
      */
     public function __construct(
+        /** @var string The activity display title. */
         public readonly string $title,
+        /** @var string The extracted activity description. */
         public readonly string $description,
+        /** @var activity_context_image[] The embedded images. */
         public readonly array $images,
     ) {
     }

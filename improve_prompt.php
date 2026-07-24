@@ -46,8 +46,12 @@ $manageurl = new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' =
 $profile = aufgabenprofil::get_for_cmid($cmid);
 
 if (!$profile || trim((string) $profile->get('prompt')) === '') {
-    redirect($manageurl, get_string('improve_prompt_error_noprompt', 'local_ai_task_guide'), null,
-        \core\output\notification::NOTIFY_ERROR);
+    redirect(
+        $manageurl,
+        get_string('improve_prompt_error_noprompt', 'local_ai_task_guide'),
+        null,
+        \core\output\notification::NOTIFY_ERROR
+    );
 }
 
 if ($action === 'accept') {
@@ -61,8 +65,12 @@ if ($action === 'accept') {
         $profile->save();
     }
 
-    redirect($manageurl, get_string('improve_prompt_accepted', 'local_ai_task_guide'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        $manageurl,
+        get_string('improve_prompt_accepted', 'local_ai_task_guide'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // Build improvement request and call the AI.
@@ -76,8 +84,12 @@ $aimanager = new \local_ai_manager\manager('singleprompt');
 $result    = $aimanager->perform_request($improvementprompt, 'local_ai_task_guide', $context->id);
 
 if ($result->get_code() !== 200) {
-    redirect($manageurl, get_string('improve_prompt_error_generic', 'local_ai_task_guide'), null,
-        \core\output\notification::NOTIFY_ERROR);
+    redirect(
+        $manageurl,
+        get_string('improve_prompt_error_generic', 'local_ai_task_guide'),
+        null,
+        \core\output\notification::NOTIFY_ERROR
+    );
 }
 
 // The AI sometimes wraps its answer in HTML/Markdown despite being told not to (issue #19

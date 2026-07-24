@@ -53,7 +53,6 @@ use moodle_exception;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class send_message extends external_api {
-
     /**
      * Describes the input parameters.
      *
@@ -168,7 +167,7 @@ class send_message extends external_api {
 
         return [
             'studentmessage' => self::message_to_external($studentmessage),
-            'botmessage' => self::message_to_external($botmessage),
+            'botmessage' => self::message_to_external($botmessage, $context),
         ];
     }
 
@@ -287,11 +286,16 @@ class send_message extends external_api {
      * @param message $message The message to convert.
      * @return array The external structure representation.
      */
-    private static function message_to_external(message $message): array {
+    private static function message_to_external(message $message, ?context_module $context = null): array {
+        $text = (string) $message->get('message');
+        if ($message->get('sender') === message::SENDER_BOT && $context !== null) {
+            $text = format_text($text, FORMAT_HTML, ['context' => $context]);
+        }
+
         return [
             'id' => (int) $message->get('id'),
             'sender' => $message->get('sender'),
-            'message' => $message->get('message'),
+            'message' => $text,
             'attachment' => (string) $message->get('attachment'),
             'attachmenttype' => (string) $message->get('attachmenttype'),
             'timecreated' => (int) $message->get('timecreated'),

@@ -36,7 +36,6 @@ use local_ai_task_guide\message;
 use moodle_url;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see dashboard_chats}.
@@ -44,7 +43,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\dashboard_chats
  */
 final class dashboard_chats_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -221,10 +219,16 @@ final class dashboard_chats_test extends \advanced_testcase {
         global $PAGE;
 
         $imagemessage = $this->fake_message(
-            message::SENDER_STUDENT, 'Hier mein Foto', 'data:image/png;base64,AAAA', message::ATTACHMENTTYPE_IMAGE
+            message::SENDER_STUDENT,
+            'Hier mein Foto',
+            'data:image/png;base64,AAAA',
+            message::ATTACHMENTTYPE_IMAGE
         );
         $pdfmessage = $this->fake_message(
-            message::SENDER_STUDENT, 'Hier meine Datei', 'data:image/png;base64,BBBB', message::ATTACHMENTTYPE_PDF
+            message::SENDER_STUDENT,
+            'Hier meine Datei',
+            'data:image/png;base64,BBBB',
+            message::ATTACHMENTTYPE_PDF
         );
         $group = $this->fake_group(1, 'Lea Lehrer', [$imagemessage, $pdfmessage], 100);
 
@@ -270,8 +274,13 @@ final class dashboard_chats_test extends \advanced_testcase {
         global $PAGE;
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([], null, $baseurl, schuelerchat_overview::SORTBY_LASTACTIVITY,
-            schuelerchat_overview::SORTDIR_DESC);
+        $widget = new dashboard_chats(
+            [],
+            null,
+            $baseurl,
+            schuelerchat_overview::SORTBY_LASTACTIVITY,
+            schuelerchat_overview::SORTDIR_DESC
+        );
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertCount(3, $data->sortcontrols);
@@ -298,8 +307,13 @@ final class dashboard_chats_test extends \advanced_testcase {
         global $PAGE;
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([], null, $baseurl, schuelerchat_overview::SORTBY_LASTNAME,
-            schuelerchat_overview::SORTDIR_ASC);
+        $widget = new dashboard_chats(
+            [],
+            null,
+            $baseurl,
+            schuelerchat_overview::SORTBY_LASTNAME,
+            schuelerchat_overview::SORTDIR_ASC
+        );
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $active = array_values(array_filter($data->sortcontrols, fn($control) => $control->isactive));
@@ -317,8 +331,13 @@ final class dashboard_chats_test extends \advanced_testcase {
         global $PAGE;
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([], null, $baseurl, schuelerchat_overview::SORTBY_LASTACTIVITY,
-            schuelerchat_overview::SORTDIR_DESC);
+        $widget = new dashboard_chats(
+            [],
+            null,
+            $baseurl,
+            schuelerchat_overview::SORTBY_LASTACTIVITY,
+            schuelerchat_overview::SORTDIR_DESC
+        );
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $active = array_values(array_filter($data->sortcontrols, fn($control) => $control->isactive))[0];
@@ -393,8 +412,13 @@ final class dashboard_chats_test extends \advanced_testcase {
             'sortby' => schuelerchat_overview::SORTBY_FIRSTNAME,
             'sortdir' => schuelerchat_overview::SORTDIR_ASC,
         ]);
-        $widget = new dashboard_chats([$group], null, $baseurl, schuelerchat_overview::SORTBY_FIRSTNAME,
-            schuelerchat_overview::SORTDIR_ASC);
+        $widget = new dashboard_chats(
+            [$group],
+            null,
+            $baseurl,
+            schuelerchat_overview::SORTBY_FIRSTNAME,
+            schuelerchat_overview::SORTDIR_ASC
+        );
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertStringContainsString('sortby=' . schuelerchat_overview::SORTBY_FIRSTNAME, $data->students[0]->selecturl);

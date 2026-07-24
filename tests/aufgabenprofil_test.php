@@ -28,7 +28,6 @@
 
 namespace local_ai_task_guide;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see aufgabenprofil}.
@@ -36,7 +35,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\aufgabenprofil
  */
 final class aufgabenprofil_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -147,6 +145,7 @@ final class aufgabenprofil_test extends \advanced_testcase {
             $profile->activate();
         } catch (\moodle_exception $e) {
             // Expected — assert the persisted state was not changed.
+            $this->assertNotEmpty($e->getMessage());
         }
 
         $reloaded = new aufgabenprofil($profile->get('id'));
@@ -220,10 +219,10 @@ final class aufgabenprofil_test extends \advanced_testcase {
     public function test_full_lifecycle_no_profile_draft_active_blocked_active_draft(): void {
         $cmid = 108;
 
-        // Kein Profil.
+        // State: no profile.
         $this->assertNull(aufgabenprofil::get_for_cmid($cmid));
 
-        // -> draft (incomplete, no prompt yet).
+        // State: draft (incomplete, no prompt yet).
         $profile = new aufgabenprofil(0, $this->draft_record($cmid));
         $profile->save();
         $this->assertSame(aufgabenprofil::STATUS_DRAFT, $profile->get('status'));
@@ -233,6 +232,7 @@ final class aufgabenprofil_test extends \advanced_testcase {
             $profile->activate();
             $this->fail('Activation without Aufgabenprompt should have thrown.');
         } catch (\moodle_exception $e) {
+            $this->assertNotEmpty($e->getMessage());
             $this->assertSame(aufgabenprofil::STATUS_DRAFT, $profile->get('status'));
         }
 
@@ -242,7 +242,7 @@ final class aufgabenprofil_test extends \advanced_testcase {
         $profile->activate();
         $this->assertTrue($profile->is_active());
 
-        // active -> draft, data retained.
+        // State transition: active -> draft, data retained.
         $profile->deactivate();
         $this->assertFalse($profile->is_active());
         $this->assertSame('Begleite die Lernenden bei der Textanalyse.', $profile->get('prompt'));

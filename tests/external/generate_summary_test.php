@@ -39,7 +39,6 @@ use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
 use local_ai_task_guide\summary;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see generate_summary}.
@@ -47,7 +46,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\external\generate_summary
  */
 final class generate_summary_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -299,6 +297,7 @@ final class generate_summary_test extends \advanced_testcase {
             $this->fail('Teacher without editing rights must not be blocked by a capability error.');
         } catch (\moodle_exception $e) {
             // Expected: the unconfigured AI round trip fails past the gates.
+            $this->assertNotEmpty($e->getMessage());
         }
 
         $reloaded = new aufgabenprofil($profile->get('id'));

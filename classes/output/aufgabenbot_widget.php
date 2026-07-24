@@ -24,8 +24,10 @@
 
 namespace local_ai_task_guide\output;
 
+use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 use renderable;
 use templatable;
@@ -43,7 +45,6 @@ use stdClass;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class aufgabenbot_widget implements renderable, templatable {
-
     /**
      * Create the widget.
      *
@@ -72,6 +73,7 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->title = $title !== '' ? $title : get_string('aufgabenbot_defaulttitle', 'local_ai_task_guide');
         $data->hint = $hint !== '' ? $hint : get_string('aufgabenbot_defaulthint', 'local_ai_task_guide');
         $data->icon = $icon !== '' ? $icon : null;
+        $data->iconurl = avatar_library::get_url($icon, $output)->out(false);
         $data->opentitle = get_string('aufgabenbot_opentitle', 'local_ai_task_guide');
         $data->closetitle = get_string('aufgabenbot_close', 'local_ai_task_guide');
         $data->sendtitle = get_string('aufgabenbot_send', 'local_ai_task_guide');
@@ -109,12 +111,16 @@ class aufgabenbot_widget implements renderable, templatable {
             return [];
         }
 
-        return array_map(function(message $message): stdClass {
+        $context = context_module::instance($this->cmid);
+
+        return array_map(function (message $message) use ($context): stdClass {
             $sender = (string) $message->get('sender');
 
             $data = new stdClass();
             $data->sender = $sender;
-            $data->message = (string) $message->get('message');
+            $data->message = $sender === message::SENDER_BOT
+                ? format_text((string) $message->get('message'), FORMAT_HTML, ['context' => $context])
+                : (string) $message->get('message');
             $data->attachment = (string) $message->get('attachment');
             $data->hasattachment = $data->attachment !== '';
             $data->isstudent = $sender === message::SENDER_STUDENT;

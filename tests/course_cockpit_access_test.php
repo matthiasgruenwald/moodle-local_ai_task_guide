@@ -30,7 +30,6 @@
 
 namespace local_ai_task_guide;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for the Kurs-Cockpit capability matrix at course context.
@@ -38,7 +37,6 @@ defined('MOODLE_INTERNAL') || die();
  * @coversNothing
  */
 final class course_cockpit_access_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

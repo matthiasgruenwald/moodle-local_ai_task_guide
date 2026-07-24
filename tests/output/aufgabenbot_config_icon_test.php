@@ -24,7 +24,6 @@
 
 namespace local_ai_task_guide\output;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see aufgabenbot_config_icon}.
@@ -32,7 +31,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\aufgabenbot_config_icon
  */
 final class aufgabenbot_config_icon_test extends \advanced_testcase {
-
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();

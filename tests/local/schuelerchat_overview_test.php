@@ -33,7 +33,6 @@ namespace local_ai_task_guide\local;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see schuelerchat_overview}.
@@ -41,7 +40,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\local\schuelerchat_overview
  */
 final class schuelerchat_overview_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -82,7 +80,7 @@ final class schuelerchat_overview_test extends \advanced_testcase {
         $message->create();
 
         if ($timecreated !== null) {
-            // persistent::update() always overwrites timecreated/timemodified with
+            // Persistent::update() always overwrites timecreated/timemodified with
             // time(), so a direct DB write is the only way to backdate a message
             // deterministically in a test.
             global $DB;

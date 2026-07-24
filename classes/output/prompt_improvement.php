@@ -39,15 +39,19 @@ use templatable;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class prompt_improvement implements renderable, templatable {
-
     /**
+     * Create the prompt improvement view.
+     *
      * @param string $originalprompt The current prompt stored in the Aufgabenprofil.
      * @param string $improvedprompt The AI-generated improvement suggestion.
      * @param int    $cmid           The course module id of the activity.
      */
     public function __construct(
+        /** @var string The current prompt. */
         private readonly string $originalprompt,
+        /** @var string The AI-generated improvement suggestion. */
         private readonly string $improvedprompt,
+        /** @var int The course module id. */
         private readonly int $cmid,
     ) {
     }

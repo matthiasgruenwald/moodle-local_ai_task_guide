@@ -54,7 +54,6 @@ use stored_file;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class activity_context_extractor {
-
     /**
      * Editor fields checked for description text and embedded files, in order of appearance
      * in the assembled description. `content` (e.g. mod_page's page body) is the activity's

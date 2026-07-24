@@ -30,9 +30,9 @@ namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see aufgabenbot_widget}.
@@ -40,7 +40,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\aufgabenbot_widget
  */
 final class aufgabenbot_widget_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -71,6 +70,25 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertSame('Mathe-Coach', $data->title);
         $this->assertSame('Frag mich, wenn du nicht weiterkommst!', $data->hint);
         $this->assertSame('robot', $data->icon);
+    }
+
+    /**
+     * An invalid or removed profile value is rendered with the built-in fallback URL.
+     */
+    public function test_widget_exports_resolved_fallback_avatar_url(): void {
+        global $PAGE;
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => 7,
+            'prompt' => 'Hilf bei Bruchrechnen.',
+            'icon' => 'slot1',
+        ]);
+
+        $widget = new aufgabenbot_widget(7, $profile);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertSame(avatar_library::FALLBACK_1, avatar_library::resolve('slot1'));
+        $this->assertStringContainsString('fallback1', $data->iconurl);
     }
 
     /**
@@ -180,10 +198,14 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_widget_exports_current_students_existing_conversation_messages(): void {
         global $PAGE;
 
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
         $student = $this->getDataGenerator()->create_user();
         $this->setUser($student);
 
-        $conversation = new conversation(0, (object) ['cmid' => 7, 'userid' => $student->id]);
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
         $conversation->create();
         (new message(0, (object) [
             'conversationid' => $conversation->get('id'),
@@ -196,8 +218,8 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
             'message' => 'Meine erste Antwort.',
         ]))->create();
 
-        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $widget = new aufgabenbot_widget(7, $profile);
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $widget = new aufgabenbot_widget($cmid, $profile);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertCount(2, $data->messages);
@@ -215,10 +237,14 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_widget_renders_existing_conversation_with_attachment_in_order(): void {
         global $PAGE;
 
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
         $student = $this->getDataGenerator()->create_user();
         $this->setUser($student);
 
-        $conversation = new conversation(0, (object) ['cmid' => 7, 'userid' => $student->id]);
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
         $conversation->create();
         (new message(0, (object) [
             'conversationid' => $conversation->get('id'),
@@ -233,9 +259,9 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
             'message' => 'Danke fuer das Bild.',
         ]))->create();
 
-        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
         $renderer = $PAGE->get_renderer('local_ai_task_guide');
-        $html = $renderer->render_aufgabenbot(7, $profile);
+        $html = $renderer->render_aufgabenbot($cmid, $profile);
 
         $studentpos = strpos($html, 'Hier mein Foto.');
         $attachmentpos = strpos($html, 'src="data:image/png;base64,iVBORw0KGgo="');
@@ -257,10 +283,14 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_widget_renders_bot_messages_as_html_and_escapes_student_messages(): void {
         global $PAGE;
 
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
         $student = $this->getDataGenerator()->create_user();
         $this->setUser($student);
 
-        $conversation = new conversation(0, (object) ['cmid' => 7, 'userid' => $student->id]);
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
         $conversation->create();
         (new message(0, (object) [
             'conversationid' => $conversation->get('id'),
@@ -273,13 +303,42 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
             'message' => '<p>Antwort</p>',
         ]))->create();
 
-        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $widget = new aufgabenbot_widget(7, $profile);
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $widget = new aufgabenbot_widget($cmid, $profile);
         $renderer = $PAGE->get_renderer('core');
         $data = $widget->export_for_template($renderer);
         $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
 
         $this->assertStringContainsString('<p>Antwort</p>', $html);
         $this->assertStringContainsString('&lt;b&gt;Hallo&lt;/b&gt;', $html);
+    }
+
+    /**
+     * Bot messages are passed through Moodle's text filters, including MathJax.
+     */
+    public function test_widget_formats_bot_math_with_moodle_filters(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
+        $conversation->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_BOT,
+            'message' => 'Formel \\( f(x) = ax^2 + bx + c \\)',
+        ]))->create();
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $widget = new aufgabenbot_widget($cmid, $profile);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertStringContainsString('filter_mathjaxloader_equation', $data->messages[0]->message);
+        $this->assertStringContainsString('\\( f(x) = ax^2 + bx + c \\)', $data->messages[0]->message);
+        $this->assertDebuggingNotCalled();
     }
 }

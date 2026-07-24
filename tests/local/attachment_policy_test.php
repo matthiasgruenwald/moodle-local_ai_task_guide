@@ -32,7 +32,6 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\message;
 use moodle_exception;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see attachment_policy}.
@@ -40,7 +39,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\local\attachment_policy
  */
 final class attachment_policy_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
