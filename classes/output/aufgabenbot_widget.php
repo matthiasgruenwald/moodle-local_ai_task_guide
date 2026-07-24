@@ -24,6 +24,7 @@
 
 namespace local_ai_task_guide\output;
 
+use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\avatar_library;
@@ -111,12 +112,16 @@ class aufgabenbot_widget implements renderable, templatable {
             return [];
         }
 
-        return array_map(function(message $message): stdClass {
+        $context = context_module::instance($this->cmid);
+
+        return array_map(function(message $message) use ($context): stdClass {
             $sender = (string) $message->get('sender');
 
             $data = new stdClass();
             $data->sender = $sender;
-            $data->message = (string) $message->get('message');
+            $data->message = $sender === message::SENDER_BOT
+                ? format_text((string) $message->get('message'), FORMAT_HTML, ['context' => $context])
+                : (string) $message->get('message');
             $data->attachment = (string) $message->get('attachment');
             $data->hasattachment = $data->attachment !== '';
             $data->isstudent = $sender === message::SENDER_STUDENT;

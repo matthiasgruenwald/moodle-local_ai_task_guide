@@ -146,5 +146,10 @@ function xmldb_local_ai_task_guide_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026072300, 'local', 'ai_task_guide');
     }
 
+    if ($oldversion < 2026072301) {
+        // Code-only compatibility update for Moodle's format_text() options contract.
+        upgrade_plugin_savepoint(true, 2026072301, 'local', 'ai_task_guide');
+    }
+
     return true;
 }

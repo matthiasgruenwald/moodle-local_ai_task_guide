@@ -106,6 +106,28 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
+     * Bot responses returned to the live chat use Moodle's text filters too.
+     */
+    public function test_bot_response_is_formatted_with_moodle_filters(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => 2]);
+        $conversation->create();
+        $botmessage = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_BOT,
+            'message' => 'Formel \\( f(x) = ax^2 + bx + c \\)',
+        ]);
+        $botmessage->create();
+
+        $method = new \ReflectionMethod(send_message::class, 'message_to_external');
+        $formatted = $method->invoke(null, $botmessage, \context_module::instance($cmid));
+
+        $this->assertStringContainsString('filter_mathjaxloader_equation', $formatted['message']);
+        $this->assertStringContainsString('\\( f(x) = ax^2 + bx + c \\)', $formatted['message']);
+        $this->assertDebuggingNotCalled();
+    }
+
+    /**
      * Set up a student enrolled in a course with an active Aufgabenprofil and the given upload mode,
      * returning the cmid ready for {@see send_message::execute()}.
      *

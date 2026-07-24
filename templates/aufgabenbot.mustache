@@ -109,7 +109,7 @@
                     {{#hasattachment}}
                         <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
                     {{/hasattachment}}
-                    <span>{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</span>
+                    <div class="aufgabenbot-message-text">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
                 </li>
             {{/messages}}
         </ul>
