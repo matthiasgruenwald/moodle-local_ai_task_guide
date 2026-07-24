@@ -45,7 +45,6 @@ use stdClass;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class aufgabenbot_widget implements renderable, templatable {
-
     /**
      * Create the widget.
      *
@@ -114,7 +113,7 @@ class aufgabenbot_widget implements renderable, templatable {
 
         $context = context_module::instance($this->cmid);
 
-        return array_map(function(message $message) use ($context): stdClass {
+        return array_map(function (message $message) use ($context): stdClass {
             $sender = (string) $message->get('sender');
 
             $data = new stdClass();

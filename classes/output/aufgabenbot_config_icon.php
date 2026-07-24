@@ -40,11 +40,13 @@ use stdClass;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class aufgabenbot_config_icon implements renderable, templatable {
-
     /**
+     * Create the Aufgabenbot configuration icon.
+     *
      * @param int $cmid The course module id this icon belongs to.
      */
     public function __construct(
+        /** @var int The course module id. */
         private readonly int $cmid
     ) {
     }

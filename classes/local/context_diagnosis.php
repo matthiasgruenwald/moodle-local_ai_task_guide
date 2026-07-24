@@ -35,7 +35,6 @@ namespace local_ai_task_guide\local;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class context_diagnosis {
-
     /** @var string All required context is present. */
     const LEVEL_GREEN  = 'green';
 
@@ -53,11 +52,15 @@ final class context_diagnosis {
     ];
 
     /**
+     * Create a diagnosis result.
+     *
      * @param string $overalllevel The worst level across all findings (LEVEL_* constant).
      * @param array  $findings     Each entry: ['level' => string, 'langkey' => string].
      */
     private function __construct(
+        /** @var string The worst diagnosis level. */
         private readonly string $overalllevel,
+        /** @var array The diagnosis findings. */
         private readonly array $findings,
     ) {
     }

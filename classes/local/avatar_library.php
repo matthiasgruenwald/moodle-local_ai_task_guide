@@ -32,7 +32,6 @@ use renderer_base;
  * Resolves profile avatar selections to either a shipped asset or an admin file.
  */
 final class avatar_library {
-
     /** @var string First shipped fallback avatar. */
     public const FALLBACK_1 = 'fallback1';
 

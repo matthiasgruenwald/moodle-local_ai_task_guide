@@ -41,7 +41,6 @@ use stdClass;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class plenumsphase_control implements renderable, templatable {
-
     /**
      * Create the control.
      *
@@ -67,8 +66,11 @@ class plenumsphase_control implements renderable, templatable {
         if (!$locked) {
             $statustext = get_string('plenumsphase_status_unlocked', 'local_ai_task_guide');
         } else if ($lockeduntil > 0) {
-            $statustext = get_string('plenumsphase_status_locked_until', 'local_ai_task_guide',
-                userdate($lockeduntil, get_string('strftimetime24', 'langconfig')));
+            $statustext = get_string(
+                'plenumsphase_status_locked_until',
+                'local_ai_task_guide',
+                userdate($lockeduntil, get_string('strftimetime24', 'langconfig'))
+            );
         } else {
             $statustext = get_string('plenumsphase_status_locked', 'local_ai_task_guide');
         }
@@ -83,8 +85,11 @@ class plenumsphase_control implements renderable, templatable {
         $data->locklabel = get_string('plenumsphase_lock', 'local_ai_task_guide');
         $data->unlocklabel = get_string('plenumsphase_unlock', 'local_ai_task_guide');
         $data->durationlabel = get_string('plenumsphase_duration_label', 'local_ai_task_guide');
-        $data->durationhelp = get_string('plenumsphase_duration_help', 'local_ai_task_guide',
-            aufgabenprofil::MAX_AUTOUNLOCK_MINUTES);
+        $data->durationhelp = get_string(
+            'plenumsphase_duration_help',
+            'local_ai_task_guide',
+            aufgabenprofil::MAX_AUTOUNLOCK_MINUTES
+        );
         $data->maxminutes = aufgabenprofil::MAX_AUTOUNLOCK_MINUTES;
 
         return $data;

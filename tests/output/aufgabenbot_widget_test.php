@@ -33,7 +33,6 @@ use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see aufgabenbot_widget}.
@@ -41,7 +40,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\aufgabenbot_widget
  */
 final class aufgabenbot_widget_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

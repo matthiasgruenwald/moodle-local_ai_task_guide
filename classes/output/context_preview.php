@@ -41,13 +41,16 @@ use stdClass;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class context_preview implements renderable, templatable {
-
     /**
+     * Create the context preview.
+     *
      * @param activity_context $context   The extracted activity context to display.
      * @param context_diagnosis $diagnosis The computed diagnosis for this context.
      */
     public function __construct(
+        /** @var activity_context The extracted activity context. */
         private readonly activity_context $context,
+        /** @var context_diagnosis The diagnosis for the activity context. */
         private readonly context_diagnosis $diagnosis,
     ) {
     }

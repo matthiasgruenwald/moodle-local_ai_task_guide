@@ -31,7 +31,6 @@ namespace local_ai_task_guide\local;
 
 use local_ai_task_guide\aufgabenprofil;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see profile_transition}.
@@ -39,7 +38,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\local\profile_transition
  */
 final class profile_transition_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

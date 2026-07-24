@@ -28,7 +28,6 @@
 
 namespace local_ai_task_guide;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see conversation} and {@see message}.
@@ -37,7 +36,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\message
  */
 final class conversation_store_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

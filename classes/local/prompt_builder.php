@@ -57,7 +57,6 @@ use local_ai_task_guide\aufgabenprofil;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class prompt_builder {
-
     /**
      * Build the system prompt for the Aufgabenbot conversation context.
      *
@@ -106,7 +105,11 @@ class prompt_builder {
      * @param array $history Prior messages as [['sender' => ..., 'message' => ...], ...], oldest first.
      * @return array The conversationcontext array ready to be passed as a request option.
      */
-    public static function build_conversation_context(aufgabenprofil $profile, activity_context $activitycontext, array $history): array {
+    public static function build_conversation_context(
+        aufgabenprofil $profile,
+        activity_context $activitycontext,
+        array $history
+    ): array {
         $systemprompt = self::build_system_prompt($profile, $activitycontext);
 
         $context = [];

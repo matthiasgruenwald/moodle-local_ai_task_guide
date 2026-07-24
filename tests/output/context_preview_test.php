@@ -28,7 +28,6 @@ use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_image;
 use local_ai_task_guide\local\context_diagnosis;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see context_preview}.
@@ -36,17 +35,26 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\output\context_preview
  */
 final class context_preview_test extends \advanced_testcase {
-
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
     }
 
+    /**
+     * Get the core renderer used by template tests.
+     *
+     * @return \renderer_base
+     */
     private function renderer(): \renderer_base {
         global $PAGE;
         return $PAGE->get_renderer('core');
     }
 
+    /**
+     * Build a diagnosis with no findings.
+     *
+     * @return context_diagnosis
+     */
     private function green_diagnosis(): context_diagnosis {
         $ctx = new activity_context('T', 'D', []);
         return context_diagnosis::build($ctx, 'Prompt.', true, 'Mathebot', 'Hallo!', 'icon1');
@@ -145,11 +153,13 @@ final class context_preview_test extends \advanced_testcase {
      * Die Diagnoselevel-Booleans sind wechselseitig exklusiv (genau einer ist true).
      */
     public function test_export_diagnosis_level_booleans_are_mutually_exclusive(): void {
-        foreach ([
+        foreach (
+            [
             [context_diagnosis::LEVEL_GREEN, new activity_context('T', 'D', []), 'Prompt.', true],
-            [context_diagnosis::LEVEL_YELLOW, new activity_context('T', '', []),  'Prompt.', true],
-            [context_diagnosis::LEVEL_RED,    new activity_context('T', 'D', []), '',        true],
-        ] as [$expectedlevel, $ctx, $prompt, $available]) {
+            [context_diagnosis::LEVEL_YELLOW, new activity_context('T', '', []), 'Prompt.', true],
+            [context_diagnosis::LEVEL_RED, new activity_context('T', 'D', []), '', true],
+            ] as [$expectedlevel, $ctx, $prompt, $available]
+        ) {
             $diag = context_diagnosis::build($ctx, $prompt, $available, 'Mathebot', 'Hallo!', 'icon1');
             $data = (new context_preview($ctx, $diag))->export_for_template($this->renderer());
 

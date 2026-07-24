@@ -43,7 +43,6 @@ use moodle_exception;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class attachment_policy {
-
     /**
      * Validate a student-supplied attachment against the active Aufgabenprofil's Upload-Modus.
      *

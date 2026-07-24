@@ -26,7 +26,6 @@ namespace local_ai_task_guide\form;
 
 use local_ai_task_guide\aufgabenprofil;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see aufgabenprofil_form}.
@@ -34,7 +33,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\form\aufgabenprofil_form
  */
 final class aufgabenprofil_form_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -142,8 +140,11 @@ final class aufgabenprofil_form_test extends \advanced_testcase {
         $this->assertNotFalse($promptindex);
         $this->assertNotFalse($buttonindex);
         $this->assertGreaterThan($promptindex, $buttonindex);
-        $this->assertLessThanOrEqual($promptindex + 2, $buttonindex,
-            'Nur ein Hilfe-Element für "prompt" darf zwischen Aufgabenprompt und "Prüfen & verbessern"-Button stehen.');
+        $this->assertLessThanOrEqual(
+            $promptindex + 2,
+            $buttonindex,
+            'Nur ein Hilfe-Element für "prompt" darf zwischen Aufgabenprompt und "Prüfen & verbessern"-Button stehen.'
+        );
     }
 
     /**

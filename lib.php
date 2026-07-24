@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Serve administrator-managed Aufgabenbot avatars.
  *
@@ -39,10 +37,12 @@ defined('MOODLE_INTERNAL') || die();
 function local_ai_task_guide_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
     require_login();
 
-    if ($context->contextlevel !== CONTEXT_SYSTEM
+    if (
+        $context->contextlevel !== CONTEXT_SYSTEM
             || !in_array($filearea, \local_ai_task_guide\local\avatar_library::get_admin_fileareas(), true)
             || count($args) !== 2
-            || (int) $args[0] !== 0) {
+            || (int) $args[0] !== 0
+    ) {
         return false;
     }
 
@@ -92,8 +92,10 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
         return;
     }
 
-    if (has_capability('local/ai_task_guide:manageprofile', $context)
-            && !$modulesettings->get('local_ai_task_guide_profile_editor')) {
+    if (
+        has_capability('local/ai_task_guide:manageprofile', $context)
+            && !$modulesettings->get('local_ai_task_guide_profile_editor')
+    ) {
         $modulesettings->add(
             get_string('profile_editortitle', 'local_ai_task_guide'),
             new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $PAGE->cm->id]),
@@ -103,8 +105,10 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
         );
     }
 
-    if (has_capability('local/ai_task_guide:viewstudentchats', $context)
-            && !$modulesettings->get('local_ai_task_guide_dashboard')) {
+    if (
+        has_capability('local/ai_task_guide:viewstudentchats', $context)
+            && !$modulesettings->get('local_ai_task_guide_dashboard')
+    ) {
         $modulesettings->add(
             get_string('dashboard_nav', 'local_ai_task_guide'),
             new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => $PAGE->cm->id]),

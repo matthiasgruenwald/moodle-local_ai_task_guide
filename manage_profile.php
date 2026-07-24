@@ -92,8 +92,12 @@ if ($form->is_cancelled()) {
         redirect(new moodle_url('/local/ai_task_guide/improve_prompt.php', ['cmid' => $cmid]));
     }
 
-    redirect($pageurl, get_string('profile_saved', 'local_ai_task_guide'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        $pageurl,
+        get_string('profile_saved', 'local_ai_task_guide'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 echo $OUTPUT->header();

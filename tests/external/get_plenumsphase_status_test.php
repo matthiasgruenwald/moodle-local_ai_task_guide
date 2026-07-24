@@ -32,7 +32,6 @@ namespace local_ai_task_guide\external;
 
 use local_ai_task_guide\aufgabenprofil;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see get_plenumsphase_status}.
@@ -40,7 +39,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\external\get_plenumsphase_status
  */
 final class get_plenumsphase_status_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

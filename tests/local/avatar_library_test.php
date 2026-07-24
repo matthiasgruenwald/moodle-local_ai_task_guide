@@ -26,7 +26,6 @@ namespace local_ai_task_guide\local;
 
 use context_system;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests the built-in and administrator-managed avatar path.
@@ -34,7 +33,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\local\avatar_library
  */
 final class avatar_library_test extends \advanced_testcase {
-
     /**
      * Reset configuration and files between tests.
      */

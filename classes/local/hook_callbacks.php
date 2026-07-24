@@ -45,7 +45,6 @@ use local_ai_task_guide\kurseinstellung;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class hook_callbacks {
-
     /**
      * Inject the Aufgabenbot widget into the footer of activity pages with an active Aufgabenprofil.
      *

@@ -32,7 +32,6 @@ namespace local_ai_task_guide\local;
 
 use local_ai_task_guide\message;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see summary_builder}.
@@ -40,7 +39,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\local\summary_builder
  */
 final class summary_builder_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

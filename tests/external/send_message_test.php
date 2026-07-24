@@ -36,7 +36,6 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see send_message}.
@@ -44,7 +43,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\external\send_message
  */
 final class send_message_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
@@ -207,7 +205,9 @@ final class send_message_test extends \advanced_testcase {
         $this->setUser($student);
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessageMatches('/' . preg_quote(get_string('aufgabenbot_error_noaccess', 'local_ai_task_guide'), '/') . '/');
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_noaccess', 'local_ai_task_guide'), '/') . '/'
+        );
         send_message::execute($cmid, 'Hallo Aufgabenbot!');
     }
 
@@ -295,7 +295,9 @@ final class send_message_test extends \advanced_testcase {
         $this->setUser($student);
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessageMatches('/' . preg_quote(get_string('aufgabenbot_emptymessage', 'local_ai_task_guide'), '/') . '/');
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_emptymessage', 'local_ai_task_guide'), '/') . '/'
+        );
         send_message::execute($cmid, '   ');
 
         $this->assertNull(conversation::get_for_cmid_and_user($cmid, (int) $student->id));

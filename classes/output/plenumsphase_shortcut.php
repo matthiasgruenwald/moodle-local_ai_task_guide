@@ -44,15 +44,19 @@ use stdClass;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class plenumsphase_shortcut implements renderable, templatable {
-
     /**
+     * Create the Plenumsphase shortcut.
+     *
      * @param int $cmid The course module id this shortcut belongs to.
      * @param aufgabenprofil $profile The Aufgabenprofil whose lock state is controlled.
      * @param moodle_url $returnurl Where `plenumsphase.php` redirects back to after toggling the lock.
      */
     public function __construct(
+        /** @var int The course module id. */
         private readonly int $cmid,
+        /** @var aufgabenprofil The profile whose lock state is controlled. */
         private readonly aufgabenprofil $profile,
+        /** @var moodle_url The URL to return to after toggling the lock. */
         private readonly moodle_url $returnurl
     ) {
     }

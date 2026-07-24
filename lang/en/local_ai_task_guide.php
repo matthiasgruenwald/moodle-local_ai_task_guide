@@ -24,211 +24,190 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname'] = 'AI Task Guide';
-
-// Capabilities.
-$string['ai_task_guide:manageprofile'] = 'Manage Aufgabenprofil and context diagnostics';
-$string['ai_task_guide:viewstudentchats'] = 'View Schülerchats for an activity';
+$string['activitycontext_image_unreadable'] = 'Image could not be read';
+$string['activitycontext_image_unsupportedtype'] = 'Image format is not supported';
 $string['ai_task_guide:generatesummary'] = 'Generate and update Unterrichts-Zusammenfassung';
 $string['ai_task_guide:manageplenumsphase'] = 'Start and end the Plenumsphase (Aufgabenbot lock)';
+$string['ai_task_guide:manageprofile'] = 'Manage Aufgabenprofil and context diagnostics';
 $string['ai_task_guide:use'] = 'Use the Aufgabenbot on activity pages';
-
-// Aufgabenprofil: editor and status changes.
-$string['profile_editortitle'] = 'Edit Aufgabenprofil';
-$string['profile_title'] = 'Bot name';
-$string['profile_title_help'] = 'The name under which the Aufgabenbot is shown to students.';
-$string['profile_prompt'] = 'Aufgabenprompt';
-$string['profile_prompt_help'] = 'Required for activation. Describes subject/topic, role of the bot, learning goal, response style, didactics and prohibitions.';
-$string['profile_icon'] = 'Icon/avatar';
-$string['profile_icon_help'] = 'Display symbol shown to students instead of the bot name as the Aufgabenbot\'s avatar.';
+$string['ai_task_guide:viewstudentchats'] = 'View Schülerchats for an activity';
+$string['aufgabenbot_attachment_label_image'] = 'Image';
+$string['aufgabenbot_attachment_label_pdf'] = 'PDF (as image)';
+$string['aufgabenbot_attachment_remove'] = 'Remove attachment';
+$string['aufgabenbot_close'] = 'Close';
+$string['aufgabenbot_defaulthint'] = 'Ask me questions about this task.';
+$string['aufgabenbot_defaulttitle'] = 'Aufgabenbot';
+$string['aufgabenbot_emptymessage'] = 'Please enter a message.';
+$string['aufgabenbot_error_generic'] = 'The Aufgabenbot could not respond right now. Please try again later.';
+$string['aufgabenbot_error_locked'] = 'The Aufgabenbot is locked during the Plenumsphase.';
+$string['aufgabenbot_error_noaccess'] = 'You do not have access to the Aufgabenbot of this activity.';
+$string['aufgabenbot_locked_message'] = 'Your teacher has temporarily locked the chat.';
+$string['aufgabenbot_locked_title'] = 'Plenumsphase active';
+$string['aufgabenbot_messageplaceholder'] = 'Your question about the task …';
+$string['aufgabenbot_messagetoolong'] = 'The message is too long (maximum {$a} characters).';
+$string['aufgabenbot_opentitle'] = 'Open Aufgabenbot';
+$string['aufgabenbot_send'] = 'Send';
+$string['aufgabenbot_systemprompt_description'] = 'Activity description/instruction:
+{$a}';
+$string['aufgabenbot_systemprompt_intro'] = 'You are the Aufgabenbot for the following Moodle activity. Refer only to this task.';
+$string['aufgabenbot_systemprompt_mathmode'] = 'Write mathematical expressions in LaTeX: inline with $...$, displayed with $$...$$.';
+$string['aufgabenbot_systemprompt_title'] = 'Activity title: {$a}';
+$string['aufgabenbot_turnlabel_bot'] = 'Aufgabenbot';
+$string['aufgabenbot_turnlabel_student'] = 'Student';
+$string['aufgabenbot_turnlabel_system'] = 'System';
+$string['aufgabenbot_upload_error_multipage'] = 'Only single-page PDFs can be attached. This file has {$a} pages.';
+$string['aufgabenbot_upload_error_pdflibrary'] = 'The PDF library could not be loaded.';
+$string['aufgabenbot_upload_error_pdfnotallowed'] = 'PDF attachments are not enabled for this task (images only).';
+$string['aufgabenbot_upload_error_processing'] = 'The file could not be processed.';
+$string['aufgabenbot_upload_error_unsupportedtype'] = 'Only images and single-page PDFs can be attached.';
+$string['aufgabenbot_upload_error_uploadnotallowed'] = 'Attachments are not enabled for this task.';
+$string['aufgabenbot_upload_title_files'] = 'Attach image or PDF';
+$string['aufgabenbot_upload_title_images'] = 'Attach image';
+$string['avatar_adminslot'] = 'Administrator avatar slot {$a}';
 $string['avatar_fallback1'] = 'Blue bot (built-in)';
 $string['avatar_fallback2'] = 'Orange bot (built-in)';
-$string['avatar_adminslot'] = 'Administrator avatar slot {$a}';
-$string['settings_avatar_title'] = 'Aufgabenbot avatars';
+$string['cockpit_col_actions'] = 'Actions';
+$string['cockpit_col_module'] = 'Type';
+$string['cockpit_col_name'] = 'Activity';
+$string['cockpit_col_status'] = 'Profile status';
+$string['cockpit_editprofile'] = 'Edit Aufgabenprofil';
+$string['cockpit_empty'] = 'No supported activities found in this course.';
+$string['cockpit_nav'] = 'Aufgabenchatbot: Cockpit';
+$string['cockpit_status_noprofile'] = 'No profile';
+$string['cockpit_title'] = 'Course Cockpit: {$a}';
+$string['coursesetting_enabled'] = 'Use Aufgabenchatbot for activities in this course';
+$string['coursesetting_enabled_help'] = 'When disabled, no Aufgabenchatbot entries (gear menu, gear icon, Aufgabenbot avatar, course cockpit) appear on activities in this course.';
+$string['coursesetting_header'] = 'Aufgabenchatbot';
+$string['dashboard_chats_back'] = 'Back to student list';
+$string['dashboard_chats_empty'] = 'No Schülerchats for this activity yet.';
+$string['dashboard_chats_messagecount'] = '{$a} message(s)';
+$string['dashboard_chats_noselection'] = 'Select a student from the list to see their chat.';
+$string['dashboard_chats_sortby_firstname'] = 'First name';
+$string['dashboard_chats_sortby_lastactivity'] = 'Last activity';
+$string['dashboard_chats_sortby_lastname'] = 'Last name';
+$string['dashboard_editprofile'] = 'Edit Aufgabenprofil';
+$string['dashboard_nav'] = 'Aufgabenchatbot: Dashboard';
+$string['dashboard_plenumsphase'] = 'Plenumsphase';
+$string['dashboard_status_noprofile'] = 'No Aufgabenprofil created yet';
+$string['dashboard_summary_empty'] = 'No Zusammenfassung yet.';
+$string['dashboard_summary_error_generic'] = 'The Zusammenfassung could not be generated right now. Please try again later.';
+$string['dashboard_summary_error_nochats'] = 'There are no Schülerchats yet to summarize.';
+$string['dashboard_summary_focus'] = 'Summary focus used: {$a}';
+$string['dashboard_summary_generate'] = 'Generate Zusammenfassung';
+$string['dashboard_summary_generated'] = 'Zusammenfassung updated.';
+$string['dashboard_summary_meta'] = 'Created by {$a->creator} on {$a->date}';
+$string['dashboard_summary_refresh'] = 'Update Zusammenfassung';
+$string['dashboard_tab_chats'] = 'Schülerchats';
+$string['dashboard_tab_profile'] = 'Aufgabenprofil';
+$string['dashboard_tab_summary'] = 'Zusammenfassung';
+$string['dashboard_tasktext_show'] = 'Show task text';
+$string['dashboard_title'] = 'Aufgabenchatbot Dashboard: {$a}';
+$string['diagnosis_level_green'] = 'Green – context complete';
+$string['diagnosis_level_red'] = 'Red – context unusable';
+$string['diagnosis_level_yellow'] = 'Yellow – context incomplete';
+$string['diagnosis_noidentity'] = 'No display title, icon and opener set – students will not be greeted by the bot and see no name. The bot can currently only respond to questions.';
+$string['diagnosis_noinstruction'] = 'No instruction found in the activity';
+$string['diagnosis_noprompt'] = 'No Aufgabenprompt set (activation blocked)';
+$string['diagnosis_preview_descriptionshow'] = 'Show task description';
+$string['diagnosis_preview_images'] = 'Embedded images ({$a})';
+$string['diagnosis_preview_nodescription'] = '(no instruction)';
+$string['diagnosis_preview_notitle'] = '(no title)';
+$string['diagnosis_preview_title'] = 'Context Preview';
+$string['diagnosis_title'] = 'Context Diagnosis';
+$string['diagnosis_unavailable'] = 'Activity not available (no database record)';
+$string['diagnosis_unreadableimage'] = 'At least one embedded image could not be read';
+$string['error_activatewithoutprompt'] = 'Activation requires a non-empty Aufgabenprompt.';
+$string['error_attachmenttypewithoutattachment'] = 'An attachment type requires an attachment.';
+$string['error_attachmentwithouttype'] = 'An attachment requires an attachment type.';
+$string['error_emptysummary'] = 'A Unterrichts-Zusammenfassung must not be empty.';
+$string['error_invalidattachmenttype'] = 'Invalid attachment type. Allowed values are "image" and "pdf".';
+$string['error_invalidcmid'] = 'Invalid activity (cmid) for the Aufgabenprofil.';
+$string['error_invalidcourseid'] = 'Invalid course for the Aufgabenchatbot course setting.';
+$string['error_invalidsender'] = 'Invalid sender. Allowed values are "student" and "bot".';
+$string['error_invalidstatus'] = 'Invalid Profilstatus. Allowed values are "draft" and "active".';
+$string['error_invaliduploadmode'] = 'Invalid Upload-Modus. Allowed values are "off", "images" and "files".';
+$string['error_noprofile'] = 'No Aufgabenprofil exists for this activity yet.';
+$string['improve_prompt_accept']          = 'Accept improvement suggestion';
+$string['improve_prompt_accepted']        = 'Improvement suggestion accepted.';
+$string['improve_prompt_button']          = 'Check & improve prompt';
+$string['improve_prompt_cancel']          = 'Keep original version';
+$string['improve_prompt_error_generic']   = 'The improvement suggestion could not be generated. Please try again later.';
+$string['improve_prompt_error_noprompt']  = 'The prompt tool requires a non-empty Aufgabenprompt.';
+$string['improve_prompt_original']        = 'Current prompt';
+$string['improve_prompt_suggestion']      = 'Improvement suggestion';
+$string['improve_prompt_title']           = 'Prompt improvement suggestion';
+$string['plenumsphase_duration_help'] = 'At most {$a} minutes. Leave empty for an unbounded lock that you can end manually at any time.';
+$string['plenumsphase_duration_label'] = 'Automatic unlock after (minutes, empty = unbounded)';
+$string['plenumsphase_error_invalidduration'] = 'The duration must be a number between 1 and {$a} minutes (or empty for an unbounded lock).';
+$string['plenumsphase_lock'] = 'Start Plenumsphase';
+$string['plenumsphase_locked_notification'] = 'Plenumsphase started. The Aufgabenbot is now locked for students.';
+$string['plenumsphase_shortcut_button'] = 'Plenumsphase';
+$string['plenumsphase_status_locked'] = 'Plenumsphase active – the Aufgabenbot is locked for students.';
+$string['plenumsphase_status_locked_until'] = 'Plenumsphase active – automatic unlock at {$a}.';
+$string['plenumsphase_status_unlocked'] = 'Plenumsphase not active.';
+$string['plenumsphase_unlock'] = 'End Plenumsphase';
+$string['plenumsphase_unlocked_notification'] = 'Plenumsphase ended. The Aufgabenbot is available for students again.';
+$string['pluginname'] = 'AI Task Guide';
+
+
+$string['privacy:metadata:local_ai_task_guide_conv'] = 'Information about a student\'s Aufgabenbot conversation for one activity.';
+$string['privacy:metadata:local_ai_task_guide_conv:cmid'] = 'The course module id of the activity the conversation belongs to.';
+$string['privacy:metadata:local_ai_task_guide_conv:timecreated'] = 'The time the conversation was created.';
+$string['privacy:metadata:local_ai_task_guide_conv:timemodified'] = 'The time the conversation was last modified.';
+$string['privacy:metadata:local_ai_task_guide_conv:userid'] = 'The id of the user the conversation belongs to.';
+$string['privacy:metadata:local_ai_task_guide_msg'] = 'A single message exchanged in an Aufgabenbot conversation.';
+$string['privacy:metadata:local_ai_task_guide_msg:attachment'] = 'The image/PDF attachment sent with the message, if any.';
+$string['privacy:metadata:local_ai_task_guide_msg:attachmenttype'] = 'The original kind of the attachment (image or pdf).';
+$string['privacy:metadata:local_ai_task_guide_msg:conversationid'] = 'The conversation this message belongs to.';
+$string['privacy:metadata:local_ai_task_guide_msg:message'] = 'The text content of the message.';
+$string['privacy:metadata:local_ai_task_guide_msg:sender'] = 'Whether the message was sent by the student or the bot.';
+$string['privacy:metadata:local_ai_task_guide_msg:timecreated'] = 'The time the message was sent.';
+$string['profile_activate'] = 'Activate Aufgabenbot';
+$string['profile_activated'] = 'Aufgabenprofil activated. The Aufgabenbot is now visible to students.';
+$string['profile_currentstatus'] = 'Profilstatus: {$a}';
+$string['profile_deactivate'] = 'Deactivate Aufgabenbot (back to draft)';
+$string['profile_deactivated'] = 'Aufgabenprofil set back to draft. Chats, summaries and profile data are kept.';
+$string['profile_editor_shortcut'] = 'Aufgabenchatbot: Settings';
+$string['profile_editortitle'] = 'Edit Aufgabenprofil';
+$string['profile_icon'] = 'Icon/avatar';
+$string['profile_icon_help'] = 'Display symbol shown to students instead of the bot name as the Aufgabenbot\'s avatar.';
+$string['profile_mathmode'] = 'Math mode (render formulas as LaTeX)';
+$string['profile_mathmode_help'] = 'Renders mathematical formulas in the chat as LaTeX instead of plain text.';
+$string['profile_opener'] = 'Opener';
+$string['profile_opener_help'] = 'First message from the Aufgabenbot when it is opened.';
+$string['profile_otheroptions'] = 'Other options';
+$string['profile_prompt'] = 'Aufgabenprompt';
+$string['profile_prompt_help'] = 'Required for activation. Describes subject/topic, role of the bot, learning goal, response style, didactics and prohibitions.';
+$string['profile_saved'] = 'Aufgabenprofil saved.';
+$string['profile_status_active'] = 'Active';
+$string['profile_status_draft'] = 'Draft';
+$string['profile_summaryfocus'] = 'Summary focus';
+$string['profile_summaryfocus_help'] = 'Optional weighting hint added to the fixed summary instruction (e.g. weigh student statements more heavily) — it does not replace that instruction. Applies to every Unterrichts-Zusammenfassung generation for this activity.';
+$string['profile_title'] = 'Bot name';
+$string['profile_title_help'] = 'The name under which the Aufgabenbot is shown to students.';
+$string['profile_uploadmode'] = 'Upload mode';
+$string['profile_uploadmode_files'] = 'Images and single-page PDFs';
+$string['profile_uploadmode_help'] = 'Controls which attachments students may add to their messages. "Images and single-page PDFs" converts an attached PDF to an image in the student\'s browser before sending it — only the first page of a PDF is supported as a result; multi-page PDFs are rejected.';
+$string['profile_uploadmode_images'] = 'Images only';
+$string['profile_uploadmode_off'] = 'No attachments';
 $string['settings_avatar_heading'] = 'Administrator avatar library';
 $string['settings_avatar_heading_help'] = 'Upload up to eight system-wide avatars. Profiles that reference a removed avatar use the first built-in fallback automatically.';
 $string['settings_avatar_slot'] = 'Avatar slot {$a}';
 $string['settings_avatar_slot_help'] = 'Optional image used by Aufgabenprofile that select this slot.';
-$string['profile_opener'] = 'Opener';
-$string['profile_opener_help'] = 'First message from the Aufgabenbot when it is opened.';
-$string['profile_summaryfocus'] = 'Summary focus';
-$string['profile_summaryfocus_help'] = 'Optional weighting hint added to the fixed summary instruction (e.g. weigh student statements more heavily) — it does not replace that instruction. Applies to every Unterrichts-Zusammenfassung generation for this activity.';
-$string['profile_uploadmode'] = 'Upload mode';
-$string['profile_uploadmode_help'] = 'Controls which attachments students may add to their messages. "Images and single-page PDFs" converts an attached PDF to an image in the student\'s browser before sending it — only the first page of a PDF is supported as a result; multi-page PDFs are rejected.';
-$string['profile_uploadmode_off'] = 'No attachments';
-$string['profile_uploadmode_images'] = 'Images only';
-$string['profile_uploadmode_files'] = 'Images and single-page PDFs';
-$string['profile_otheroptions'] = 'Other options';
-$string['profile_mathmode'] = 'Math mode (render formulas as LaTeX)';
-$string['profile_mathmode_help'] = 'Renders mathematical formulas in the chat as LaTeX instead of plain text.';
-$string['profile_currentstatus'] = 'Profilstatus: {$a}';
-$string['profile_status_draft'] = 'Draft';
-$string['profile_status_active'] = 'Active';
-$string['profile_activate'] = 'Activate Aufgabenbot';
-$string['profile_activated'] = 'Aufgabenprofil activated. The Aufgabenbot is now visible to students.';
-$string['profile_deactivate'] = 'Deactivate Aufgabenbot (back to draft)';
-$string['profile_deactivated'] = 'Aufgabenprofil set back to draft. Chats, summaries and profile data are kept.';
-$string['profile_saved'] = 'Aufgabenprofil saved.';
-$string['profile_editor_shortcut'] = 'Aufgabenchatbot: Settings';
+$string['settings_avatar_title'] = 'Aufgabenbot avatars';
 
-// Aufgabenprofil: error messages.
-$string['error_activatewithoutprompt'] = 'Activation requires a non-empty Aufgabenprompt.';
-$string['error_invalidcmid'] = 'Invalid activity (cmid) for the Aufgabenprofil.';
-$string['error_invalidcourseid'] = 'Invalid course for the Aufgabenchatbot course setting.';
-$string['error_invalidstatus'] = 'Invalid Profilstatus. Allowed values are "draft" and "active".';
-$string['error_invaliduploadmode'] = 'Invalid Upload-Modus. Allowed values are "off", "images" and "files".';
-$string['error_noprofile'] = 'No Aufgabenprofil exists for this activity yet.';
-$string['error_invalidattachmenttype'] = 'Invalid attachment type. Allowed values are "image" and "pdf".';
-$string['error_attachmentwithouttype'] = 'An attachment requires an attachment type.';
-$string['error_attachmenttypewithoutattachment'] = 'An attachment type requires an attachment.';
-$string['error_emptysummary'] = 'A Unterrichts-Zusammenfassung must not be empty.';
 
-// Aufgabenbot: Anzeige und Chat (#3).
-$string['error_invalidsender'] = 'Invalid sender. Allowed values are "student" and "bot".';
-$string['aufgabenbot_opentitle'] = 'Open Aufgabenbot';
-$string['aufgabenbot_defaulttitle'] = 'Aufgabenbot';
-$string['aufgabenbot_defaulthint'] = 'Ask me questions about this task.';
-$string['aufgabenbot_send'] = 'Send';
-$string['aufgabenbot_messageplaceholder'] = 'Your question about the task …';
-$string['aufgabenbot_close'] = 'Close';
-$string['aufgabenbot_emptymessage'] = 'Please enter a message.';
-$string['aufgabenbot_messagetoolong'] = 'The message is too long (maximum {$a} characters).';
-$string['aufgabenbot_error_generic'] = 'The Aufgabenbot could not respond right now. Please try again later.';
-$string['aufgabenbot_error_noaccess'] = 'You do not have access to the Aufgabenbot of this activity.';
-$string['aufgabenbot_systemprompt_intro'] = 'You are the Aufgabenbot for the following Moodle activity. Refer only to this task.';
-$string['aufgabenbot_systemprompt_title'] = 'Activity title: {$a}';
-$string['aufgabenbot_systemprompt_description'] = 'Activity description/instruction:
-{$a}';
-$string['aufgabenbot_systemprompt_mathmode'] = 'Write mathematical expressions in LaTeX: inline with $...$, displayed with $$...$$.';
-$string['aufgabenbot_turnlabel_student'] = 'Student';
-$string['aufgabenbot_turnlabel_bot'] = 'Aufgabenbot';
-$string['aufgabenbot_turnlabel_system'] = 'System';
-$string['activitycontext_image_unsupportedtype'] = 'Image format is not supported';
-$string['activitycontext_image_unreadable'] = 'Image could not be read';
 
-// Aufgabenbot: student uploads (#5).
-$string['aufgabenbot_upload_title_images'] = 'Attach image';
-$string['aufgabenbot_upload_title_files'] = 'Attach image or PDF';
-$string['aufgabenbot_attachment_remove'] = 'Remove attachment';
-$string['aufgabenbot_attachment_label_image'] = 'Image';
-$string['aufgabenbot_attachment_label_pdf'] = 'PDF (as image)';
-$string['aufgabenbot_upload_error_uploadnotallowed'] = 'Attachments are not enabled for this task.';
-$string['aufgabenbot_upload_error_unsupportedtype'] = 'Only images and single-page PDFs can be attached.';
-$string['aufgabenbot_upload_error_pdfnotallowed'] = 'PDF attachments are not enabled for this task (images only).';
-$string['aufgabenbot_upload_error_multipage'] = 'Only single-page PDFs can be attached. This file has {$a} pages.';
-$string['aufgabenbot_upload_error_pdflibrary'] = 'The PDF library could not be loaded.';
-$string['aufgabenbot_upload_error_processing'] = 'The file could not be processed.';
 
-// Aufgabenchatbot-Dashboard: header, tabs, Schuelerchats, Zusammenfassung (#6).
-$string['dashboard_nav'] = 'Aufgabenchatbot: Dashboard';
-$string['dashboard_title'] = 'Aufgabenchatbot Dashboard: {$a}';
-$string['dashboard_tab_profile'] = 'Aufgabenprofil';
-$string['dashboard_tab_chats'] = 'Schülerchats';
-$string['dashboard_tab_summary'] = 'Zusammenfassung';
-$string['dashboard_editprofile'] = 'Edit Aufgabenprofil';
-$string['dashboard_status_noprofile'] = 'No Aufgabenprofil created yet';
-$string['dashboard_tasktext_show'] = 'Show task text';
-$string['dashboard_plenumsphase'] = 'Plenumsphase';
-$string['dashboard_chats_empty'] = 'No Schülerchats for this activity yet.';
-$string['dashboard_chats_messagecount'] = '{$a} message(s)';
 
-// Schuelerchats sidebar master-detail navigation (#55).
-$string['dashboard_chats_back'] = 'Back to student list';
-$string['dashboard_chats_noselection'] = 'Select a student from the list to see their chat.';
 
-// Schuelerchats sidebar sort controls (#56).
-$string['dashboard_chats_sortby_firstname'] = 'First name';
-$string['dashboard_chats_sortby_lastname'] = 'Last name';
-$string['dashboard_chats_sortby_lastactivity'] = 'Last activity';
 
-$string['dashboard_summary_empty'] = 'No Zusammenfassung yet.';
-$string['dashboard_summary_generate'] = 'Generate Zusammenfassung';
-$string['dashboard_summary_refresh'] = 'Update Zusammenfassung';
-$string['dashboard_summary_meta'] = 'Created by {$a->creator} on {$a->date}';
-$string['dashboard_summary_focus'] = 'Summary focus used: {$a}';
-$string['dashboard_summary_generated'] = 'Zusammenfassung updated.';
-$string['dashboard_summary_error_nochats'] = 'There are no Schülerchats yet to summarize.';
-$string['dashboard_summary_error_generic'] = 'The Zusammenfassung could not be generated right now. Please try again later.';
 
-// Plenumsphase: lock + optional auto-unlock, activity shortcut + Aufgabenchatbot-Dashboard (#7).
-$string['plenumsphase_lock'] = 'Start Plenumsphase';
-$string['plenumsphase_unlock'] = 'End Plenumsphase';
-$string['plenumsphase_status_locked'] = 'Plenumsphase active – the Aufgabenbot is locked for students.';
-$string['plenumsphase_status_locked_until'] = 'Plenumsphase active – automatic unlock at {$a}.';
-$string['plenumsphase_status_unlocked'] = 'Plenumsphase not active.';
-$string['plenumsphase_duration_label'] = 'Automatic unlock after (minutes, empty = unbounded)';
-$string['plenumsphase_duration_help'] = 'At most {$a} minutes. Leave empty for an unbounded lock that you can end manually at any time.';
-$string['plenumsphase_locked_notification'] = 'Plenumsphase started. The Aufgabenbot is now locked for students.';
-$string['plenumsphase_unlocked_notification'] = 'Plenumsphase ended. The Aufgabenbot is available for students again.';
-$string['plenumsphase_error_invalidduration'] = 'The duration must be a number between 1 and {$a} minutes (or empty for an unbounded lock).';
-$string['plenumsphase_shortcut_button'] = 'Plenumsphase';
 
-// Aufgabenbot widget: lock overlay during the Plenumsphase (#7).
-$string['aufgabenbot_locked_title'] = 'Plenumsphase active';
-$string['aufgabenbot_locked_message'] = 'Your teacher has temporarily locked the chat.';
-$string['aufgabenbot_error_locked'] = 'The Aufgabenbot is locked during the Plenumsphase.';
 
-// Unterrichts-Zusammenfassung: prompt assembly (#6).
-$string['summary_prompt_instruction'] = 'You are supporting a teacher. Summarize the following Schülerchats for the activity thematically: which topics and questions came up most often? Do not quote verbatim, give a content overview that helps prepare a Plenumsphase.';
 $string['summary_prompt_activitytitle'] = 'Activity: {$a}';
-$string['summary_prompt_studentlabel'] = 'Student {$a}';
-$string['summary_prompt_nochats'] = 'There are no Schülerchats for this activity yet.';
-$string['summary_prompt_focus'] = 'Pay particular attention to: {$a}';
 $string['summary_prompt_attachment'] = 'Attachment';
-
-// Context diagnosis + context preview (#9).
-$string['diagnosis_title'] = 'Context Diagnosis';
-$string['diagnosis_preview_title'] = 'Context Preview';
-$string['diagnosis_level_green'] = 'Green – context complete';
-$string['diagnosis_level_yellow'] = 'Yellow – context incomplete';
-$string['diagnosis_level_red'] = 'Red – context unusable';
-$string['diagnosis_noprompt'] = 'No Aufgabenprompt set (activation blocked)';
-$string['diagnosis_noinstruction'] = 'No instruction found in the activity';
-$string['diagnosis_unreadableimage'] = 'At least one embedded image could not be read';
-$string['diagnosis_noidentity'] = 'No display title, icon and opener set – students will not be greeted by the bot and see no name. The bot can currently only respond to questions.';
-$string['diagnosis_unavailable'] = 'Activity not available (no database record)';
-$string['diagnosis_preview_notitle'] = '(no title)';
-$string['diagnosis_preview_nodescription'] = '(no instruction)';
-$string['diagnosis_preview_descriptionshow'] = 'Show task description';
-$string['diagnosis_preview_images'] = 'Embedded images ({$a})';
-
-// Prompt tool: check & improve (#10).
-$string['improve_prompt_button']          = 'Check & improve prompt';
-$string['improve_prompt_title']           = 'Prompt improvement suggestion';
-$string['improve_prompt_original']        = 'Current prompt';
-$string['improve_prompt_suggestion']      = 'Improvement suggestion';
-$string['improve_prompt_accept']          = 'Accept improvement suggestion';
-$string['improve_prompt_cancel']          = 'Keep original version';
-$string['improve_prompt_accepted']        = 'Improvement suggestion accepted.';
-$string['improve_prompt_error_noprompt']  = 'The prompt tool requires a non-empty Aufgabenprompt.';
-$string['improve_prompt_error_generic']   = 'The improvement suggestion could not be generated. Please try again later.';
-
-// Course cockpit: overview of all activities and Aufgabenprofile (#8).
-$string['cockpit_nav'] = 'Aufgabenchatbot: Cockpit';
-$string['cockpit_title'] = 'Course Cockpit: {$a}';
-$string['cockpit_empty'] = 'No supported activities found in this course.';
-$string['cockpit_status_noprofile'] = 'No profile';
-$string['cockpit_col_name'] = 'Activity';
-$string['cockpit_col_module'] = 'Type';
-$string['cockpit_col_status'] = 'Profile status';
-$string['cockpit_col_actions'] = 'Actions';
-$string['cockpit_editprofile'] = 'Edit Aufgabenprofil';
-
-// Kurseinstellung: enable Aufgabenchatbot per course (#23).
-$string['coursesetting_header'] = 'Aufgabenchatbot';
-$string['coursesetting_enabled'] = 'Use Aufgabenchatbot for activities in this course';
-$string['coursesetting_enabled_help'] = 'When disabled, no Aufgabenchatbot entries (gear menu, gear icon, Aufgabenbot avatar, course cockpit) appear on activities in this course.';
-
-// Privacy API provider (#49).
-$string['privacy:metadata:local_ai_task_guide_conv'] = 'Information about a student\'s Aufgabenbot conversation for one activity.';
-$string['privacy:metadata:local_ai_task_guide_conv:cmid'] = 'The course module id of the activity the conversation belongs to.';
-$string['privacy:metadata:local_ai_task_guide_conv:userid'] = 'The id of the user the conversation belongs to.';
-$string['privacy:metadata:local_ai_task_guide_conv:timecreated'] = 'The time the conversation was created.';
-$string['privacy:metadata:local_ai_task_guide_conv:timemodified'] = 'The time the conversation was last modified.';
-$string['privacy:metadata:local_ai_task_guide_msg'] = 'A single message exchanged in an Aufgabenbot conversation.';
-$string['privacy:metadata:local_ai_task_guide_msg:conversationid'] = 'The conversation this message belongs to.';
-$string['privacy:metadata:local_ai_task_guide_msg:sender'] = 'Whether the message was sent by the student or the bot.';
-$string['privacy:metadata:local_ai_task_guide_msg:message'] = 'The text content of the message.';
-$string['privacy:metadata:local_ai_task_guide_msg:attachment'] = 'The image/PDF attachment sent with the message, if any.';
-$string['privacy:metadata:local_ai_task_guide_msg:attachmenttype'] = 'The original kind of the attachment (image or pdf).';
-$string['privacy:metadata:local_ai_task_guide_msg:timecreated'] = 'The time the message was sent.';
+$string['summary_prompt_focus'] = 'Pay particular attention to: {$a}';
+$string['summary_prompt_instruction'] = 'You are supporting a teacher. Summarize the following Schülerchats for the activity thematically: which topics and questions came up most often? Do not quote verbatim, give a content overview that helps prepare a Plenumsphase.';
+$string['summary_prompt_nochats'] = 'There are no Schülerchats for this activity yet.';
+$string['summary_prompt_studentlabel'] = 'Student {$a}';

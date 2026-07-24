@@ -30,7 +30,6 @@
 
 namespace local_ai_task_guide;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for the Plenumsphase lock state machine on {@see aufgabenprofil}.
@@ -38,7 +37,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\aufgabenprofil
  */
 final class plenumsphase_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */

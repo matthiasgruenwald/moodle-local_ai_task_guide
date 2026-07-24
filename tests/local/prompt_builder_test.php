@@ -33,7 +33,6 @@ namespace local_ai_task_guide\local;
 
 use local_ai_task_guide\aufgabenprofil;
 
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Tests for {@see prompt_builder}.
@@ -41,7 +40,6 @@ defined('MOODLE_INTERNAL') || die();
  * @covers \local_ai_task_guide\local\prompt_builder
  */
 final class prompt_builder_test extends \advanced_testcase {
-
     /**
      * Set up before every test.
      */
