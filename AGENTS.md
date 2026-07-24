@@ -72,6 +72,19 @@ cd /opt/moodle-docker
 ./mdc exec -T webserver php -l local/ai_task_guide/classes/local/hook_callbacks.php
 ```
 
+Before every commit, run the complete plugin gate in the Docker Moodle checkout:
+
+```bash
+cd /opt/moodle-docker
+./mdc exec -T webserver vendor/bin/phpunit --testsuite local_ai_task_guide_testsuite
+./mdc exec -T webserver php local/codechecker/run.php local/ai_task_guide
+./mdc exec -T webserver php -l local/ai_task_guide/<each-changed-php-file>.php
+```
+
+Fix test, codechecker, and syntax failures before committing. PHPUnit deprecation
+notices are currently non-failing warnings; new errors or warnings from the
+codechecker are not accepted.
+
 The relevant Claude allowlist entries are in [.claude/settings.json](.claude/settings.json)
 and [.claude/settings.local.json](.claude/settings.local.json). The Bash path guard is
 [.claude/hooks/bash_path_guard.py](.claude/hooks/bash_path_guard.py).
