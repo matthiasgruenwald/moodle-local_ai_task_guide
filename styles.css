@@ -128,6 +128,87 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     overflow: hidden;
 }
 
+.local-ai-task-guide-aufgabenbot .aufgabenbot-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.25rem;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-copy {
+    flex: 0 0 auto;
+    padding: 0;
+    line-height: 1;
+}
+
+/* The mode classes stay below the widget root so they cannot affect another chat. */
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-openfull .aufgabenbot-panel {
+    position: fixed;
+    inset: 1rem;
+    width: auto;
+    max-width: none;
+    height: calc(100vh - 2rem);
+    margin: 0;
+}
+
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .aufgabenbot-panel,
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .aufgabenbot-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 50vw;
+    max-width: 50vw;
+    height: 100vh;
+    margin: 0;
+    border-radius: 0;
+}
+
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .aufgabenbot-panel {
+    right: 0;
+}
+
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .aufgabenbot-panel {
+    left: 0;
+}
+
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-openfull .card-body,
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .card-body,
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .card-body {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-openfull .aufgabenbot-messages,
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .aufgabenbot-messages,
+.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .aufgabenbot-messages {
+    flex: 1;
+    max-height: none;
+}
+
+@media (max-width: 576px) {
+    .local-ai-task-guide-aufgabenbot.aufgabenbot-view-openfull .aufgabenbot-panel {
+        inset: 0;
+        height: 100vh;
+    }
+
+    .local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .aufgabenbot-panel,
+    .local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .aufgabenbot-panel {
+        width: 100vw;
+        max-width: 100vw;
+    }
+}
+
 .local-ai-task-guide-aufgabenbot .aufgabenbot-hint {
     margin: 0 0 0.5rem;
 }

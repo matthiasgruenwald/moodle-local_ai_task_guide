@@ -230,6 +230,42 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
+     * Every rendered message has a copy action and the header exposes only the four view modes.
+     */
+    public function test_widget_renders_copy_actions_and_four_view_modes_without_chat_management(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
+        $conversation->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Frage',
+        ]))->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_BOT,
+            'message' => 'Antwort',
+        ]))->create();
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
+
+        $this->assertSame(2, substr_count($html, 'data-action="copytoclipboard"'));
+        foreach (['window', 'openfull', 'dockright', 'dockleft'] as $mode) {
+            $this->assertStringContainsString('data-view-mode="' . $mode . '"', $html);
+        }
+        $this->assertStringNotContainsString('newconversation', $html);
+        $this->assertStringNotContainsString('deleteconversation', $html);
+    }
+
+    /**
      * Persisted messages — including a student attachment — are rendered into the
      * actual Aufgabenbot HTML in the correct chronological order after a reload,
      * not just present in the exported template data (issue #31).

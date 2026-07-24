@@ -77,6 +77,12 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->opentitle = get_string('aufgabenbot_opentitle', 'local_ai_task_guide');
         $data->closetitle = get_string('aufgabenbot_close', 'local_ai_task_guide');
         $data->sendtitle = get_string('aufgabenbot_send', 'local_ai_task_guide');
+        $data->copytitle = get_string('aufgabenbot_copy', 'local_ai_task_guide');
+        $data->viewstitle = get_string('aufgabenbot_views', 'local_ai_task_guide');
+        $data->viewwindow = get_string('aufgabenbot_view_window', 'local_ai_task_guide');
+        $data->viewopenfull = get_string('aufgabenbot_view_openfull', 'local_ai_task_guide');
+        $data->viewdockright = get_string('aufgabenbot_view_dockright', 'local_ai_task_guide');
+        $data->viewdockleft = get_string('aufgabenbot_view_dockleft', 'local_ai_task_guide');
         $data->messageplaceholder = get_string('aufgabenbot_messageplaceholder', 'local_ai_task_guide');
         $data->uploadmode = $uploadmode;
         $data->showupload = $uploadmode !== aufgabenprofil::UPLOADMODE_OFF;
@@ -117,6 +123,7 @@ class aufgabenbot_widget implements renderable, templatable {
             $sender = (string) $message->get('sender');
 
             $data = new stdClass();
+            $data->id = (int) $message->get('id');
             $data->sender = $sender;
             $data->message = $sender === message::SENDER_BOT
                 ? format_text((string) $message->get('message'), FORMAT_HTML, ['context' => $context])

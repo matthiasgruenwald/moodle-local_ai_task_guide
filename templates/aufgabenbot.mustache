@@ -32,6 +32,12 @@
     * opentitle - string - accessible label for the launcher button
     * closetitle - string - accessible label for the close button
     * sendtitle - string - accessible label for the send button
+    * copytitle - string - accessible label for message copy buttons
+    * viewstitle - string - accessible label for the views menu
+    * viewwindow - string - label for chat window mode
+    * viewopenfull - string - label for fullscreen mode
+    * viewdockright - string - label for right dock mode
+    * viewdockleft - string - label for left dock mode
     * messageplaceholder - string - placeholder text for the message input
     * uploadmode - string - the active Aufgabenprofil's Upload-Modus (off/images/files)
     * showupload - bool - whether the upload button should be shown at all (uploadmode != off)
@@ -65,7 +71,7 @@
         "lockedmessage": "Die Lehrperson hat den Chat vorübergehend gesperrt."
     }
 }}
-<div class="local-ai-task-guide-aufgabenbot" data-region="aufgabenbot" data-cmid="{{cmid}}" data-uploadmode="{{uploadmode}}">
+<div class="local-ai-task-guide-aufgabenbot" data-region="aufgabenbot" data-cmid="{{cmid}}" data-uploadmode="{{uploadmode}}" data-copy-title="{{copytitle}}">
     <button type="button"
             class="aufgabenbot-launcher"
             data-action="aufgabenbot-toggle"
@@ -83,7 +89,34 @@
              hidden>
         <header class="aufgabenbot-header card-header d-flex align-items-center justify-content-between">
             <span class="aufgabenbot-header-title fw-bold">{{title}}</span>
-            <button type="button" class="btn-close" data-action="aufgabenbot-close" aria-label="{{closetitle}}" title="{{closetitle}}"></button>
+            <div class="aufgabenbot-header-actions">
+                <div class="dropdown">
+                    <button type="button"
+                            class="btn btn-icon icon-no-margin p-0"
+                            data-toggle="dropdown"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="{{viewstitle}}"
+                            title="{{viewstitle}}">
+                        <i class="fa fa-window-restore" aria-hidden="true"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end">
+                        <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="window">
+                            <i class="icon fa fa-window-restore" aria-hidden="true"></i>{{viewwindow}}
+                        </button>
+                        <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="openfull">
+                            <i class="icon fa fa-up-right-and-down-left-from-center" aria-hidden="true"></i>{{viewopenfull}}
+                        </button>
+                        <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="dockright">
+                            <i class="icon fa fa-arrow-right" aria-hidden="true"></i>{{viewdockright}}
+                        </button>
+                        <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="dockleft">
+                            <i class="icon fa fa-arrow-left" aria-hidden="true"></i>{{viewdockleft}}
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-action="aufgabenbot-close" aria-label="{{closetitle}}" title="{{closetitle}}"></button>
+            </div>
         </header>
 
         {{!
@@ -109,7 +142,18 @@
                     {{#hasattachment}}
                         <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
                     {{/hasattachment}}
-                    <div class="aufgabenbot-message-text">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+                    <div class="aufgabenbot-message-content">
+                        <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+                        <button type="button"
+                                class="aufgabenbot-copy btn btn-sm btn-link"
+                                data-action="copytoclipboard"
+                                data-clipboard-target="#aufgabenbot-message-content-{{id}}"
+                                aria-label="{{copytitle}}"
+                                title="{{copytitle}}">
+                            <i class="fa fa-copy" aria-hidden="true"></i>
+                            <span class="visually-hidden">{{copytitle}}</span>
+                        </button>
+                    </div>
                 </li>
             {{/messages}}
         </ul>

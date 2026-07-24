@@ -37,12 +37,14 @@ import {call as fetchMany} from 'core/ajax';
 import {notifyFilterContentUpdated} from 'core_filters/events';
 import {addNotification, exception as displayException} from 'core/notification';
 import {get_string as getString} from 'core/str';
+import 'core/copy_to_clipboard';
 
 const SELECTORS = {
     ROOT: '[data-region="aufgabenbot"]',
     LAUNCHER: '[data-action="aufgabenbot-toggle"]',
     PANEL: '[data-region="aufgabenbot-panel"]',
     CLOSE: '[data-action="aufgabenbot-close"]',
+    VIEW: '[data-action="aufgabenbot-view"]',
     FORM: '[data-region="aufgabenbot-form"]',
     INPUT: '[data-region="aufgabenbot-input"]',
     MESSAGES: '[data-region="aufgabenbot-messages"]',
@@ -83,7 +85,10 @@ const MAX_IMAGE_DIMENSION_PX = 1920;
 /** JPEG re-encoding quality used for both compressed images and rendered PDF pages. */
 const IMAGE_JPEG_QUALITY = 0.85;
 
-/** pdf.js is shipped with the plugin so PDF uploads work without external CDN access. */
+/** View modes intentionally scoped to this widget. */
+const VIEW_MODES = ['window', 'openfull', 'dockright', 'dockleft'];
+
+/** PDF.js is shipped with the plugin so PDF uploads work without external CDN access. */
 const PDFJS_BASE_PATH = '/local/ai_task_guide/thirdparty/pdfjs';
 
 /** Maps {@see UploadError} kinds to their localized message string identifiers. */
@@ -321,6 +326,10 @@ export const getPlenumsphaseStatus = async(cmid) => {
 const appendMessage = (messagesEl, sender, text, attachment = '') => {
     const item = document.createElement('li');
     item.className = `aufgabenbot-message aufgabenbot-message-${sender}`;
+    const root = messagesEl.closest(SELECTORS.ROOT);
+    const messageId = `${root?.dataset.cmid ?? 'chat'}-new-${messagesEl.children.length}`;
+    const content = document.createElement('div');
+    content.className = 'aufgabenbot-message-content';
 
     if (attachment !== '') {
         const img = document.createElement('img');
@@ -330,18 +339,29 @@ const appendMessage = (messagesEl, sender, text, attachment = '') => {
         item.appendChild(img);
     }
 
-    if (text !== '') {
-        const textEl = document.createElement('div');
-        if (sender === 'bot') {
-            // Bot replies arrive as HTML from the AI tool — render them as such,
-            // analog block_ai_chat/reply.mustache's `{{{text}}}` (issue #21).
-            // Student input stays textContent (escaped, XSS protection).
-            textEl.innerHTML = text;
-        } else {
-            textEl.textContent = text;
-        }
-        item.appendChild(textEl);
+    const textEl = document.createElement('div');
+    textEl.id = `aufgabenbot-message-content-${messageId}`;
+    textEl.className = 'aufgabenbot-message-text';
+    if (sender === 'bot') {
+        // Bot replies arrive as HTML from the AI tool — render them as such,
+        // analog block_ai_chat/reply.mustache's `{{{text}}}` (issue #21).
+        // Student input stays textContent (escaped, XSS protection).
+        textEl.innerHTML = text;
+    } else {
+        textEl.textContent = text;
     }
+    content.appendChild(textEl);
+
+    const copyButton = document.createElement('button');
+    copyButton.type = 'button';
+    copyButton.className = 'aufgabenbot-copy btn btn-sm btn-link';
+    copyButton.dataset.action = 'copytoclipboard';
+    copyButton.dataset.clipboardTarget = `#${textEl.id}`;
+    copyButton.setAttribute('aria-label', root?.dataset.copyTitle ?? 'Copy message');
+    copyButton.title = root?.dataset.copyTitle ?? 'Copy message';
+    copyButton.innerHTML = '<i class="fa fa-copy" aria-hidden="true"></i>';
+    content.appendChild(copyButton);
+    item.appendChild(content);
 
     messagesEl.appendChild(item);
     notifyFilterContentUpdated([item]);
@@ -427,6 +447,19 @@ const togglePanel = (root) => {
         panel.setAttribute('hidden', '');
         launcher.setAttribute('aria-expanded', 'false');
     }
+};
+
+/**
+ * Set the display mode without changing anything outside this Aufgabenbot widget.
+ *
+ * @param {Element} root The widget root element.
+ * @param {string} mode One of the four supported view modes.
+ */
+const setViewMode = (root, mode) => {
+    const selectedMode = VIEW_MODES.includes(mode) ? mode : 'window';
+    VIEW_MODES.forEach((viewMode) => root.classList.remove(`aufgabenbot-view-${viewMode}`));
+    root.classList.add(`aufgabenbot-view-${selectedMode}`);
+    root.dataset.viewMode = selectedMode;
 };
 
 /**
@@ -581,6 +614,7 @@ const initWidget = (root) => {
     const cmid = parseInt(root.dataset.cmid, 10);
     const launcher = root.querySelector(SELECTORS.LAUNCHER);
     const closeButton = root.querySelector(SELECTORS.CLOSE);
+    const viewButtons = root.querySelectorAll(SELECTORS.VIEW);
     const form = root.querySelector(SELECTORS.FORM);
     const input = root.querySelector(SELECTORS.INPUT);
     const messagesEl = root.querySelector(SELECTORS.MESSAGES);
@@ -599,6 +633,10 @@ const initWidget = (root) => {
 
     launcher.addEventListener('click', () => togglePanel(root));
     closeButton.addEventListener('click', () => togglePanel(root));
+    viewButtons.forEach((button) => {
+        button.addEventListener('click', () => setViewMode(root, button.dataset.viewMode));
+    });
+    setViewMode(root, 'window');
 
     form.addEventListener('submit', async(event) => {
         event.preventDefault();
