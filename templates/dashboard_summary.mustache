@@ -41,13 +41,13 @@
 }}
 <div class="local-ai-task-guide-dashboard-summary" data-region="dashboard-summary">
     {{#hassummary}}
-        <p class="dashboard-summary-meta">{{meta}}</p>
+        <p class="dashboard-summary-meta text-muted small">{{meta}}</p>
         {{#hasfocus}}
-            <p class="dashboard-summary-focus">{{focus}}</p>
+            <p class="dashboard-summary-focus text-muted small">{{focus}}</p>
         {{/hasfocus}}
         <div class="dashboard-summary-content">{{content}}</div>
     {{/hassummary}}
     {{^hassummary}}
-        <p class="dashboard-summary-empty">{{emptylabel}}</p>
+        <p class="dashboard-summary-empty text-muted">{{emptylabel}}</p>
     {{/hassummary}}
 </div>

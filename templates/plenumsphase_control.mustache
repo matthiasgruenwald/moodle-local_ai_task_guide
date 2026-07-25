@@ -52,11 +52,11 @@
         "maxminutes": 120
     }
 }}
-<div class="local-ai-task-guide-plenumsphase-control" data-region="plenumsphase-control" data-cmid="{{cmid}}">
-    <p class="plenumsphase-control-status">{{statustext}}</p>
+<div class="local-ai-task-guide-plenumsphase-control border rounded p-3 mb-3" data-region="plenumsphase-control" data-cmid="{{cmid}}">
+    <p class="plenumsphase-control-status fw-bold mb-2">{{statustext}}</p>
 
     {{#locked}}
-    <form method="post" action="{{actionurl}}" class="plenumsphase-control-form">
+    <form method="post" action="{{actionurl}}" class="plenumsphase-control-form d-flex flex-wrap align-items-center gap-2">
         <input type="hidden" name="cmid" value="{{cmid}}">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
         <input type="hidden" name="returnurl" value="{{returnurl}}">
@@ -65,7 +65,7 @@
     </form>
     {{/locked}}
     {{^locked}}
-    <form method="post" action="{{actionurl}}" class="plenumsphase-control-form">
+    <form method="post" action="{{actionurl}}" class="plenumsphase-control-form d-flex flex-wrap align-items-center gap-2">
         <input type="hidden" name="cmid" value="{{cmid}}">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
         <input type="hidden" name="returnurl" value="{{returnurl}}">
@@ -74,10 +74,10 @@
         <input type="number"
                id="plenumsphase-duration-{{cmid}}"
                name="duration"
-               class="plenumsphase-control-duration"
+               class="form-control plenumsphase-control-duration"
                min="1"
                max="{{maxminutes}}">
-        <p class="plenumsphase-control-durationhelp">{{durationhelp}}</p>
+        <p class="plenumsphase-control-durationhelp text-muted small w-100 mb-0">{{durationhelp}}</p>
         <button type="submit" class="btn btn-primary">{{locklabel}}</button>
     </form>
     {{/locked}}
