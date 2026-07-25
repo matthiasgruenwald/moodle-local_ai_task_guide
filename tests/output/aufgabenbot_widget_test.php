@@ -397,6 +397,32 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
+     * Rendered Aufgabenbot HTML uses a Bootstrap 5 modal hierarchy and no longer uses
+     * the old Card-panel chat surface (Issue #82).
+     */
+    public function test_widget_rendered_html_uses_bs5_modal_hierarchy(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
+
+        $this->assertStringContainsString('modal-dialog', $html);
+        $this->assertStringContainsString('modal-content', $html);
+        $this->assertStringContainsString('modal-header', $html);
+        $this->assertStringContainsString('modal-body', $html);
+        $this->assertStringContainsString('modal-footer', $html);
+        $this->assertStringNotContainsString('card-header', $html);
+        $this->assertStringNotContainsString('card-body', $html);
+        $this->assertStringNotContainsString('card-footer', $html);
+    }
+
+    /**
      * Rendered Aufgabenbot HTML must not contain Bootstrap 4-only data-toggle attributes.
      */
     public function test_widget_rendered_html_has_no_bootstrap4_attributes(): void {

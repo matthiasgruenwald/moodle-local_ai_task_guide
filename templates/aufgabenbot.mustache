@@ -17,11 +17,15 @@
 {{!
     @template local_ai_task_guide/aufgabenbot
 
-    Aufgabenbot launcher button and chat panel.
+    Aufgabenbot launcher button and chat modal.
 
     Eigene visuelle Identitaet, getrennt vom allgemeinen block_ai_chat: eigener
     Avatar/Titel/Hinweiszeile aus dem Aufgabenprofil, eigener "aufgabenbot-"
     CSS-Namensraum (Issue #3 acceptance criteria, PRD user story 12).
+
+    The opened chat surface uses a Bootstrap 5 modal hierarchy
+    (modal > modal-dialog > modal-content > modal-header/body/footer).
+    The launcher keeps the Aufgabenbot visual identity (Issue #82).
 
     Context variables required for this template:
     * cmid - int - the course module id this widget belongs to
@@ -90,148 +94,157 @@
         <img class="aufgabenbot-icon" src="{{iconurl}}" data-icon="{{icon}}" alt="" aria-hidden="true">
     </button>
 
-    <section id="aufgabenbot-panel-{{cmid}}"
-             class="aufgabenbot-panel card"
-             data-region="aufgabenbot-panel"
-             data-locked="{{#locked}}1{{/locked}}{{^locked}}0{{/locked}}"
-             hidden>
-        <header class="aufgabenbot-header card-header d-flex align-items-center justify-content-between">
-            <span class="aufgabenbot-header-title fw-bold">{{title}}</span>
-            <div class="aufgabenbot-header-actions">
-                <div class="dropdown">
-                    <button type="button"
-                            class="btn btn-icon icon-no-margin p-0"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                            aria-label="{{actionstitle}}"
-                            title="{{actionstitle}}">
-                        <i class="fa fa-ellipsis" aria-hidden="true"></i>
-                    </button>
-                    <div class="dropdown-menu dropdown-menu-end">
-                        <button type="button" class="dropdown-item" disabled aria-disabled="true">{{newchat}}</button>
-                        <button type="button" class="dropdown-item" disabled aria-disabled="true">{{history}}</button>
-                        {{#canmanagecontext}}
-                        <div class="dropdown-divider"></div>
-                        <div class="dropdown-item-text aufgabenbot-context-length-settings">
-                            <label for="aufgabenbot-context-length-{{cmid}}">{{contextlengthtitle}}</label>
-                            <div class="d-flex align-items-center gap-1">
-                                <input id="aufgabenbot-context-length-{{cmid}}"
-                                       class="form-control form-control-sm"
-                                       data-region="aufgabenbot-context-length"
-                                       type="number"
-                                       min="1"
-                                       value="{{contextlength}}">
-                                <span>{{contextlengthmessages}}</span>
+    <div id="aufgabenbot-panel-{{cmid}}"
+         class="modal aufgabenbot-panel"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="aufgabenbot-panel-title-{{cmid}}"
+         data-region="aufgabenbot-panel"
+         data-locked="{{#locked}}1{{/locked}}{{^locked}}0{{/locked}}"
+         hidden>
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header aufgabenbot-header">
+                    <span class="aufgabenbot-header-title fw-bold" id="aufgabenbot-panel-title-{{cmid}}">{{title}}</span>
+                    <div class="aufgabenbot-header-actions">
+                        <div class="dropdown">
+                            <button type="button"
+                                    class="btn btn-icon icon-no-margin p-0"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                    aria-label="{{actionstitle}}"
+                                    title="{{actionstitle}}">
+                                <i class="fa fa-ellipsis" aria-hidden="true"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <button type="button" class="dropdown-item" disabled aria-disabled="true">{{newchat}}</button>
+                                <button type="button" class="dropdown-item" disabled aria-disabled="true">{{history}}</button>
+                                {{#canmanagecontext}}
+                                <div class="dropdown-divider"></div>
+                                <div class="dropdown-item-text aufgabenbot-context-length-settings">
+                                    <label for="aufgabenbot-context-length-{{cmid}}">{{contextlengthtitle}}</label>
+                                    <div class="d-flex align-items-center gap-1">
+                                        <input id="aufgabenbot-context-length-{{cmid}}"
+                                               class="form-control form-control-sm"
+                                               data-region="aufgabenbot-context-length"
+                                               type="number"
+                                               min="1"
+                                               value="{{contextlength}}">
+                                        <span>{{contextlengthmessages}}</span>
+                                    </div>
+                                    <small class="form-text text-muted">{{contextlengthhelp}}</small>
+                                </div>
+                                {{/canmanagecontext}}
                             </div>
-                            <small class="form-text text-muted">{{contextlengthhelp}}</small>
                         </div>
-                        {{/canmanagecontext}}
+                        <div class="dropdown">
+                            <button type="button"
+                                    class="btn btn-icon icon-no-margin p-0"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                    aria-label="{{viewstitle}}"
+                                    title="{{viewstitle}}">
+                                <i class="fa fa-window-restore" aria-hidden="true"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="window">
+                                    <i class="icon fa fa-window-restore" aria-hidden="true"></i>{{viewwindow}}
+                                </button>
+                                <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="openfull">
+                                    <i class="icon fa fa-up-right-and-down-left-from-center" aria-hidden="true"></i>{{viewopenfull}}
+                                </button>
+                                <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="dockright">
+                                    <i class="icon fa fa-arrow-right" aria-hidden="true"></i>{{viewdockright}}
+                                </button>
+                                <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="dockleft">
+                                    <i class="icon fa fa-arrow-left" aria-hidden="true"></i>{{viewdockleft}}
+                                </button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-action="aufgabenbot-close" aria-label="{{closetitle}}" title="{{closetitle}}"></button>
                     </div>
                 </div>
-                <div class="dropdown">
-                    <button type="button"
-                            class="btn btn-icon icon-no-margin p-0"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                            aria-label="{{viewstitle}}"
-                            title="{{viewstitle}}">
-                        <i class="fa fa-window-restore" aria-hidden="true"></i>
-                    </button>
-                    <div class="dropdown-menu dropdown-menu-end">
-                        <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="window">
-                            <i class="icon fa fa-window-restore" aria-hidden="true"></i>{{viewwindow}}
-                        </button>
-                        <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="openfull">
-                            <i class="icon fa fa-up-right-and-down-left-from-center" aria-hidden="true"></i>{{viewopenfull}}
-                        </button>
-                        <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="dockright">
-                            <i class="icon fa fa-arrow-right" aria-hidden="true"></i>{{viewdockright}}
-                        </button>
-                        <button type="button" class="dropdown-item" data-action="aufgabenbot-view" data-view-mode="dockleft">
-                            <i class="icon fa fa-arrow-left" aria-hidden="true"></i>{{viewdockleft}}
-                        </button>
-                    </div>
+
+                {{!
+                    Plenumsphase (issue #7): covers the whole panel body — including any
+                    messages already rendered into it during this session — instead of
+                    just disabling the input. "Vollstaendig verdeckt, kein Teil-Zugriff",
+                    1:1 aus moo-gpts Lock-Overlay uebernommen.
+                }}
+                <div class="aufgabenbot-lock-overlay"
+                     data-region="aufgabenbot-lock-overlay"
+                     {{^locked}}hidden{{/locked}}>
+                    <span class="aufgabenbot-lock-overlay-icon" aria-hidden="true">&#128274;</span>
+                    <p class="aufgabenbot-lock-overlay-title">{{lockedtitle}}</p>
+                    <p class="aufgabenbot-lock-overlay-message">{{lockedmessage}}</p>
                 </div>
-                <button type="button" class="btn-close" data-action="aufgabenbot-close" aria-label="{{closetitle}}" title="{{closetitle}}"></button>
-            </div>
-        </header>
 
-        {{!
-            Plenumsphase (issue #7): covers the whole panel body — including any
-            messages already rendered into it during this session — instead of
-            just disabling the input. "Vollstaendig verdeckt, kein Teil-Zugriff",
-            1:1 aus moo-gpts Lock-Overlay uebernommen.
-        }}
-        <div class="aufgabenbot-lock-overlay"
-             data-region="aufgabenbot-lock-overlay"
-             {{^locked}}hidden{{/locked}}>
-            <span class="aufgabenbot-lock-overlay-icon" aria-hidden="true">&#128274;</span>
-            <p class="aufgabenbot-lock-overlay-title">{{lockedtitle}}</p>
-            <p class="aufgabenbot-lock-overlay-message">{{lockedmessage}}</p>
-        </div>
+                <div class="modal-body">
+                    <p class="aufgabenbot-hint text-muted small">{{hint}}</p>
 
-        <div class="card-body">
-        <p class="aufgabenbot-hint text-muted small">{{hint}}</p>
+                    <ul class="aufgabenbot-messages list-unstyled" data-region="aufgabenbot-messages" aria-live="polite">
+                        {{#messages}}
+                            <li class="aufgabenbot-message alert mb-2 {{#isstudent}}alert-primary aufgabenbot-message-student{{/isstudent}}{{#isbot}}alert-light aufgabenbot-message-bot{{/isbot}}">
+                                {{#hasattachment}}
+                                    <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
+                                {{/hasattachment}}
+                                <div class="aufgabenbot-message-content">
+                                    <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+                                    <button type="button"
+                                            class="aufgabenbot-copy btn btn-sm btn-link"
+                                            data-action="copytoclipboard"
+                                            data-clipboard-target="#aufgabenbot-message-content-{{id}}"
+                                            aria-label="{{copytitle}}"
+                                            title="{{copytitle}}">
+                                        <i class="fa fa-copy" aria-hidden="true"></i>
+                                        <span class="visually-hidden">{{copytitle}}</span>
+                                    </button>
+                                </div>
+                            </li>
+                        {{/messages}}
+                    </ul>
 
-        <ul class="aufgabenbot-messages list-unstyled" data-region="aufgabenbot-messages" aria-live="polite">
-            {{#messages}}
-                <li class="aufgabenbot-message alert mb-2 {{#isstudent}}alert-primary aufgabenbot-message-student{{/isstudent}}{{#isbot}}alert-light aufgabenbot-message-bot{{/isbot}}">
-                    {{#hasattachment}}
-                        <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
-                    {{/hasattachment}}
-                    <div class="aufgabenbot-message-content">
-                        <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+                    {{#showupload}}
+                    <div class="aufgabenbot-attachment-preview" data-region="aufgabenbot-attachment-preview" hidden>
+                        <img class="aufgabenbot-attachment-thumb" data-region="aufgabenbot-attachment-thumb" alt="">
+                        <span class="aufgabenbot-attachment-label" data-region="aufgabenbot-attachment-label"></span>
                         <button type="button"
-                                class="aufgabenbot-copy btn btn-sm btn-link"
-                                data-action="copytoclipboard"
-                                data-clipboard-target="#aufgabenbot-message-content-{{id}}"
-                                aria-label="{{copytitle}}"
-                                title="{{copytitle}}">
-                            <i class="fa fa-copy" aria-hidden="true"></i>
-                            <span class="visually-hidden">{{copytitle}}</span>
+                                class="aufgabenbot-attachment-remove"
+                                data-action="aufgabenbot-attachment-remove"
+                                title="{{attachmentremovetitle}}">
+                            <span aria-hidden="true">&times;</span>
+                            <span class="sr-only">{{attachmentremovetitle}}</span>
                         </button>
                     </div>
-                </li>
-            {{/messages}}
-        </ul>
+                    {{/showupload}}
+                </div>
 
-        {{#showupload}}
-        <div class="aufgabenbot-attachment-preview" data-region="aufgabenbot-attachment-preview" hidden>
-            <img class="aufgabenbot-attachment-thumb" data-region="aufgabenbot-attachment-thumb" alt="">
-            <span class="aufgabenbot-attachment-label" data-region="aufgabenbot-attachment-label"></span>
-            <button type="button"
-                    class="aufgabenbot-attachment-remove"
-                    data-action="aufgabenbot-attachment-remove"
-                    title="{{attachmentremovetitle}}">
-                <span aria-hidden="true">&times;</span>
-                <span class="sr-only">{{attachmentremovetitle}}</span>
-            </button>
+                <div class="modal-footer">
+                    <form class="aufgabenbot-form d-flex align-items-end gap-2 w-100" data-region="aufgabenbot-form">
+                        {{#showupload}}
+                        <input type="file"
+                               class="aufgabenbot-upload-input"
+                               data-region="aufgabenbot-upload-input"
+                               accept="{{uploadaccept}}"
+                               hidden>
+                        <button type="button"
+                                class="aufgabenbot-upload btn btn-outline-secondary"
+                                data-action="aufgabenbot-upload"
+                                data-allows-pdf="{{#uploadallowspdf}}1{{/uploadallowspdf}}{{^uploadallowspdf}}0{{/uploadallowspdf}}"
+                                title="{{uploadtitle}}">
+                            <span class="sr-only">{{uploadtitle}}</span>
+                        </button>
+                        {{/showupload}}
+                        <label class="sr-only" for="aufgabenbot-input-{{cmid}}">{{messageplaceholder}}</label>
+                        <textarea id="aufgabenbot-input-{{cmid}}"
+                                  class="aufgabenbot-input form-control"
+                                  data-region="aufgabenbot-input"
+                                  placeholder="{{messageplaceholder}}"
+                                  rows="2"></textarea>
+                        <button type="submit" class="aufgabenbot-send btn btn-primary" data-action="aufgabenbot-send">{{sendtitle}}</button>
+                    </form>
+                </div>
+            </div>
         </div>
-        {{/showupload}}
-        </div>
-
-        <form class="aufgabenbot-form card-footer d-flex align-items-end gap-2" data-region="aufgabenbot-form">
-            {{#showupload}}
-            <input type="file"
-                   class="aufgabenbot-upload-input"
-                   data-region="aufgabenbot-upload-input"
-                   accept="{{uploadaccept}}"
-                   hidden>
-            <button type="button"
-                    class="aufgabenbot-upload btn btn-outline-secondary"
-                    data-action="aufgabenbot-upload"
-                    data-allows-pdf="{{#uploadallowspdf}}1{{/uploadallowspdf}}{{^uploadallowspdf}}0{{/uploadallowspdf}}"
-                    title="{{uploadtitle}}">
-                <span class="sr-only">{{uploadtitle}}</span>
-            </button>
-            {{/showupload}}
-            <label class="sr-only" for="aufgabenbot-input-{{cmid}}">{{messageplaceholder}}</label>
-            <textarea id="aufgabenbot-input-{{cmid}}"
-                      class="aufgabenbot-input form-control"
-                      data-region="aufgabenbot-input"
-                      placeholder="{{messageplaceholder}}"
-                      rows="2"></textarea>
-            <button type="submit" class="aufgabenbot-send btn btn-primary" data-action="aufgabenbot-send">{{sendtitle}}</button>
-        </form>
-    </section>
+    </div>
 </div>
