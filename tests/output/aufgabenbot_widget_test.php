@@ -397,6 +397,24 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
+     * Rendered Aufgabenbot HTML must not contain Bootstrap 4-only data-toggle attributes.
+     */
+    public function test_widget_rendered_html_has_no_bootstrap4_attributes(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
+
+        $this->assertStringNotContainsString('data-toggle=', $html);
+    }
+
+    /**
      * Bot messages are passed through Moodle's text filters, including MathJax.
      */
     public function test_widget_formats_bot_math_with_moodle_filters(): void {
