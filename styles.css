@@ -151,59 +151,93 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     line-height: 1;
 }
 
-/* The mode classes stay below the widget root so they cannot affect another chat. */
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-openfull .aufgabenbot-panel {
+/* Mirrors block_ai_chat's body-level view modes, scoped to this widget's panel. */
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     position: fixed;
-    inset: 1rem;
-    width: auto;
-    max-width: none;
-    height: calc(100vh - 2rem);
+    inset: 1.75rem 2.5%;
+    width: 95%;
+    max-width: 95%;
+    height: calc(100vh - 3.5rem);
     margin: 0;
+    z-index: 1040;
 }
 
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .aufgabenbot-panel,
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .aufgabenbot-panel {
+body.local-ai-task-guide-aufgabenbot-dockright.local-ai-task-guide-aufgabenbot-open #page-wrapper #page,
+body.local-ai-task-guide-aufgabenbot-dockright.local-ai-task-guide-aufgabenbot-open #sticky-footer {
+    margin-right: 50%;
+}
+
+body.local-ai-task-guide-aufgabenbot-dockleft.local-ai-task-guide-aufgabenbot-open #page-wrapper #page,
+body.local-ai-task-guide-aufgabenbot-dockleft.local-ai-task-guide-aufgabenbot-open #sticky-footer {
+    margin-left: 50%;
+}
+
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-panel,
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     position: fixed;
-    top: 0;
     bottom: 0;
-    width: 50vw;
-    max-width: 50vw;
-    height: 100vh;
-    margin: 0;
+    width: 50%;
+    max-width: 50%;
+    height: calc(100% - 5px);
+    margin-top: -1px;
+    margin-bottom: 0;
     border-radius: 0;
+    border-top: none;
+    border-bottom: none;
+    box-shadow: 0 0 0 0.25rem rgba(15, 108, 191, 0.75);
+    z-index: 1040;
 }
 
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .aufgabenbot-panel {
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     right: 0;
 }
 
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .aufgabenbot-panel {
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     left: 0;
+    right: auto;
 }
 
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-openfull .card-body,
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .card-body,
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .card-body {
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .card-body,
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .card-body,
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .card-body {
+    flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-openfull .aufgabenbot-messages,
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .aufgabenbot-messages,
-.local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .aufgabenbot-messages {
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-form,
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-form,
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-form {
+    flex: 0 0 auto;
+    z-index: 1;
+}
+
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-header {
+    background-color: var(--card-bg, #fff);
+}
+
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-messages,
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-messages,
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-messages {
     flex: 1;
     max-height: none;
 }
 
 @media (max-width: 576px) {
-    .local-ai-task-guide-aufgabenbot.aufgabenbot-view-openfull .aufgabenbot-panel {
+    body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
         inset: 0;
         height: 100vh;
     }
 
-    .local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockright .aufgabenbot-panel,
-    .local-ai-task-guide-aufgabenbot.aufgabenbot-view-dockleft .aufgabenbot-panel {
+    body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-panel,
+    body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
         width: 100vw;
         max-width: 100vw;
     }
@@ -224,6 +258,7 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message {
     max-width: 85%;
+    position: relative;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message-student {
@@ -233,6 +268,18 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message-bot {
     align-self: flex-start;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-copy {
+    visibility: hidden;
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message:hover .aufgabenbot-copy,
+.local-ai-task-guide-aufgabenbot .aufgabenbot-copy:focus {
+    visibility: visible;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-lock-overlay {

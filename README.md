@@ -43,3 +43,30 @@ ersten lang.moodle.org-Synchronisation wäre für den praktischen Einsatz nicht 
 
 Branch: `dev`. Commits nach Conventional Commits (`feat/fix/docs/chore/refactor`).
 Push/Remote nur auf explizite Aufforderung.
+
+### AMD-Build in der Moodle-Testumgebung
+
+Der Webserver-Container enthält keinen Node-Builder. AMD-Dateien werden deshalb im
+Host-Checkout `/opt/moodle` gebaut. Moodle 5.0 verlangt Node 22; ohne eine globale
+Installation genügt der folgende Einmal-Builder. Vor dem ersten Lauf die Moodle-
+Dependencies mit `npm ci` in `/opt/moodle` installieren.
+
+Der Plugin-Quellbaum muss dabei als **Bind-Mount**, nicht als Symlink, im
+Moodle-Checkout liegen: Ein Symlink lässt ESLint die Moodle-Konfiguration für
+AMD-Module nicht finden.
+
+```bash
+cd /opt/moodle/local
+[ ! -L ai_task_guide ] || rm ai_task_guide
+mkdir -p ai_task_guide
+mountpoint -q ai_task_guide || mount --bind /opt/local_ai_task_guide ai_task_guide
+
+cd /opt/moodle
+npx --yes --package=node@22 node ./node_modules/grunt/bin/grunt amd \
+  --root=local/ai_task_guide
+```
+
+`npm audit fix` und `browserslist --update-db` nicht ausführen: Sie ändern
+Moodles Entwicklungsabhängigkeiten, nicht den Plugin-Build. Der Bind-Mount gilt
+bis zum Neustart und kann mit `umount /opt/moodle/local/ai_task_guide` entfernt
+werden.

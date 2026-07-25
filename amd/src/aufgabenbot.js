@@ -88,6 +88,13 @@ const IMAGE_JPEG_QUALITY = 0.85;
 
 /** View modes intentionally scoped to this widget. */
 const VIEW_MODES = ['window', 'openfull', 'dockright', 'dockleft'];
+const VIEW_MODE_STORAGE_KEY = 'local_ai_task_guide_aufgabenbot_view_mode';
+const VIEW_MODE_BODY_CLASSES = {
+    window: 'local-ai-task-guide-aufgabenbot-window',
+    openfull: 'local-ai-task-guide-aufgabenbot-openfull',
+    dockright: 'local-ai-task-guide-aufgabenbot-dockright',
+    dockleft: 'local-ai-task-guide-aufgabenbot-dockleft',
+};
 
 /** PDF.js is shipped with the plugin so PDF uploads work without external CDN access. */
 const PDFJS_BASE_PATH = '/local/ai_task_guide/thirdparty/pdfjs';
@@ -441,6 +448,8 @@ const togglePanel = (root) => {
     if (isHidden) {
         panel.removeAttribute('hidden');
         launcher.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('local-ai-task-guide-aufgabenbot-open');
+        applyViewMode(root);
         const input = root.querySelector(SELECTORS.INPUT);
         if (input) {
             input.focus();
@@ -448,20 +457,37 @@ const togglePanel = (root) => {
     } else {
         panel.setAttribute('hidden', '');
         launcher.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('local-ai-task-guide-aufgabenbot-open');
+        Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
     }
 };
 
 /**
- * Set the display mode without changing anything outside this Aufgabenbot widget.
+ * Apply the selected display mode using the same body-class pattern as block_ai_chat.
+ *
+ * @param {Element} root The widget root element.
+ */
+const applyViewMode = (root) => {
+    Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
+    document.body.classList.add(VIEW_MODE_BODY_CLASSES[root.dataset.viewMode]);
+    root.querySelectorAll(SELECTORS.VIEW).forEach((button) => {
+        button.hidden = button.dataset.viewMode === root.dataset.viewMode
+            && ['dockright', 'dockleft'].includes(root.dataset.viewMode);
+    });
+};
+
+/**
+ * Set the display mode.
  *
  * @param {Element} root The widget root element.
  * @param {string} mode One of the four supported view modes.
  */
 const setViewMode = (root, mode) => {
     const selectedMode = VIEW_MODES.includes(mode) ? mode : 'window';
-    VIEW_MODES.forEach((viewMode) => root.classList.remove(`aufgabenbot-view-${viewMode}`));
-    root.classList.add(`aufgabenbot-view-${selectedMode}`);
     root.dataset.viewMode = selectedMode;
+    if (!root.querySelector(SELECTORS.PANEL).hasAttribute('hidden')) {
+        applyViewMode(root);
+    }
 };
 
 /**
@@ -639,6 +665,7 @@ const initWidget = (root) => {
     viewButtons.forEach((button) => {
         button.addEventListener('click', () => setViewMode(root, button.dataset.viewMode));
     });
+    window.localStorage.removeItem(VIEW_MODE_STORAGE_KEY);
     setViewMode(root, 'window');
 
     form.addEventListener('submit', async(event) => {
