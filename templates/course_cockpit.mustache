@@ -83,12 +83,12 @@
                         <td><a href="{{activityurl}}">{{name}}</a></td>
                         <td>{{modname}}</td>
                         <td>
-                            {{#isnoprofile}}<span class="badge badge-secondary">{{statuslabel}}</span>{{/isnoprofile}}
-                            {{#isdraft}}<span class="badge badge-warning">{{statuslabel}}</span>{{/isdraft}}
-                            {{#isactive}}<span class="badge badge-success">{{statuslabel}}</span>{{/isactive}}
+                            {{#isnoprofile}}<span class="badge text-bg-secondary">{{statuslabel}}</span>{{/isnoprofile}}
+                            {{#isdraft}}<span class="badge text-bg-warning">{{statuslabel}}</span>{{/isdraft}}
+                            {{#isactive}}<span class="badge text-bg-success">{{statuslabel}}</span>{{/isactive}}
                         </td>
                         {{#canmanageprofile}}
-                            <td><a href="{{editurl}}">{{editlabel}}</a></td>
+                            <td><a href="{{editurl}}" class="btn btn-link btn-sm p-0">{{editlabel}}</a></td>
                         {{/canmanageprofile}}
                     </tr>
                 {{/items}}
@@ -96,6 +96,6 @@
         </table>
     {{/hasitems}}
     {{^hasitems}}
-        <p class="cockpit-empty">{{emptylabel}}</p>
+        <p class="cockpit-empty text-muted">{{emptylabel}}</p>
     {{/hasitems}}
 </div>

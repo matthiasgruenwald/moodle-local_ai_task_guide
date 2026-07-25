@@ -211,6 +211,28 @@ final class course_cockpit_test extends \advanced_testcase {
     }
 
     /**
+     * Status badges must use BS5 text-bg-* classes, not BS4 badge-* classes.
+     */
+    public function test_rendered_template_uses_bs5_badge_classes(): void {
+        global $PAGE;
+
+        $renderer = $PAGE->get_renderer('local_ai_task_guide');
+        $items = [
+            $this->make_item(1, null),
+            $this->make_item(2, aufgabenprofil::STATUS_DRAFT),
+            $this->make_item(3, aufgabenprofil::STATUS_ACTIVE),
+        ];
+        $html = $renderer->render_course_cockpit(1, $items, false);
+
+        $this->assertStringNotContainsString('badge-secondary', $html);
+        $this->assertStringNotContainsString('badge-warning', $html);
+        $this->assertStringNotContainsString('badge-success', $html);
+        $this->assertStringContainsString('text-bg-secondary', $html);
+        $this->assertStringContainsString('text-bg-warning', $html);
+        $this->assertStringContainsString('text-bg-success', $html);
+    }
+
+    /**
      * All three status levels can appear in a single export — multi-activity
      * courses will have a mix of no-profile, draft, and active items.
      */
