@@ -85,6 +85,24 @@ Fix test, codechecker, and syntax failures before committing. PHPUnit deprecatio
 notices are currently non-failing warnings; new errors or warnings from the
 codechecker are not accepted.
 
+After any change to `amd/src/`, rebuild the AMD bundle:
+
+```bash
+# Bind-mount required (symlink breaks ESLint config lookup); already mounted on
+# this LXC until reboot.
+cd /opt/moodle/local
+[ ! -L ai_task_guide ] || rm ai_task_guide
+mkdir -p ai_task_guide
+mountpoint -q ai_task_guide || mount --bind /opt/local_ai_task_guide ai_task_guide
+
+cd /opt/moodle
+npx --yes --package=node@22 node ./node_modules/grunt/bin/grunt amd \
+  --root=local/ai_task_guide
+```
+
+Do NOT run `npm audit fix` or `browserslist --update-db` — those touch Moodle's
+dev deps, not the plugin build. Full details: [README.md § AMD-Build](README.md).
+
 The relevant Claude allowlist entries are in [.claude/settings.json](.claude/settings.json)
 and [.claude/settings.local.json](.claude/settings.local.json). The Bash path guard is
 [.claude/hooks/bash_path_guard.py](.claude/hooks/bash_path_guard.py).

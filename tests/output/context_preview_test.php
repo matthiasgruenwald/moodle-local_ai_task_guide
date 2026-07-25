@@ -144,7 +144,7 @@ final class context_preview_test extends \advanced_testcase {
         $data = (new context_preview($ctx, $diag))->export_for_template($renderer);
         $html = $renderer->render_from_template('local_ai_task_guide/context_preview', $data);
 
-        $this->assertStringContainsString('badge-danger', $html);
+        $this->assertStringContainsString('text-bg-danger', $html);
         $this->assertStringContainsString('list-group-item-danger', $html);
         $this->assertStringContainsString('list-group-item-warning', $html);
     }
