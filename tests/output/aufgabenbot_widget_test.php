@@ -398,7 +398,11 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
     /**
      * Rendered Aufgabenbot HTML uses a Bootstrap 5 modal hierarchy and no longer uses
-     * the old Card-panel chat surface (Issue #82).
+     * the old Card-panel chat surface (Issue #82/#83).
+     *
+     * Browser smoke verification required for window/fullscreen/dockright/dockleft:
+     * open each mode, confirm header and footer remain visible, only message area scrolls,
+     * dock modes start below Moodle navbar (56px), opposite dock direction offered in menu.
      */
     public function test_widget_rendered_html_uses_bs5_modal_hierarchy(): void {
         global $PAGE;

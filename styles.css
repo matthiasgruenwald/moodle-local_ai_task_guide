@@ -180,12 +180,12 @@ body.local-ai-task-guide-aufgabenbot-dockleft.local-ai-task-guide-aufgabenbot-op
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-panel,
 body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     position: fixed;
+    top: 56px;
     bottom: 0;
     width: 50%;
     max-width: 50%;
-    height: calc(100% - 5px);
-    margin-top: -1px;
-    margin-bottom: 0;
+    height: auto;
+    margin: 0;
     border-radius: 0;
     border-top: none;
     border-bottom: none;
@@ -200,6 +200,16 @@ body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot 
 body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     left: 0;
     right: auto;
+}
+
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .modal-dialog,
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .modal-dialog,
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .modal-dialog,
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .modal-content,
+body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .modal-content,
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .modal-content {
+    height: 100%;
+    max-width: 100%;
 }
 
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .modal-body,
