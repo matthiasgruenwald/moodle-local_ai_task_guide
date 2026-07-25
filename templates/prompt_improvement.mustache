@@ -49,18 +49,18 @@
 <div class="local-ai-task-guide-prompt-improvement" data-region="prompt-improvement">
     <h3 class="prompt-improvement-heading">{{title}}</h3>
 
-    <div class="prompt-improvement-columns">
-        <div class="prompt-improvement-col">
+    <div class="row g-3 mb-3">
+        <div class="col-md-6 d-flex flex-column">
             <h4 class="prompt-improvement-col-heading">{{originallabel}}</h4>
-            <pre class="prompt-improvement-text">{{originalprompt}}</pre>
-            <div class="prompt-improvement-col-actions">
+            <pre class="prompt-improvement-text border rounded p-3 bg-light flex-grow-1">{{originalprompt}}</pre>
+            <div class="mt-2">
                 <a href="{{cancelurl}}" class="btn btn-secondary">{{cancellabel}}</a>
             </div>
         </div>
-        <div class="prompt-improvement-col prompt-improvement-col-suggestion">
+        <div class="col-md-6 d-flex flex-column prompt-improvement-col-suggestion">
             <h4 class="prompt-improvement-col-heading">{{improvedlabel}}</h4>
-            <pre class="prompt-improvement-text">{{improvedprompt}}</pre>
-            <div class="prompt-improvement-col-actions">
+            <pre class="prompt-improvement-text border rounded p-3 bg-light flex-grow-1">{{improvedprompt}}</pre>
+            <div class="mt-2">
                 <form method="post" action="{{accepturl}}">
                     <input type="hidden" name="sesskey" value="{{sesskey}}">
                     <input type="hidden" name="improvedprompt" value="{{improvedprompt}}">
