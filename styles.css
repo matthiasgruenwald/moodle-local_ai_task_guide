@@ -56,15 +56,15 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot {
     display: inline-flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.25rem;
-    border-radius: 0.75rem;
-    border: 2px solid currentColor;
-    padding: 0.5rem 1rem;
-    background: var(--body-bg, #fff);
+    gap: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
     cursor: pointer;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-launcher-title {
+    display: none;
     max-width: 8rem;
     overflow: hidden;
     white-space: nowrap;
@@ -88,18 +88,19 @@ body.local-ai-task-guide-aufgabenbot-active .block_ai_chat {
 
 /**
  * Gear-Icon: eigener Einstiegspunkt zum Aufgabenprofil-Editor, gestapelt ueber
- * dem Aufgabenbot-Avatar (analog MooGPT .config-icon) — Issue #22. Teilt sich
- * die Zeile mit dem Plenumsphase-Shortcut (issue #46 HITL finding).
+ * dem Aufgabenbot-Avatar (analog MooGPT .config-icon) — Issue #22. Liegt eine
+ * Stufe ueber dem Plenumsphase-Shortcut; beide vertikal auf right: 1rem
+ * gestapelt (issue #94: Launcher nur noch Avatar).
  */
 .local-ai-task-guide-aufgabenbot-config {
     position: fixed;
     right: 1rem;
-    bottom: 9.5rem;
+    bottom: 12.5rem;
     z-index: 400;
 }
 
 body.hasstickyfooter .local-ai-task-guide-aufgabenbot-config {
-    bottom: calc(40px + 1rem + max(80px, 2.8125rem) + 4.5rem);
+    bottom: calc(40px + 1rem + max(80px, 2.8125rem) + 7.5rem);
 }
 
 body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
@@ -654,15 +655,16 @@ body:has(#page.show-drawer-right).local-ai-task-guide-aufgabenbot-window .local-
  * `.stop-icon` uebernommen) that reveals the control in a collapsible panel,
  * analog the Aufgabenbot-Avatar's launcher/panel pattern — issue #46 HITL
  * finding: shown permanently, the control covered the Aufgabenbot chat panel
- * underneath it. Shares a row with the Gear-Icon, directly above the
- * Aufgabenbot-Avatar, on the same bottom-right corner (not bottom-left):
+ * underneath it. Directly above the Aufgabenbot-Avatar, one step below the
+ * Gear-Icon (both stacked vertically on right: 1rem — issue #94), on the same
+ * bottom-right corner (not bottom-left):
  * Boost's mobile drawer toggle ("Menü anzeigen") already occupies
  * bottom-left. The Aufgabenchatbot-Dashboard's inline control (dashboard.php)
  * does not use this wrapper and keeps its normal in-page position.
  */
 .local-ai-task-guide-plenumsphase-shortcut {
     position: fixed;
-    right: 4rem;
+    right: 1rem;
     bottom: 9.5rem;
     z-index: 400;
 }
@@ -672,7 +674,7 @@ body.hasstickyfooter .local-ai-task-guide-plenumsphase-shortcut {
 }
 
 body:has(#page.show-drawer-right) .local-ai-task-guide-plenumsphase-shortcut {
-    right: calc(315px + 4rem);
+    right: calc(315px + 1rem);
 }
 
 .local-ai-task-guide-plenumsphase-shortcut .plenumsphase-shortcut-button {
