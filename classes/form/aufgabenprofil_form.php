@@ -32,7 +32,7 @@ use local_ai_task_guide\local\avatar_library;
  * (activity page or, later, Kurs-Cockpit, see issue #8 / PRD story 15).
  *
  * Only edits the configuration fields (title, Aufgabenprompt, icon/avatar,
- * opener, Upload-Modus, Math-Modus). The Profilstatus is changed exclusively
+ * opener, Upload-Modus). The Profilstatus is changed exclusively
  * via {@see aufgabenprofil::activate()} / {@see aufgabenprofil::deactivate()}
  * so that the "no activation without Aufgabenprompt" rule cannot be bypassed
  * by posting a status value through this form.
@@ -123,15 +123,6 @@ class aufgabenprofil_form extends \core\form\persistent {
         ]);
         $mform->setType('uploadmode', PARAM_ALPHA);
         $mform->addHelpButton('uploadmode', 'profile_uploadmode', 'local_ai_task_guide');
-
-        $mform->addElement(
-            'advcheckbox',
-            'mathmode',
-            get_string('profile_otheroptions', 'local_ai_task_guide'),
-            get_string('profile_mathmode', 'local_ai_task_guide')
-        );
-        $mform->setType('mathmode', PARAM_BOOL);
-        $mform->addHelpButton('mathmode', 'profile_mathmode', 'local_ai_task_guide');
 
         $this->add_action_buttons();
     }

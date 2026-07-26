@@ -75,7 +75,6 @@ final class aufgabenprofil_form_test extends \advanced_testcase {
             'icon' => '',
             'opener' => '',
             'uploadmode' => aufgabenprofil::UPLOADMODE_OFF,
-            'mathmode' => 0,
         ]);
 
         $form = new aufgabenprofil_form($url, ['persistent' => $profile]);
@@ -170,6 +169,26 @@ final class aufgabenprofil_form_test extends \advanced_testcase {
         $this->assertNotEmpty($mform->getElement('summaryfocus')->getHelpButton());
         $this->assertFalse($mform->elementExists('improvesummaryfocus'));
         $this->assertFalse($mform->elementExists('improvesummaryfocusgroup'));
+    }
+
+    /**
+     * Issue #90: the Math-Modus checkbox was removed from the form.
+     */
+    public function test_form_does_not_contain_mathmode_field(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $page->cmid]);
+
+        $url = new \moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $page->cmid]);
+        $form = new aufgabenprofil_form($url, ['persistent' => $profile]);
+
+        $ref = new \ReflectionProperty($form, '_form');
+        $ref->setAccessible(true);
+        $mform = $ref->getValue($form);
+
+        $this->assertFalse($mform->elementExists('mathmode'));
     }
 
     /**

@@ -33,7 +33,7 @@ use local_ai_task_guide\aufgabenprofil;
  * testable modules such as [...] AI-Manager adapter") so the prompt assembly can
  * be unit-tested without an AI-Manager round trip.
  *
- * Issue #3 scope was text-only (Aufgabenprompt + activity title + Math-Modus hint).
+ * Issue #3 scope was text-only (Aufgabenprompt + activity title).
  * Issue #4 ("Aktivitaetskontext-Extraktion") extends this with the extracted activity
  * description and, where present, embedded images — folded into the
  * `local_ai_manager` request "analog zum im Spike (#1) bewiesenen multimodalen
@@ -78,7 +78,7 @@ class prompt_builder {
      * has readable images — as the leading section of the combined `itt` prompt
      * text built by {@see build_image_aware_prompt()}.
      *
-     * @param aufgabenprofil $profile The active Aufgabenprofil providing the Aufgabenprompt and Math-Modus.
+     * @param aufgabenprofil $profile The active Aufgabenprofil providing the Aufgabenprompt.
      * @param activity_context $activitycontext The extracted Aktivitaetskontext (title + description).
      * @return string The assembled system prompt text.
      */
@@ -89,10 +89,6 @@ class prompt_builder {
             self::build_description_section($activitycontext),
             (string) $profile->get('prompt'),
         ];
-
-        if ((bool) $profile->get('mathmode')) {
-            $parts[] = get_string('aufgabenbot_systemprompt_mathmode', 'local_ai_task_guide');
-        }
 
         $parts = array_filter($parts, fn($part) => trim($part) !== '');
 

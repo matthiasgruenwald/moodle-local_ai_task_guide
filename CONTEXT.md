@@ -11,7 +11,7 @@ Der aktivitätsbezogene Chat-Bot, den das Plugin auf einer Moodle-Aktivitätssei
 _Avoid_: Kursbot, MOOBOT, Chat-Widget (das ist der allgemeine `block_ai_chat`-Bot, nicht dieser)
 
 **Aufgabenprofil**:
-Die Konfiguration des Aufgabenbots für eine konkrete Moodle-Aktivität (Course Module / `cmid`): Status (`draft`/`active`), Aufgabenprompt, Anzeigetitel, Icon/Avatar, Opener, Upload-Modus, Math-Modus. Ersetzt im neuen Plugin das Konzept der „Widget-Konfiguration" aus moo-gpt — kein dreistufiges Vererbungsmodell (System → Lehrer → Aktivität), sondern ein eigenständiges Profil pro Aktivität.
+Die Konfiguration des Aufgabenbots für eine konkrete Moodle-Aktivität (Course Module / `cmid`): Status (`draft`/`active`), Aufgabenprompt, Anzeigetitel, Icon/Avatar, Opener, Upload-Modus. Ersetzt im neuen Plugin das Konzept der „Widget-Konfiguration" aus moo-gpt — kein dreistufiges Vererbungsmodell (System → Lehrer → Aktivität), sondern ein eigenständiges Profil pro Aktivität.
 _Avoid_: Widget-Konfiguration, Aktivitätskonfiguration (moo-gpt-Begriffe mit Vererbungs-Semantik, die hier nicht gilt)
 
 **Avatar-Bibliothek**:
@@ -72,5 +72,5 @@ _Avoid_: Plenumsmodus (frühere PRD-Schreibweise, durch „Plenumsphase" ersetzt
 **Upload-Modus**:
 Pro Aufgabenprofil konfigurierbare Stufe, was Schüler dem Aufgabenbot anhängen dürfen: `off` (nichts), `images` (Bilder), `files` (Bilder + einseitige PDFs, clientseitig zu Bild gerendert). Maximal ein Anhang pro Schülernachricht in V1.
 
-**Math-Modus**:
-Schalter pro Aufgabenprofil, ob der Aufgabenbot Formeln in LaTeX darstellt. Entspricht fachlich moo-gpts `mathMode`, hier aber Teil des Aufgabenprofils statt einer mehrstufigen Fachpräferenzen-Vererbung.
+**Math-Modus** _(entfernt, Issue #90)_:
+Ehemaliger Schalter pro Aufgabenprofil, ob der Aufgabenbot Formeln in LaTeX darstellt. Entfernt — LaTeX-Formatierung läuft jetzt über den `local_ai_manager`-System-Prompt und den Moodle-MathJax-Filter.

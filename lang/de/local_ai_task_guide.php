@@ -57,7 +57,6 @@ $string['aufgabenbot_send'] = 'Senden';
 $string['aufgabenbot_systemprompt_description'] = 'Beschreibung/Instruktion der Aktivität:
 {$a}';
 $string['aufgabenbot_systemprompt_intro'] = 'Du bist der Aufgabenbot für die folgende Moodle-Aktivität. Beziehe dich ausschließlich auf diese Aufgabe.';
-$string['aufgabenbot_systemprompt_mathmode'] = 'Schreibe mathematische Ausdrücke in LaTeX: inline mit $...$, abgesetzt mit $$...$$.';
 $string['aufgabenbot_systemprompt_title'] = 'Titel der Aktivität: {$a}';
 $string['aufgabenbot_turnlabel_bot'] = 'Aufgabenbot';
 $string['aufgabenbot_turnlabel_student'] = 'Schüler:in';
@@ -178,8 +177,6 @@ $string['profile_editor_shortcut'] = 'Aufgabenchatbot: Einstellungen';
 $string['profile_editortitle'] = 'Aufgabenprofil bearbeiten';
 $string['profile_icon'] = 'Icon/Avatar';
 $string['profile_icon_help'] = 'Darstellungssymbol, das den Schülerinnen und Schülern anstelle des Botnamens als Avatar des Aufgabenbots angezeigt wird.';
-$string['profile_mathmode'] = 'Math-Modus (Formeln in LaTeX darstellen)';
-$string['profile_mathmode_help'] = 'Stellt mathematische Formeln im Chat als LaTeX dar, statt sie als reinen Text anzuzeigen.';
 $string['profile_opener'] = 'Opener';
 $string['profile_opener_help'] = 'Erste Nachricht des Aufgabenbots beim Öffnen.';
 $string['profile_otheroptions'] = 'Sonstige Optionen';

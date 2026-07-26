@@ -292,23 +292,6 @@ final class aufgabenprofil_test extends \advanced_testcase {
     }
 
     /**
-     * Math-Modus is stored as a boolean switch.
-     */
-    public function test_mathmode_is_stored_as_boolean(): void {
-        $profile = new aufgabenprofil(0, $this->draft_record(120, ['mathmode' => true]));
-        $profile->save();
-
-        $reloaded = new aufgabenprofil($profile->get('id'));
-        $this->assertTrue((bool) $reloaded->get('mathmode'));
-
-        $reloaded->set('mathmode', false);
-        $reloaded->save();
-
-        $reloadedagain = new aufgabenprofil($profile->get('id'));
-        $this->assertFalse((bool) $reloadedagain->get('mathmode'));
-    }
-
-    /**
      * An invalid (non-positive) cmid is rejected — every Aufgabenprofil belongs to
      * exactly one course module (CONTEXT.md "Aufgabenprofil": "eigenstaendiges Profil
      * pro Aktivitaet").

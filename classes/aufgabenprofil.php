@@ -117,10 +117,6 @@ class aufgabenprofil extends persistent {
                 'type' => PARAM_ALPHA,
                 'default' => self::UPLOADMODE_OFF,
             ],
-            'mathmode' => [
-                'type' => PARAM_BOOL,
-                'default' => false,
-            ],
             'locked' => [
                 'type' => PARAM_BOOL,
                 'default' => false,

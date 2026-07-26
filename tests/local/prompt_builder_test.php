@@ -58,7 +58,6 @@ final class prompt_builder_test extends \advanced_testcase {
         return new aufgabenprofil(0, (object) array_merge([
             'cmid' => 1,
             'prompt' => 'Hilf den Schuelerinnen und Schuelern beim Bruchrechnen.',
-            'mathmode' => false,
         ], $overrides));
     }
 
@@ -88,14 +87,12 @@ final class prompt_builder_test extends \advanced_testcase {
     }
 
     /**
-     * Math-Modus adds a LaTeX formatting instruction to the system prompt.
+     * Math-Modus was removed (Issue #90): the system prompt never contains a LaTeX instruction.
      */
-    public function test_system_prompt_includes_mathmode_hint_when_enabled(): void {
-        $withmath = prompt_builder::build_system_prompt($this->profile(['mathmode' => true]), $this->context('Aufgabe'));
-        $withoutmath = prompt_builder::build_system_prompt($this->profile(['mathmode' => false]), $this->context('Aufgabe'));
+    public function test_system_prompt_never_contains_mathmode_latex_instruction(): void {
+        $systemprompt = prompt_builder::build_system_prompt($this->profile(), $this->context('Aufgabe'));
 
-        $this->assertStringContainsString('LaTeX', $withmath);
-        $this->assertStringNotContainsString('LaTeX', $withoutmath);
+        $this->assertStringNotContainsString('LaTeX', $systemprompt);
     }
 
     /**
@@ -163,7 +160,7 @@ final class prompt_builder_test extends \advanced_testcase {
     }
 
     /**
-     * An empty Aufgabenprompt and disabled Math-Modus still yield a usable system prompt
+     * A minimal Aufgabenprompt still yields a usable system prompt
      * (intro + activity title), so the bot always knows which activity it belongs to.
      */
     public function test_conversation_context_still_includes_system_entry_with_minimal_profile(): void {
