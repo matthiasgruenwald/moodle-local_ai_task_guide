@@ -99,11 +99,12 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $newcollection = provider::get_metadata($collection);
         $tables = $newcollection->get_collection();
 
-        $this->assertCount(2, $tables);
+        $this->assertCount(3, $tables);
 
         $names = array_map(static fn ($table) => $table->get_name(), $tables);
         $this->assertContains('local_ai_task_guide_conv', $names);
         $this->assertContains('local_ai_task_guide_msg', $names);
+        $this->assertContains('ki_service', $names);
 
         foreach ($tables as $table) {
             if ($table->get_name() === 'local_ai_task_guide_conv') {
@@ -119,6 +120,25 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
                 $this->assertArrayHasKey('attachment', $fields);
                 $this->assertArrayHasKey('attachmenttype', $fields);
             }
+            if ($table->get_name() === 'ki_service') {
+                $fields = $table->get_privacy_fields();
+                $this->assertArrayHasKey('message', $fields);
+            }
+        }
+    }
+
+    /**
+     * Avatar file areas are admin configuration, not personal data — they must
+     * not appear in the privacy metadata collection.
+     */
+    public function test_get_metadata_does_not_declare_avatar_fileareas(): void {
+        $collection = new collection('local_ai_task_guide');
+        $newcollection = provider::get_metadata($collection);
+
+        $names = array_map(static fn ($item) => $item->get_name(), $newcollection->get_collection());
+
+        foreach (\local_ai_task_guide\local\avatar_library::get_admin_fileareas() as $filearea) {
+            $this->assertNotContains($filearea, $names);
         }
     }
 

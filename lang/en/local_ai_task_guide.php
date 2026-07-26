@@ -162,6 +162,8 @@ $string['plenumsphase_unlocked_notification'] = 'Plenumsphase ended. The Aufgabe
 $string['pluginname'] = 'AI Task Guide';
 
 
+$string['privacy:metadata:external_location'] = 'Messages from Aufgabenbot conversations are sent to an external AI service for processing.';
+$string['privacy:metadata:external_location:message'] = 'The text content of the message sent to the AI service.';
 $string['privacy:metadata:local_ai_task_guide_conv'] = 'Information about a student\'s Aufgabenbot conversation for one activity.';
 $string['privacy:metadata:local_ai_task_guide_conv:cmid'] = 'The course module id of the activity the conversation belongs to.';
 $string['privacy:metadata:local_ai_task_guide_conv:timecreated'] = 'The time the conversation was created.';

@@ -81,6 +81,14 @@ class provider implements
             'privacy:metadata:local_ai_task_guide_msg'
         );
 
+        $collection->add_external_location_link(
+            'ki_service',
+            [
+                'message' => 'privacy:metadata:external_location:message',
+            ],
+            'privacy:metadata:external_location'
+        );
+
         return $collection;
     }
 

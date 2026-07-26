@@ -157,6 +157,8 @@ $string['plenumsphase_unlocked_notification'] = 'Plenumsphase beendet. Der Aufga
 $string['pluginname'] = 'KI-Aufgabenbegleiter';
 
 
+$string['privacy:metadata:external_location'] = 'Nachrichten aus Aufgabenbot-Conversations werden zur Beantwortung an einen externen KI-Dienst übermittelt.';
+$string['privacy:metadata:external_location:message'] = 'Der Textinhalt der an den KI-Dienst gesendeten Nachricht.';
 $string['privacy:metadata:local_ai_task_guide_conv'] = 'Informationen über die Aufgabenbot-Conversation eines Schülers/einer Schülerin für eine Aktivität.';
 $string['privacy:metadata:local_ai_task_guide_conv:cmid'] = 'Die Kursmodul-ID der Aktivität, zu der die Conversation gehört.';
 $string['privacy:metadata:local_ai_task_guide_conv:timecreated'] = 'Der Zeitpunkt, zu dem die Conversation erstellt wurde.';
