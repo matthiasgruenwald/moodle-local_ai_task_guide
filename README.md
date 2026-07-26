@@ -39,6 +39,37 @@ lang.moodle.org zu pflegen. `lang/de` wird hier bewusst trotzdem mitgeliefert: Z
 sind deutsche Schulen, PRD und CONTEXT.md sind vollständig deutsch, und eine Lücke bis zur
 ersten lang.moodle.org-Synchronisation wäre für den praktischen Einsatz nicht akzeptabel.
 
+## Anforderungen
+
+- Moodle 5.0 oder neuer
+- `local_ai_manager` (KI-Backend-Anbindung)
+
+## Installation
+
+Plugin-Verzeichnis: `local/ai_task_guide`. Das Marketplace-Paket enthält den
+Top-Level-Ordner `ai_task_guide` zur direkten Installation in `local/`.
+
+## Datenschutz
+
+Das Plugin implementiert die Moodle-Privacy-API (`classes/privacy/provider.php`).
+Gespeichert werden Conversation- und Nachrichtendaten der Schüler:innen pro Aktivität.
+Nachrichteninhalte werden zur Beantwortung an einen externen KI-Dienst übermittelt
+(siehe Privacy-Metadaten). Avatar-Dateien sind Administrationskonfiguration und
+enthalten keine personenbezogenen Daten.
+
+## Lizenz
+
+GNU GPL v3 oder neuer — siehe [LICENSE](LICENSE).
+
+## Quellcode und Issue-Tracker
+
+- Repository: https://github.com/matthiasgruenwald/moodle-local_ai_task_guide
+- Issues: https://github.com/matthiasgruenwald/moodle-local_ai_task_guide/issues
+
+## Screenshots
+
+Screenshots für den Marketplace-Eintrag werden vor dem ersten Release ergänzt.
+
 ## Entwicklung
 
 Branch: `dev`. Commits nach Conventional Commits (`feat/fix/docs/chore/refactor`).
