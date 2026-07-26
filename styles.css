@@ -133,6 +133,27 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     width: 100%;
 }
 
+/**
+ * Panel-Header wie block_ai_chat: Titel bekommt flex:1 (drueckt die Aktionen
+ * rechts an den Rand, analog block_ai_chat's `.modal-title { flex: 1 }` bzw.
+ * der titlearea mit `justify-content-between`), dessen Schriftgroesse (1rem)
+ * und keinen Header-Rahmen (block_ai_chat `border-bottom: none`). Lange Titel
+ * werden abgeschnitten statt die Aktionen zu verdraengen.
+ */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-header-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-right: 0.5rem;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-header {
+    border-bottom: none;
+}
+
 .local-ai-task-guide-aufgabenbot .aufgabenbot-header-actions {
     display: inline-flex;
     align-items: center;
@@ -167,6 +188,25 @@ body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .
     z-index: 1040;
 }
 
+/**
+ * Openfull liegt VOR der Moodle-Menueleiste und dunkelt den Hintergrund ab
+ * (block_ai_chat's openfull-Verhalten): der Wrapper bildet selbst einen
+ * Stacking-Context (z-index 400) und laege damit unter dem Navbar (1030) —
+ * im Openfull-Modus wird er auf Modal-Niveau (1055) gehoben; das ::before
+ * fungiert als Bootstrap-Backdrop (1050) und dunkelt die Seite dahinter ab.
+ */
+body.local-ai-task-guide-aufgabenbot-openfull::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot {
+    z-index: 1055;
+}
+
 body.local-ai-task-guide-aufgabenbot-dockright.local-ai-task-guide-aufgabenbot-open #page-wrapper #page,
 body.local-ai-task-guide-aufgabenbot-dockright.local-ai-task-guide-aufgabenbot-open #sticky-footer {
     margin-right: 50%;
@@ -193,8 +233,12 @@ body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .
     z-index: 1040;
 }
 
+/* `left: auto` neutralisiert das von Bootstrap-".modal" geerbte `left: 0` —
+ * ohne das waere die horizontale Positionierung over-constrained und das
+ * Panel wuerde (left gewinnt) statt rechts links docken (issue #89 Folgefund). */
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     right: 0;
+    left: auto;
 }
 
 body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
@@ -205,16 +249,19 @@ body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .modal-dialog,
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .modal-dialog,
 body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .modal-dialog,
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .modal-dialog,
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .modal-content,
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .modal-content,
-body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .modal-content {
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .modal-content,
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .modal-content {
     height: 100%;
     max-width: 100%;
 }
 
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .modal-body,
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .modal-body,
-body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .modal-body {
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .modal-body,
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .modal-body {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -225,22 +272,26 @@ body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
 body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-form,
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-form,
-body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-form {
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-form,
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-form {
     flex: 0 0 auto;
     z-index: 1;
 }
 
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
-body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-header {
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-header,
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-header {
     background-color: var(--card-bg, #fff);
 }
 
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-messages,
 body.local-ai-task-guide-aufgabenbot-dockright .local-ai-task-guide-aufgabenbot .aufgabenbot-messages,
-body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-messages {
+body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .aufgabenbot-messages,
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-messages {
     flex: 1;
     max-height: none;
 }
@@ -256,6 +307,46 @@ body.local-ai-task-guide-aufgabenbot-dockleft .local-ai-task-guide-aufgabenbot .
         width: 100vw;
         max-width: 100vw;
     }
+
+    /* Window-Modus mobil: 84vw statt 500px (analog block_ai_chat's min-width: 84vw). */
+    body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
+        width: 84vw;
+    }
+}
+
+/**
+ * Window-Modus (issue #89, Desktop + Mobile): das Panel IST die Bootstrap-".modal"
+ * und erbt `top: 0; height: 100%`, was mit dem basisseitigen `bottom: 100%`
+ * over-constrained ist — Weißraum bzw. kollabiertes Panel, Input abgeschnitten.
+ * Wie block_ai_chat's chatwindow wird das Panel entkoppelt vom Launcher fixiert
+ * am unteren Rand verankert, bekommt dessen Maße (500x500, mobil 84vw, gedeckelt
+ * auf calc(100vh - 8rem)) und dessen Schatten (drop-shadow). Innen füllt die
+ * Nachrichtenliste per Flex den Raum und scrollt (-window-Erweiterung der
+ * openfull/dock-Flex-Regeln), Header/Footer bleiben sichtbar.
+ */
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
+    position: fixed;
+    top: auto;
+    right: 1rem;
+    bottom: 5.5rem;
+    left: auto;
+    z-index: 1040;
+    width: 500px;
+    max-width: calc(100vw - 2rem);
+    height: 500px;
+    max-height: calc(100vh - 8rem);
+    margin: 0;
+    box-shadow: none;
+    filter: drop-shadow(3px 3px 4px black);
+}
+
+/**
+ * Folgt dem offenen Block-Drawer wie der Launcher-Wrapper (basisseitige
+ * `body:has(#page.show-drawer-right)`-Regel) — das jetzt `fixed` positionierte
+ * Panel wuerde sonst unter dem Drawer liegen.
+ */
+body:has(#page.show-drawer-right).local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
+    right: calc(315px + 1rem);
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-hint {
