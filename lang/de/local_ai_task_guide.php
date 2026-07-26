@@ -84,6 +84,7 @@ $string['cockpit_col_status'] = 'Profilstatus';
 $string['cockpit_editprofile'] = 'Aufgabenprofil bearbeiten';
 $string['cockpit_empty'] = 'Keine unterstützten Aktivitäten in diesem Kurs gefunden.';
 $string['cockpit_nav'] = 'Aufgabenhilfe: Cockpit';
+$string['cockpit_status_hidden'] = 'Für Schüler:innen verborgen';
 $string['cockpit_status_noprofile'] = 'Kein Profil';
 $string['cockpit_title'] = 'Kurs-Cockpit: {$a}';
 $string['coursesetting_enabled'] = 'Aufgabenbot für Aktivitäten in diesem Kurs nutzen';

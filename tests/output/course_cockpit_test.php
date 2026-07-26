@@ -52,12 +52,13 @@ final class course_cockpit_test extends \advanced_testcase {
      * @param string|null $profilestatus null = no profile, 'draft', 'active'
      * @return array
      */
-    private function make_item(int $cmid, ?string $profilestatus): array {
+    private function make_item(int $cmid, ?string $profilestatus, bool $visible = true): array {
         return [
             'cmid' => $cmid,
             'name' => 'Aktivität ' . $cmid,
             'modname' => 'page',
             'profilestatus' => $profilestatus,
+            'visible' => $visible,
         ];
     }
 
@@ -251,5 +252,59 @@ final class course_cockpit_test extends \advanced_testcase {
         $this->assertTrue($data->items[0]->isnoprofile);
         $this->assertTrue($data->items[1]->isdraft);
         $this->assertTrue($data->items[2]->isactive);
+    }
+
+    /**
+     * An active profile on a hidden activity exports ishidden=true and a
+     * localized hidden label so the template can show the info badge.
+     */
+    public function test_export_item_active_and_hidden_exports_ishidden_true(): void {
+        global $PAGE;
+
+        $cockpit = new course_cockpit(1, [$this->make_item(7, aufgabenprofil::STATUS_ACTIVE, false)], false);
+        $data = $cockpit->export_for_template($PAGE->get_renderer('core'));
+
+        $item = $data->items[0];
+        $this->assertTrue($item->isactive);
+        $this->assertTrue($item->ishidden);
+        $this->assertSame(get_string('cockpit_status_hidden', 'local_ai_task_guide'), $item->hiddenlabel);
+    }
+
+    /**
+     * A visible active activity must NOT carry the hidden badge.
+     */
+    public function test_export_item_active_and_visible_exports_ishidden_false(): void {
+        global $PAGE;
+
+        $cockpit = new course_cockpit(1, [$this->make_item(7, aufgabenprofil::STATUS_ACTIVE, true)], false);
+        $data = $cockpit->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertFalse($data->items[0]->ishidden);
+    }
+
+    /**
+     * A hidden draft activity must NOT carry the hidden badge — the hint is
+     * only relevant when the bot is already active.
+     */
+    public function test_export_item_draft_and_hidden_exports_ishidden_false(): void {
+        global $PAGE;
+
+        $cockpit = new course_cockpit(1, [$this->make_item(7, aufgabenprofil::STATUS_DRAFT, false)], false);
+        $data = $cockpit->export_for_template($PAGE->get_renderer('core'));
+
+        $this->assertFalse($data->items[0]->ishidden);
+    }
+
+    /**
+     * The rendered template shows the hidden badge for a hidden active activity.
+     */
+    public function test_rendered_template_shows_hidden_badge_for_hidden_active_activity(): void {
+        global $PAGE;
+
+        $renderer = $PAGE->get_renderer('local_ai_task_guide');
+        $html = $renderer->render_course_cockpit(1, [$this->make_item(7, aufgabenprofil::STATUS_ACTIVE, false)], false);
+
+        $this->assertStringContainsString(get_string('cockpit_status_hidden', 'local_ai_task_guide'), $html);
+        $this->assertStringContainsString('text-bg-info', $html);
     }
 }

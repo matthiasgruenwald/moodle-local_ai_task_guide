@@ -115,6 +115,12 @@ class course_cockpit implements renderable, templatable {
             ['id' => $item['cmid']]
         ))->out(false);
 
+        $exported->ishidden = ($status === aufgabenprofil::STATUS_ACTIVE)
+            && !($item['visible'] ?? true);
+        if ($exported->ishidden) {
+            $exported->hiddenlabel = get_string('cockpit_status_hidden', 'local_ai_task_guide');
+        }
+
         if ($this->canmanageprofile) {
             $exported->editurl = (new moodle_url(
                 '/local/ai_task_guide/manage_profile.php',

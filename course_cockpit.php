@@ -64,6 +64,7 @@ foreach ($modinfo->cms as $cm) {
         'name' => $cm->name,
         'modname' => $cm->modname,
         'profilestatus' => $profilestatus,
+        'visible' => (bool) $cm->visible,
     ];
 }
 

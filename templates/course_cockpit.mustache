@@ -86,6 +86,7 @@
                             {{#isnoprofile}}<span class="badge text-bg-secondary">{{statuslabel}}</span>{{/isnoprofile}}
                             {{#isdraft}}<span class="badge text-bg-warning">{{statuslabel}}</span>{{/isdraft}}
                             {{#isactive}}<span class="badge text-bg-success">{{statuslabel}}</span>{{/isactive}}
+                            {{#ishidden}}<span class="badge text-bg-info">{{hiddenlabel}}</span>{{/ishidden}}
                         </td>
                         {{#canmanageprofile}}
                             <td><a href="{{editurl}}" class="btn btn-link btn-sm p-0">{{editlabel}}</a></td>
