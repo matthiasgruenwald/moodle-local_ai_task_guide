@@ -76,10 +76,14 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot {
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-icon {
     display: inline-block;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 3.5rem;
+    height: 3.5rem;
     border-radius: 50%;
     object-fit: cover;
+}
+
+body.local-ai-task-guide-aufgabenbot-active .block_ai_chat {
+    display: none;
 }
 
 /**
@@ -140,6 +144,15 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
  * und keinen Header-Rahmen (block_ai_chat `border-bottom: none`). Lange Titel
  * werden abgeschnitten statt die Aktionen zu verdraengen.
  */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-header-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    margin-right: 0.5rem;
+}
+
 .local-ai-task-guide-aufgabenbot .aufgabenbot-header-title {
     flex: 1;
     min-width: 0;

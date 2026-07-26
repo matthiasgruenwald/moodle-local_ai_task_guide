@@ -728,6 +728,7 @@ export const init = () => {
             return;
         }
         root.dataset.aufgabenbotInitialised = '1';
+        document.body.classList.add('local-ai-task-guide-aufgabenbot-active');
         initWidget(root);
     });
 };
