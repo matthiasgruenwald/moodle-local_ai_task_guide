@@ -54,4 +54,12 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'local/ai_task_guide:generatesummary, local/ai_manager:use',
     ],
+    'local_ai_task_guide_generate_image_check' => [
+        'classname' => 'local_ai_task_guide\external\generate_image_check',
+        'methodname' => 'execute',
+        'description' => 'Generate a Bildverstaendnis-Check: AI diagnosis of activity images relative to the task.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'local/ai_task_guide:manageprofile, local/ai_manager:use',
+    ],
 ];

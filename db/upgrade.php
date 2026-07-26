@@ -160,5 +160,34 @@ function xmldb_local_ai_task_guide_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026072400, 'local', 'ai_task_guide');
     }
 
+    if ($oldversion < 2026072500) {
+        $table = new xmldb_table('local_ai_task_guide_imgcheck');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('texthash', XMLDB_TYPE_CHAR, '40', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('imghashes', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('contexthash', XMLDB_TYPE_CHAR, '40', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('diagnosis', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $table->add_field('suggestions', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'current');
+            $table->add_field('revalidatedby', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('revalidatedtime', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('revalidatenote', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('cmid', XMLDB_KEY_FOREIGN, ['cmid'], 'course_modules', ['id']);
+            $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+            $table->add_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+            $table->add_key('revalidatedby', XMLDB_KEY_FOREIGN, ['revalidatedby'], 'user', ['id']);
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026072500, 'local', 'ai_task_guide');
+    }
+
     return true;
 }

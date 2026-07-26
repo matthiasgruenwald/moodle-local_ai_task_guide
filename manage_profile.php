@@ -145,4 +145,50 @@ $diagnosis = context_diagnosis::build($activitycontext, $prompt, $activityavaila
 $renderer = $PAGE->get_renderer('local_ai_task_guide');
 echo $renderer->render_context_preview($activitycontext, $diagnosis);
 
+echo $OUTPUT->heading(get_string('imagecheck_title', 'local_ai_task_guide'), 3);
+$existingcheck = \local_ai_task_guide\image_check::get_for_cmid($cmid);
+echo html_writer::start_div('local-ai-task-guide-imagecheck', ['data-region' => 'imagecheck', 'data-cmid' => $cmid]);
+echo html_writer::tag('button', get_string('imagecheck_button', 'local_ai_task_guide'), [
+    'type' => 'button',
+    'class' => 'btn btn-secondary',
+    'data-action' => 'imagecheck-run',
+]);
+echo html_writer::div('', 'imagecheck-result mt-2', ['data-region' => 'imagecheck-result']);
+if ($existingcheck !== null) {
+    $suggestions = json_decode((string) $existingcheck->get('suggestions'), true) ?? [];
+    echo html_writer::div(
+        format_text($existingcheck->get('diagnosis'), FORMAT_MOODLE),
+        'imagecheck-diagnosis alert alert-info mt-2'
+    );
+    if (!empty($suggestions)) {
+        echo html_writer::tag('p', get_string('imagecheck_suggestions', 'local_ai_task_guide'), ['class' => 'fw-bold']);
+        foreach ($suggestions as $i => $suggestion) {
+            $checkboxid = 'imagecheck-suggestion-' . $i;
+            echo html_writer::start_div('form-check');
+            echo html_writer::empty_tag('input', [
+                'type' => 'checkbox',
+                'class' => 'form-check-input',
+                'id' => $checkboxid,
+                'data-region' => 'imagecheck-suggestion',
+                'value' => s($suggestion),
+            ]);
+            echo html_writer::tag('label', s($suggestion), ['class' => 'form-check-label', 'for' => $checkboxid]);
+            echo html_writer::end_div();
+        }
+        echo html_writer::tag('button', get_string('imagecheck_apply', 'local_ai_task_guide'), [
+            'type' => 'button',
+            'class' => 'btn btn-primary mt-2',
+            'data-action' => 'imagecheck-apply',
+        ]);
+    }
+    if ($existingcheck->get('status') === \local_ai_task_guide\image_check::STATUS_STALE) {
+        echo html_writer::div(
+            get_string('imagecheck_stale_warning', 'local_ai_task_guide'),
+            'alert alert-warning mt-2'
+        );
+    }
+}
+echo html_writer::end_div();
+$PAGE->requires->js_call_amd('local_ai_task_guide/image_check', 'init');
+
 echo $OUTPUT->footer();
