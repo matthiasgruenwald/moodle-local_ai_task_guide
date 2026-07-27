@@ -57,6 +57,7 @@ const SELECTORS = {
     ATTACHMENT_LABEL: '[data-region="aufgabenbot-attachment-label"]',
     ATTACHMENT_REMOVE: '[data-action="aufgabenbot-attachment-remove"]',
     LOCK_OVERLAY: '[data-region="aufgabenbot-lock-overlay"]',
+    USAGE_INFO: '[data-region="aufgabenbot-usage-info"]',
 };
 
 /**
@@ -378,6 +379,36 @@ const appendMessage = (messagesEl, sender, text, attachment = '') => {
 };
 
 /**
+ * Increment the daily usage counter by one and disable sending when the limit is reached.
+ *
+ * @param {Element} root The widget root element.
+ */
+const incrementUsageCounter = (root) => {
+    const usageEl = root.querySelector(SELECTORS.USAGE_INFO);
+    if (!usageEl) {
+        return;
+    }
+
+    const limit = parseInt(usageEl.dataset.limit, 10);
+    const used = parseInt(usageEl.dataset.used, 10) + 1;
+    usageEl.dataset.used = used;
+    usageEl.textContent = `${used}/${limit} messages today`;
+
+    if (limit > 0 && used >= limit) {
+        usageEl.classList.add('text-danger');
+        usageEl.classList.remove('text-muted');
+        const sendButton = root.querySelector(SELECTORS.SEND);
+        const input = root.querySelector(SELECTORS.INPUT);
+        if (sendButton) {
+            sendButton.disabled = true;
+        }
+        if (input) {
+            input.disabled = true;
+        }
+    }
+};
+
+/**
  * Show or hide the Plenumsphase lock overlay and (de)activate the chat controls.
  *
  * 1:1 aus moo-gpts `_showLockOverlay`/`_hideLockOverlay` uebernommen: das Overlay
@@ -660,6 +691,23 @@ const initWidget = (root) => {
     }
     watchPlenumsphaseStatus(root, cmid, initiallyLocked);
 
+    // Daily limit (issue #96): disable send on page load if already at limit.
+    const usageEl = root.querySelector(SELECTORS.USAGE_INFO);
+    if (usageEl) {
+        const limit = parseInt(usageEl.dataset.limit, 10);
+        const used = parseInt(usageEl.dataset.used, 10);
+        if (limit > 0 && used >= limit) {
+            usageEl.classList.add('text-danger');
+            usageEl.classList.remove('text-muted');
+            if (sendButton) {
+                sendButton.disabled = true;
+            }
+            if (input) {
+                input.disabled = true;
+            }
+        }
+    }
+
     launcher.addEventListener('click', () => togglePanel(root));
     closeButton.addEventListener('click', () => togglePanel(root));
     viewButtons.forEach((button) => {
@@ -705,17 +753,25 @@ const initWidget = (root) => {
 
         if (result && result.botmessage) {
             appendMessage(messagesEl, 'bot', result.botmessage.message);
+            incrementUsageCounter(root);
         } else {
             const errorText = await getString('aufgabenbot_error_generic', 'local_ai_task_guide');
             appendMessage(messagesEl, 'bot', errorText);
         }
 
-        input.disabled = false;
-        sendButton.disabled = false;
-        if (uploadButton) {
-            uploadButton.disabled = false;
+        // Re-enable controls only if the usage counter hasn't hit the limit.
+        const usageEl = root.querySelector(SELECTORS.USAGE_INFO);
+        const atLimit = usageEl
+            && parseInt(usageEl.dataset.limit, 10) > 0
+            && parseInt(usageEl.dataset.used, 10) >= parseInt(usageEl.dataset.limit, 10);
+        if (!atLimit) {
+            input.disabled = false;
+            sendButton.disabled = false;
+            if (uploadButton) {
+                uploadButton.disabled = false;
+            }
+            input.focus();
         }
-        input.focus();
     });
 };
 

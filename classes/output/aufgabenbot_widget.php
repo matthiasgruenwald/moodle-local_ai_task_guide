@@ -111,6 +111,32 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->lockedtitle = get_string('aufgabenbot_locked_title', 'local_ai_task_guide');
         $data->lockedmessage = get_string('aufgabenbot_locked_message', 'local_ai_task_guide');
 
+        // Daily usage counter (issue #96): shown to students only, updated client-side
+        // after each send so no polling is needed.
+        $context = context_module::instance($this->cmid);
+        $data->showusageinfo = has_capability('local/ai_task_guide:use', $context);
+        if ($data->showusageinfo) {
+            $midnight = usergetmidnight(time());
+            $dailylimit = (int) (get_config('local_ai_task_guide', 'daily_limit') ?: 10);
+            $dailyused = (int) $DB->count_records_sql(
+                "SELECT COUNT(*)
+                   FROM {local_ai_task_guide_msg} m
+                   JOIN {local_ai_task_guide_conv} c ON c.id = m.conversationid
+                  WHERE c.userid = :userid
+                    AND m.sender = :sender
+                    AND m.timecreated >= :midnight",
+                ['userid' => $USER->id, 'sender' => \local_ai_task_guide\message::SENDER_STUDENT, 'midnight' => $midnight]
+            );
+            $data->dailyused = $dailyused;
+            $data->dailylimit = $dailylimit;
+            $data->usageinfo = get_string('aufgabenbot_usage_info', 'local_ai_task_guide',
+                (object)['used' => $dailyused, 'limit' => $dailylimit]);
+        } else {
+            $data->dailyused = 0;
+            $data->dailylimit = 0;
+            $data->usageinfo = '';
+        }
+
         return $data;
     }
 

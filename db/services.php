@@ -62,4 +62,12 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'local/ai_task_guide:manageprofile, local/ai_manager:use',
     ],
+    'local_ai_task_guide_get_daily_usage' => [
+        'classname' => 'local_ai_task_guide\external\get_daily_usage',
+        'methodname' => 'execute',
+        'description' => 'Return the current student\'s message count for today and the configured daily limit.',
+        'type' => 'read',
+        'ajax' => true,
+        'loginrequired' => true,
+    ],
 ];

@@ -217,6 +217,10 @@ $string['settings_avatar_heading_help'] = 'Upload up to eight system-wide avatar
 $string['settings_avatar_slot'] = 'Avatar slot {$a}';
 $string['settings_avatar_slot_help'] = 'Optional image used by Aufgabenprofile that select this slot.';
 $string['settings_avatar_title'] = 'Aufgabenbot avatars';
+$string['settings_daily_limit'] = 'Daily message limit';
+$string['settings_daily_limit_heading'] = 'Student message limits';
+$string['settings_daily_limit_help'] = 'Maximum number of messages a student may send per day across all activities. Set to 0 for unlimited.';
+$string['aufgabenbot_usage_info'] = '{$a->used}/{$a->limit} messages today';
 
 
 

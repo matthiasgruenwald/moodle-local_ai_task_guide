@@ -60,6 +60,10 @@
     * locked - bool - whether the Plenumsphase currently locks the Aufgabenbot for students
     * lockedtitle - string - heading shown on the lock overlay
     * lockedmessage - string - explanatory text shown on the lock overlay
+    * showusageinfo - bool - whether to show the daily usage counter (students only)
+    * dailyused - int - number of student messages sent today
+    * dailylimit - int - configured daily message limit
+    * usageinfo - string - formatted usage string e.g. "3/10 messages today"
 
     Example context (json):
     {
@@ -220,7 +224,13 @@
                     {{/showupload}}
                 </div>
 
-                <div class="modal-footer">
+                <div class="modal-footer flex-column align-items-start gap-1 pb-2">
+                    {{#showusageinfo}}
+                    <div class="aufgabenbot-usage-info w-100 text-end small text-muted"
+                         data-region="aufgabenbot-usage-info"
+                         data-used="{{dailyused}}"
+                         data-limit="{{dailylimit}}">{{usageinfo}}</div>
+                    {{/showusageinfo}}
                     <form class="aufgabenbot-form d-flex align-items-end gap-2 w-100" data-region="aufgabenbot-form">
                         {{#showupload}}
                         <input type="file"

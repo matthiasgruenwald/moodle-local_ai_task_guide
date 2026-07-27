@@ -47,5 +47,19 @@ if ($hassiteconfig) {
         ));
     }
 
+    $settings->add(new admin_setting_heading(
+        'local_ai_task_guide/daily_limit_heading',
+        get_string('settings_daily_limit_heading', 'local_ai_task_guide'),
+        ''
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'local_ai_task_guide/daily_limit',
+        get_string('settings_daily_limit', 'local_ai_task_guide'),
+        get_string('settings_daily_limit_help', 'local_ai_task_guide'),
+        10,
+        PARAM_INT
+    ));
+
     $ADMIN->add('localplugins', $settings);
 }
