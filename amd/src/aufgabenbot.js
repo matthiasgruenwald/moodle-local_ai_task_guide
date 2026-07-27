@@ -74,6 +74,7 @@ const SELECTORS = {
     ATTACHMENT_REMOVE: '[data-action="aufgabenbot-attachment-remove"]',
     LOCK_OVERLAY: '[data-region="aufgabenbot-lock-overlay"]',
     USAGE_INFO: '[data-region="aufgabenbot-usage-info"]',
+    LOADING: '[data-region="aufgabenbot-loading"]',
 };
 
 /**
@@ -381,6 +382,33 @@ const appendMessage = async(messagesEl, message) => {
     const nodes = Templates.appendNodeContents(messagesEl, html, js);
     notifyFilterContentUpdated(nodes);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+};
+
+/**
+ * Append a transient loading indicator to the message list while the local
+ * Aufgabenbot send request is in flight — mirrors block_ai_chat's loading
+ * spinner message shown between the student prompt and the AI answer.
+ *
+ * @param {Element} messagesEl The message list container.
+ */
+const appendLoadingIndicator = (messagesEl) => {
+    const li = document.createElement('li');
+    li.className = 'aufgabenbot-message alert mb-2 alert-light aufgabenbot-message-bot';
+    li.setAttribute('data-region', 'aufgabenbot-loading');
+    li.innerHTML = '<div class="aufgabenbot-message-content">'
+        + '<div class="spinner-border spinner-border-sm text-secondary" role="status"></div>'
+        + '</div>';
+    messagesEl.appendChild(li);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+};
+
+/**
+ * Remove the transient loading indicator from the message list.
+ *
+ * @param {Element} messagesEl The message list container.
+ */
+const removeLoadingIndicator = (messagesEl) => {
+    messagesEl.querySelector(SELECTORS.LOADING)?.remove();
 };
 
 /**
@@ -721,6 +749,25 @@ const initWidget = (root) => {
     window.localStorage.removeItem(VIEW_MODE_STORAGE_KEY);
     setViewMode(root, 'window');
 
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            form.requestSubmit();
+        }
+    });
+
+    input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        const computedStyles = window.getComputedStyle(input);
+        const lineHeight = parseFloat(computedStyles.lineHeight);
+        const paddingTop = parseFloat(computedStyles.paddingTop);
+        const paddingBottom = parseFloat(computedStyles.paddingBottom);
+        const borderTop = parseFloat(computedStyles.borderTopWidth);
+        const borderBottom = parseFloat(computedStyles.borderBottomWidth);
+        const maxHeight = (lineHeight * 4) + paddingTop + paddingBottom + borderTop + borderBottom;
+        input.style.height = Math.min(input.scrollHeight + borderTop + borderBottom, maxHeight) + 'px';
+    });
+
     form.addEventListener('submit', async(event) => {
         event.preventDefault();
 
@@ -731,6 +778,7 @@ const initWidget = (root) => {
         }
 
         input.value = '';
+        input.dispatchEvent(new Event('input'));
         input.disabled = true;
         sendButton.disabled = true;
         if (uploadButton) {
@@ -738,6 +786,7 @@ const initWidget = (root) => {
         }
 
         await appendMessage(messagesEl, {sender: 'student', message, attachment: attachment?.dataUri ?? ''});
+        appendLoadingIndicator(messagesEl);
         upload.reset();
 
         const contextlength = Number.parseInt(contextLengthInput?.value, 10) || 8;
@@ -748,6 +797,7 @@ const initWidget = (root) => {
             attachment?.attachmenttype ?? '',
             contextlength
         );
+        removeLoadingIndicator(messagesEl);
 
         if (result && result.locked) {
             // The Plenumsphase started while the chat was open — conceal it now,
