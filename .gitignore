@@ -2,6 +2,8 @@
 .claude/settings.local.json
 .claude/local/
 .claude/scheduled_tasks.lock
+.playwright.env
+.playwright/
 
 # IDE / OS
 .DS_Store

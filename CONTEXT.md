@@ -10,6 +10,9 @@ Kanonische Fachbegriffe für das Moodle-Plugin „KI-Aufgabenbegleiter" (`local_
 Der aktivitätsbezogene Chat-Bot, den das Plugin auf einer Moodle-Aktivitätsseite zeigt, sobald für diese Aktivität ein aktives Aufgabenprofil existiert. Fachlich getrennt vom allgemeinen Kursbot (`block_ai_chat`), eigene Identität, eigener Verlauf.
 _Avoid_: Kursbot, MOOBOT, Chat-Widget (das ist der allgemeine `block_ai_chat`-Bot, nicht dieser)
 
+**Aufgabenchat**:
+Der eine fortlaufende Chat eines Schülers mit dem Aufgabenbot einer Aktivität. Er bleibt bis auf Weiteres erhalten; Schüler können ihn in V1 weder löschen noch zurücksetzen. Eine Lehrkraft-Lösch- oder Ausblendefunktion gehört nicht zum UI-Umbau; einzelne Nachrichten bleiben kopierbar.
+
 **Aufgabenprofil**:
 Die Konfiguration des Aufgabenbots für eine konkrete Moodle-Aktivität (Course Module / `cmid`): Status (`draft`/`active`), Aufgabenprompt, Anzeigetitel, Icon/Avatar, Opener, Upload-Modus. Ersetzt im neuen Plugin das Konzept der „Widget-Konfiguration" aus moo-gpt — kein dreistufiges Vererbungsmodell (System → Lehrer → Aktivität), sondern ein eigenständiges Profil pro Aktivität.
 _Avoid_: Widget-Konfiguration, Aktivitätskonfiguration (moo-gpt-Begriffe mit Vererbungs-Semantik, die hier nicht gilt)
@@ -26,6 +29,9 @@ _Avoid_: Aufgabenchatbot, Aufgabenprofil (in UI-Texten/Menüs)
 Aktivitätsspezifischer Prompt, der das didaktische Verhalten des Aufgabenbots für genau diese Aufgabe steuert. Pflichtfeld für die Aktivierung eines Aufgabenprofils. Enthält Leitplanken zu Fach/Thema, Rolle des Bots, Lernziel, Antwortstil, Didaktik und Verboten.
 _Avoid_: Erfahrungsprompt, hints (alte, inzwischen in moo-gpt selbst zusammengeführte Vorgänger-Begriffe)
 
+**Opener**:
+Die optionale Begrüßungsnachricht eines Aufgabenprofils. Sie erscheint als erste KI-Nachricht nur bei einem neuen, leeren Aufgabenchat; ein vorhandener Verlauf wird ohne erneuten Opener geöffnet.
+
 **Aktivitätskontext**:
 Die serverseitig (Moodle DB-/File-API, kein DOM-Scraping) extrahierten Informationen einer Aktivität, die der Aufgabenbot als Grundlage nutzt: Titel, Instruktion/Beschreibung und eingebettete Moodle-Bilder. V1 kein Fallback auf DOM-Extraktion — was serverseitig nicht extrahierbar ist, gilt als (teilweise) nicht unterstützt.
 _Avoid_: Aufgabenkontext-Übertragung, taskContext (moo-gpt-Begriffe für die DOM-/postMessage-basierte Variante)
@@ -38,6 +44,10 @@ Kursweite Übersicht für Lehrkräfte über alle vom Plugin unterstützten Aktiv
 **Aufgabenchatbot-Dashboard**:
 Die lehrkraft-seitige Seite eines einzelnen Aufgabenprofils, eine Ebene unter dem Kurs-Cockpit (pro Aktivität statt pro Kurs): Tabs für Schülerchats (Schülerliste mit Sortier- und Auswahlnavigation, daneben/darüber der Chat des ausgewählten Schülers), Unterrichts-Zusammenfassung und Aufgabenprofil.
 _Avoid_: Lehreransicht (alter Name vor diesem Rename)
+
+**Kursweite Chatübersicht**:
+Eine schreibgeschützte Schüleransicht im allgemeinen Kursbot auf die eigenen Aufgabenbot-Chats aus anderen Aufgabenaktivitäten des aktuell geöffneten Kurses. Sie ist über dessen Seite „Verlauf“ erreichbar: getrennt vom Kursbot-Verlauf als Aktivitätskarten; eine Karte öffnet zunächst das schreibgeschützte Transkript und bietet „Zur Aufgabe“ für neue Nachrichten. Karte, Transkript und Button erscheinen nur, solange der Schüler die ursprüngliche Aktivität aktuell sehen darf. Die Übersicht liest live über einen vom Aufgabenbot autorisierten Lesevertrag aus dessen Speicher und führt weder Kopien noch eine Synchronisation. Lehrkräfte verwenden dafür weiterhin Aufgabenchatbot-Dashboard und Kurs-Cockpit. Die Aufgabenbot-Chats bleiben beim jeweiligen Aufgabenprofil und Aktivitätskontext; die Übersicht ist keine gemeinsame Unterhaltung und verschiebt weder Eigentümerschaft noch Sicherheitsregeln.
+_Avoid_: Gemeinsamer Verlauf, kursübergreifender Chat (beides würde einen gemeinsamen schreibbaren Verlauf nahelegen)
 
 **Kontextdiagnose**:
 Teacher-only Bewertung der Aktivitätskontext-Qualität in den Stufen Grün/Gelb/Rot. „Keine Bilder gefunden" ist neutral (macht eine reine Textaufgabe nicht gelb); fehlender Prompt, fehlende Instruktion, unlesbare Bilder und nicht verfügbare Aktivitäten werden separat diagnostiziert.
@@ -63,14 +73,14 @@ _Avoid_: Fokus-Prompt, Summary Prompt (unspezifische Vorgänger-Bezeichnungen au
 ## Zustände & Steuerung
 
 **Profilstatus**:
-`draft` oder `active`. Draft darf unvollständig sein; Aktivierung erfordert einen nicht-leeren Aufgabenprompt (mit sichtbarer Warnung bei sonst unvollständigem Kontext möglich). Rückstufung auf `draft` versteckt/stoppt den Aufgabenbot für Schüler, löscht aber keine Chats, Zusammenfassungen oder Profildaten.
+`draft` oder `active`. Draft darf unvollständig sein; Aktivierung erfordert einen nicht-leeren Aufgabenprompt (mit sichtbarer Warnung bei sonst unvollständigem Kontext möglich). Rückstufung auf `draft` versteckt/stoppt den Aufgabenbot für Schüler und blendet dessen Chats aus der Kursweiten Chatübersicht aus; sie löscht aber keine Chats, Zusammenfassungen oder Profildaten.
 
 **Plenumsphase**:
-Vom Lehrer auslösbarer Zustand, der den Aufgabenbot für Schüler einer Aktivität vollständig sperrt — inklusive Lesen alter Aufgabenbot-Chats, weil die Chat-Oberfläche komplett verdeckt wird. Optionale automatische Entsperrung nach konfigurierbarer Minutenzahl, jederzeit auch manuell vorzeitig entsperrbar. Steuerbar sowohl direkt am Aufgabenbot als auch in der Lehreransicht. Verhalten 1:1 aus moo-gpt übernommen — keine Verschärfung, sondern Bestandsverhalten.
+Vom Lehrer auslösbarer Zustand, der den Aufgabenbot für Schüler einer Aktivität vollständig sperrt — inklusive Lesen alter Aufgabenbot-Chats und deren Anzeige in der Kursweiten Chatübersicht. Optionale automatische Entsperrung nach konfigurierbarer Minutenzahl, jederzeit auch manuell vorzeitig entsperrbar. Steuerbar sowohl direkt am Aufgabenbot als auch in der Lehreransicht. Verhalten 1:1 aus moo-gpt übernommen — keine Verschärfung, sondern Bestandsverhalten.
 _Avoid_: Plenumsmodus (frühere PRD-Schreibweise, durch „Plenumsphase" ersetzt, um Begriff und Verhalten mit moo-gpt deckungsgleich zu halten)
 
 **Upload-Modus**:
-Pro Aufgabenprofil konfigurierbare Stufe, was Schüler dem Aufgabenbot anhängen dürfen: `off` (nichts), `images` (Bilder), `files` (Bilder + einseitige PDFs, clientseitig zu Bild gerendert). Maximal ein Anhang pro Schülernachricht in V1.
+Pro Aufgabenprofil konfigurierbare Stufe, was Schüler dem Aufgabenbot anhängen dürfen: `off` (nichts), `images` (Bilder), `files` (Bilder + einseitige PDFs, clientseitig zu Bild gerendert). Maximal ein Anhang pro Schülernachricht in V1. Die bestehende Upload-Oberfläche mit Vorschau, Einfügen und Drag-and-drop bleibt beim UI-Umbau erhalten.
 
 **Math-Modus** _(entfernt, Issue #90)_:
 Ehemaliger Schalter pro Aufgabenprofil, ob der Aufgabenbot Formeln in LaTeX darstellt. Entfernt — LaTeX-Formatierung läuft jetzt über den `local_ai_manager`-System-Prompt und den Moodle-MathJax-Filter.

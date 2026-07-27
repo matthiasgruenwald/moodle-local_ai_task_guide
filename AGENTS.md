@@ -39,6 +39,12 @@ Use the canonical triage labels unless the repo labels are changed later. See [d
 
 This is a single-context repo. Local docs lead; legacy moo-gpt docs are secondary. See [docs/agents/domain.md](docs/agents/domain.md).
 
+### Playwright UI checks
+
+Use the local Playwright runbook for browser smoke tests and UI bug hunts. It defines
+the isolated Moodle scope, credential handling, AI-call budget, and evidence rules:
+[docs/agents/playwright.md](docs/agents/playwright.md).
+
 ## Work Rules
 
 - Read a file before editing it.
