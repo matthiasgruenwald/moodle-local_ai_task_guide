@@ -120,8 +120,11 @@ final class send_message_test extends \advanced_testcase {
         $method = new \ReflectionMethod(send_message::class, 'message_to_external');
         $formatted = $method->invoke(null, $botmessage, \context_module::instance($cmid));
 
-        $this->assertStringContainsString('filter_mathjaxloader_equation', $formatted['message']);
+        // Since the block_ai_chat-aligned MathJax pattern (issue #90 follow-up) the
+        // filter_mathjaxloader_equation class lives on the message projection template,
+        // not in the formatted message — the formula itself must survive formatting.
         $this->assertStringContainsString('\\( f(x) = ax^2 + bx + c \\)', $formatted['message']);
+        $this->assertStringContainsString('<p>', $formatted['message']);
         $this->assertDebuggingNotCalled();
     }
 

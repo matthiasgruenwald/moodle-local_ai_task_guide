@@ -18,7 +18,8 @@
  *
  * Bewusst klein und ohne Reactive-State-Framework gehalten — V1 ist
  * textbasiert, ein Verlauf pro Schueler/Aktivitaet, kein geteilter Zustand mit
- * block_ai_chat (PRD: "fachlich getrennt vom allgemeinen Kursbot"). Issue #5
+ * dem allgemeinen Kursbot-Block (PRD: "fachlich getrennt vom allgemeinen
+ * Kursbot"). Issue #5
  * erweitert das Modul um einen optionalen Bild- bzw. PDF-als-Bild-Anhang pro
  * Nachricht — Validierung gegen den Upload-Modus erfolgt clientseitig (UX) und
  * serverseitig (defense in depth, siehe send_message::validate_attachment()).
@@ -27,6 +28,12 @@
  * per mitgeliefertem pdf.js zu einem JPEG der ersten Seite gerendert; mehrseitige
  * PDFs werden abgelehnt. Beides spiegelt die "lebende Referenz"
  * `moo-bot.js::handleFileUpload/_pdfToJpeg/_compressImage`.
+ *
+ * Issue #102 etabliert die lokale Aufgabenchat-UI-Naht: Ankommende Nachrichten
+ * werden ueber dieselbe Mustache-Projektion gerendert wie gespeicherte beim
+ * Reload (local_ai_task_guide/aufgabenbot_message, dort die GPL-Provenance der
+ * informierten Vorlage). Launcher, Header und Aufgabenprofil-Identitaet bleiben
+ * lokal; das Modul hat keine Laufzeitabhaengigkeit auf den Kursbot-Block.
  *
  * @module     local_ai_task_guide/aufgabenbot
  * @copyright  2026 Matthias Grünwald
@@ -37,7 +44,16 @@ import {call as fetchMany} from 'core/ajax';
 import {notifyFilterContentUpdated} from 'core_filters/events';
 import {addNotification, exception as displayException} from 'core/notification';
 import {get_string as getString} from 'core/str';
+import Templates from 'core/templates';
 import 'core/copy_to_clipboard';
+
+/**
+ * The single Aufgabenchat message projection (issue #102): arriving messages are
+ * rendered through the same template the server uses for persisted messages on
+ * reload, so both displays agree. See the template for its GPL provenance; this
+ * module has no runtime dependency on the general Kursbot block.
+ */
+const MESSAGE_TEMPLATE = 'local_ai_task_guide/aufgabenbot_message';
 
 const SELECTORS = {
     ROOT: '[data-region="aufgabenbot"]',
@@ -326,55 +342,44 @@ export const getPlenumsphaseStatus = async(cmid) => {
 };
 
 /**
- * Append a message bubble — optionally carrying an attachment thumbnail — to the message list.
+ * Build the message projection context for an arriving message — the same shape
+ * the server exports for persisted messages, so both render identically through
+ * {@see MESSAGE_TEMPLATE}. Bot messages already carry display HTML from PHP
+ * (format_for_display); the template renders them unescaped and escapes student
+ * input itself. filter_mathjaxloader_equation on the text container triggers
+ * MathJax via notifyFilterContentUpdated after insertion.
  *
  * @param {Element} messagesEl The message list container.
- * @param {string} sender 'student' or 'bot'.
- * @param {string} text The message text.
- * @param {string} [attachment] Optional attachment as a data URI, or '' for none.
+ * @param {object} message The arriving message ({sender, message, attachment?} — bot replies carry their persisted shape).
+ * @returns {object} The template context for the message projection.
  */
-const appendMessage = (messagesEl, sender, text, attachment = '') => {
-    const item = document.createElement('li');
-    item.className = `aufgabenbot-message aufgabenbot-message-${sender}`;
+const messageTemplateContext = (messagesEl, message) => {
     const root = messagesEl.closest(SELECTORS.ROOT);
-    const messageId = `${root?.dataset.cmid ?? 'chat'}-new-${messagesEl.children.length}`;
-    const content = document.createElement('div');
-    content.className = 'aufgabenbot-message-content';
+    const attachment = message.attachment ?? '';
 
-    if (attachment !== '') {
-        const img = document.createElement('img');
-        img.className = 'aufgabenbot-message-attachment';
-        img.src = attachment;
-        img.alt = '';
-        item.appendChild(img);
-    }
+    return {
+        id: message.id ?? `${root?.dataset.cmid ?? 'chat'}-new-${messagesEl.children.length}`,
+        sender: message.sender,
+        message: message.message,
+        attachment,
+        hasattachment: attachment !== '',
+        isstudent: message.sender === 'student',
+        isbot: message.sender === 'bot',
+        copytitle: root?.dataset.copyTitle ?? '',
+    };
+};
 
-    const textEl = document.createElement('div');
-    textEl.id = `aufgabenbot-message-content-${messageId}`;
-    textEl.className = 'aufgabenbot-message-text';
-    if (sender === 'bot') {
-        // PHP already delivers HTML (format_for_display). Class mirrors block_ai_chat's approach:
-        // filter_mathjaxloader_equation on the container triggers MathJax via notifyFilterContentUpdated.
-        textEl.classList.add('filter_mathjaxloader_equation');
-        textEl.innerHTML = text;
-    } else {
-        textEl.textContent = text;
-    }
-    content.appendChild(textEl);
-
-    const copyButton = document.createElement('button');
-    copyButton.type = 'button';
-    copyButton.className = 'aufgabenbot-copy btn btn-sm btn-link';
-    copyButton.dataset.action = 'copytoclipboard';
-    copyButton.dataset.clipboardTarget = `#${textEl.id}`;
-    copyButton.setAttribute('aria-label', root?.dataset.copyTitle ?? 'Copy message');
-    copyButton.title = root?.dataset.copyTitle ?? 'Copy message';
-    copyButton.innerHTML = '<i class="fa fa-copy" aria-hidden="true"></i>';
-    content.appendChild(copyButton);
-    item.appendChild(content);
-
-    messagesEl.appendChild(item);
-    notifyFilterContentUpdated([item]);
+/**
+ * Append an arriving message to the message list through the single message
+ * projection (issue #102) — reload and live display use one template.
+ *
+ * @param {Element} messagesEl The message list container.
+ * @param {object} message The arriving message ({sender, message, attachment?} — bot replies carry their persisted shape).
+ */
+const appendMessage = async(messagesEl, message) => {
+    const {html, js} = await Templates.renderForPromise(MESSAGE_TEMPLATE, messageTemplateContext(messagesEl, message));
+    const nodes = Templates.appendNodeContents(messagesEl, html, js);
+    notifyFilterContentUpdated(nodes);
     messagesEl.scrollTop = messagesEl.scrollHeight;
 };
 
@@ -732,7 +737,7 @@ const initWidget = (root) => {
             uploadButton.disabled = true;
         }
 
-        appendMessage(messagesEl, 'student', message, attachment?.dataUri ?? '');
+        await appendMessage(messagesEl, {sender: 'student', message, attachment: attachment?.dataUri ?? ''});
         upload.reset();
 
         const contextlength = Number.parseInt(contextLengthInput?.value, 10) || 8;
@@ -752,11 +757,11 @@ const initWidget = (root) => {
         }
 
         if (result && result.botmessage) {
-            appendMessage(messagesEl, 'bot', result.botmessage.message);
+            await appendMessage(messagesEl, result.botmessage);
             incrementUsageCounter(root);
         } else {
             const errorText = await getString('aufgabenbot_error_generic', 'local_ai_task_guide');
-            appendMessage(messagesEl, 'bot', errorText);
+            await appendMessage(messagesEl, {sender: 'bot', message: errorText});
         }
 
         // Re-enable controls only if the usage counter hasn't hit the limit.

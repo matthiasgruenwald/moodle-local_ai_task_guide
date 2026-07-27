@@ -55,18 +55,22 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_widget_exports_profiles_own_identity(): void {
         global $PAGE;
 
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
         $profile = new aufgabenprofil(0, (object) [
-            'cmid' => 7,
+            'cmid' => $cmid,
             'prompt' => 'Hilf bei Bruchrechnen.',
             'title' => 'Mathe-Coach',
             'opener' => 'Frag mich, wenn du nicht weiterkommst!',
             'icon' => 'robot',
         ]);
 
-        $widget = new aufgabenbot_widget(7, $profile);
+        $widget = new aufgabenbot_widget($cmid, $profile);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
-        $this->assertSame(7, $data->cmid);
+        $this->assertSame($cmid, $data->cmid);
         $this->assertSame('Mathe-Coach', $data->title);
         $this->assertSame('Frag mich, wenn du nicht weiterkommst!', $data->hint);
         $this->assertSame('robot', $data->icon);
@@ -78,13 +82,17 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_widget_exports_resolved_fallback_avatar_url(): void {
         global $PAGE;
 
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
         $profile = new aufgabenprofil(0, (object) [
-            'cmid' => 7,
+            'cmid' => $cmid,
             'prompt' => 'Hilf bei Bruchrechnen.',
             'icon' => 'slot1',
         ]);
 
-        $widget = new aufgabenbot_widget(7, $profile);
+        $widget = new aufgabenbot_widget($cmid, $profile);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertSame(avatar_library::FALLBACK_1, avatar_library::resolve('slot1'));
@@ -98,12 +106,16 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_widget_falls_back_to_plugin_defaults_when_profile_fields_are_empty(): void {
         global $PAGE;
 
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
         $profile = new aufgabenprofil(0, (object) [
-            'cmid' => 7,
+            'cmid' => $cmid,
             'prompt' => 'Hilf bei Bruchrechnen.',
         ]);
 
-        $widget = new aufgabenbot_widget(7, $profile);
+        $widget = new aufgabenbot_widget($cmid, $profile);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertSame(get_string('aufgabenbot_defaulttitle', 'local_ai_task_guide'), $data->title);
@@ -165,9 +177,13 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_widget_exports_unlocked_state_by_default(): void {
         global $PAGE;
 
-        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
 
-        $widget = new aufgabenbot_widget(7, $profile);
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
+
+        $widget = new aufgabenbot_widget($cmid, $profile);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->locked);
@@ -182,12 +198,16 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_widget_exports_locked_state_with_overlay_texts(): void {
         global $PAGE;
 
-        $profile = new aufgabenprofil(0, (object) ['cmid' => 7, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
         $profile->save();
         $profile->activate();
         $profile->lock();
 
-        $widget = new aufgabenbot_widget(7, $profile);
+        $widget = new aufgabenbot_widget($cmid, $profile);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertTrue($data->locked);
@@ -205,14 +225,18 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     public function test_launcher_title_is_rendered_above_the_icon(string $icon): void {
         global $PAGE;
 
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+
         $profile = new aufgabenprofil(0, (object) [
-            'cmid' => 7,
+            'cmid' => $cmid,
             'prompt' => 'Hilf bei Bruchrechnen.',
             'title' => 'Mathe-Coach',
             'icon' => $icon,
         ]);
 
-        $widget = new aufgabenbot_widget(7, $profile);
+        $widget = new aufgabenbot_widget($cmid, $profile);
         $renderer = $PAGE->get_renderer('core');
         $data = $widget->export_for_template($renderer);
 
@@ -273,7 +297,10 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertSame('student', $data->messages[0]->sender);
         $this->assertSame('Meine erste Frage.', $data->messages[0]->message);
         $this->assertSame('bot', $data->messages[1]->sender);
-        $this->assertSame('Meine erste Antwort.', $data->messages[1]->message);
+        // Bot messages are exported as formatted display HTML (issue #97 Markdown-Rendering),
+        // the student message stays raw text for the projection to escape.
+        $this->assertStringContainsString('Meine erste Antwort.', $data->messages[1]->message);
+        $this->assertStringContainsString('<p>', $data->messages[1]->message);
     }
 
     /**
@@ -488,10 +515,15 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
         $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
         $widget = new aufgabenbot_widget($cmid, $profile);
-        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+        $renderer = $PAGE->get_renderer('core');
+        $data = $widget->export_for_template($renderer);
 
-        $this->assertStringContainsString('filter_mathjaxloader_equation', $data->messages[0]->message);
+        // The formula must survive formatting; the filter_mathjaxloader_equation class
+        // lives on the message projection template's bot container (block_ai_chat-aligned
+        // MathJax pattern), not in the formatted message itself.
         $this->assertStringContainsString('\\( f(x) = ax^2 + bx + c \\)', $data->messages[0]->message);
+        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+        $this->assertStringContainsString('filter_mathjaxloader_equation', $html);
         $this->assertDebuggingNotCalled();
     }
 }

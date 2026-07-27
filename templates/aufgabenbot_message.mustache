@@ -1,0 +1,74 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_ai_task_guide/aufgabenbot_message
+
+    The single Aufgabenchat message projection (issue #102). Persisted messages
+    on reload (server-side Mustache via local_ai_task_guide/aufgabenbot) and
+    newly arriving messages (AMD core/templates render in
+    local_ai_task_guide/aufgabenbot) are both rendered through exactly this
+    template, so reload and live display agree.
+
+    This template owns only one chat-surface message; launcher, header and
+    Aufgabenprofil identity remain with the owning widget template.
+
+    GPL provenance: sender distinction, copy control
+    (data-action="copytoclipboard" + data-clipboard-target) and safe
+    bot/student formatting (pre-sanitized bot HTML rendered unescaped,
+    student input escaped) are informed by block_ai_chat 3.3
+    (templates/components/message.mustache, amd/src/components/message.js
+    and amd/src/components/chat.js), Copyright 2024 ISB Bayern,
+    licensed under the GNU GPL v3 or later. block_ai_chat is no runtime
+    dependency of this plugin — the markup is maintained locally.
+
+    Context variables required for this template:
+    * id - int|string - the message id (persisted id, or a client-side placeholder id)
+    * message - string - bot messages are pre-formatted display HTML, student messages raw text
+    * hasattachment - bool - whether the message carries an attachment
+    * attachment - string - the attachment data URI (only used when hasattachment)
+    * isstudent - bool - whether the sender is the student
+    * isbot - bool - whether the sender is the Aufgabenbot
+    * copytitle - string - accessible label for the message copy button
+
+    Example context (json):
+    {
+        "id": 42,
+        "message": "<p>Ziehe zuerst <strong>3</strong> ab.</p>",
+        "hasattachment": false,
+        "attachment": "",
+        "isstudent": false,
+        "isbot": true,
+        "copytitle": "Nachricht kopieren"
+    }
+}}
+<li class="aufgabenbot-message alert mb-2 {{#isstudent}}alert-primary aufgabenbot-message-student{{/isstudent}}{{#isbot}}alert-light aufgabenbot-message-bot{{/isbot}}">
+    {{#hasattachment}}
+        <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
+    {{/hasattachment}}
+    <div class="aufgabenbot-message-content">
+        <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text{{#isbot}} filter_mathjaxloader_equation{{/isbot}}">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+        <button type="button"
+                class="aufgabenbot-copy btn btn-sm btn-link"
+                data-action="copytoclipboard"
+                data-clipboard-target="#aufgabenbot-message-content-{{id}}"
+                aria-label="{{copytitle}}"
+                title="{{copytitle}}">
+            <i class="fa fa-copy" aria-hidden="true"></i>
+            <span class="visually-hidden">{{copytitle}}</span>
+        </button>
+    </div>
+</li>

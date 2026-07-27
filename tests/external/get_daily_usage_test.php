@@ -38,6 +38,11 @@ final class get_daily_usage_test extends \advanced_testcase {
         $this->resetAfterTest();
     }
 
+    /**
+     * Create a course with a page activity.
+     *
+     * @return array [course, cmid]
+     */
     private function create_course_with_activity(): array {
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
@@ -45,6 +50,12 @@ final class get_daily_usage_test extends \advanced_testcase {
         return [$course, (int) $page->cmid];
     }
 
+    /**
+     * Enrol a new student into the course and make it the current user.
+     *
+     * @param \stdClass $course The course to enrol into.
+     * @return \stdClass The student user.
+     */
     private function enrol_and_login_student(\stdClass $course): \stdClass {
         $student = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
@@ -52,6 +63,14 @@ final class get_daily_usage_test extends \advanced_testcase {
         return $student;
     }
 
+    /**
+     * Insert one message for the user's conversation, backdated to the given timestamp.
+     *
+     * @param int $cmid The course module id.
+     * @param int $userid The owning user id.
+     * @param string $sender The message sender.
+     * @param int $timecreated The timestamp to backdate the message to.
+     */
     private function insert_message(int $cmid, int $userid, string $sender, int $timecreated): void {
         global $DB;
         $conv = conversation::get_for_cmid_and_user($cmid, $userid);

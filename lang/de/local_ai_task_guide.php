@@ -69,6 +69,7 @@ $string['aufgabenbot_upload_error_unsupportedtype'] = 'Nur Bilder und einseitige
 $string['aufgabenbot_upload_error_uploadnotallowed'] = 'Anhänge sind für diese Aufgabe nicht aktiviert.';
 $string['aufgabenbot_upload_title_files'] = 'Bild oder PDF anhängen';
 $string['aufgabenbot_upload_title_images'] = 'Bild anhängen';
+$string['aufgabenbot_usage_info'] = '{$a->used}/{$a->limit} Nachrichten heute';
 $string['aufgabenbot_view_dockleft'] = 'Links andocken';
 $string['aufgabenbot_view_dockright'] = 'Rechts andocken';
 $string['aufgabenbot_view_openfull'] = 'Vollbild';

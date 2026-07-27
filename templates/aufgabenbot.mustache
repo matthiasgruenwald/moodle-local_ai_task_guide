@@ -187,25 +187,14 @@
                 <div class="modal-body">
                     <p class="aufgabenbot-hint text-muted small">{{hint}}</p>
 
+                    {{!
+                        Chat surface (issue #102): reload and live display share the one
+                        message projection local_ai_task_guide/aufgabenbot_message. The
+                        launcher, header and Aufgabenprofil identity above remain local.
+                    }}
                     <ul class="aufgabenbot-messages list-unstyled" data-region="aufgabenbot-messages" aria-live="polite">
                         {{#messages}}
-                            <li class="aufgabenbot-message alert mb-2 {{#isstudent}}alert-primary aufgabenbot-message-student{{/isstudent}}{{#isbot}}alert-light aufgabenbot-message-bot{{/isbot}}">
-                                {{#hasattachment}}
-                                    <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
-                                {{/hasattachment}}
-                                <div class="aufgabenbot-message-content">
-                                    <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text{{#isbot}} filter_mathjaxloader_equation{{/isbot}}">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
-                                    <button type="button"
-                                            class="aufgabenbot-copy btn btn-sm btn-link"
-                                            data-action="copytoclipboard"
-                                            data-clipboard-target="#aufgabenbot-message-content-{{id}}"
-                                            aria-label="{{copytitle}}"
-                                            title="{{copytitle}}">
-                                        <i class="fa fa-copy" aria-hidden="true"></i>
-                                        <span class="visually-hidden">{{copytitle}}</span>
-                                    </button>
-                                </div>
-                            </li>
+                            {{> local_ai_task_guide/aufgabenbot_message}}
                         {{/messages}}
                     </ul>
 

@@ -129,8 +129,11 @@ class aufgabenbot_widget implements renderable, templatable {
             );
             $data->dailyused = $dailyused;
             $data->dailylimit = $dailylimit;
-            $data->usageinfo = get_string('aufgabenbot_usage_info', 'local_ai_task_guide',
-                (object)['used' => $dailyused, 'limit' => $dailylimit]);
+            $data->usageinfo = get_string(
+                'aufgabenbot_usage_info',
+                'local_ai_task_guide',
+                (object) ['used' => $dailyused, 'limit' => $dailylimit]
+            );
         } else {
             $data->dailyused = 0;
             $data->dailylimit = 0;

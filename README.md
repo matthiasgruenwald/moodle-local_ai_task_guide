@@ -32,6 +32,17 @@ Die Oberfläche der KI-Aufgabenhilfe übernimmt bewusst Aufbau und Stil von
 `block_ai_chat` ist keine Plugin-Abhängigkeit: Bei dessen Updates wird die lokale
 Oberfläche manuell gegen die aktuelle Referenz abgeglichen und bei Bedarf angepasst.
 
+Die lokale Aufgabenchat-UI-Naht (Issue #102): Launcher, Header,
+Aufgabenprofil-Identität, View-Shell und lokale Domänregeln bleiben lokal; die
+Naht besitzt nur die Chat-Oberfläche. Deren einzelne Nachrichten-Projektion
+`templates/aufgabenbot_message.mustache` rendert gespeicherte Nachrichten beim
+Reload (serverseitig) und ankommende Nachrichten live (AMD `core/templates`)
+identisch. Die Projektion ist visuell/verhaltenstechnisch von `block_ai_chat`
+3.3 informiert (`templates/components/message.mustache`,
+`amd/src/components/message.js`, `amd/src/components/chat.js`, Copyright 2024
+ISB Bayern, GNU GPL v3+); die GPL-Provenance steht im Template. Es gibt weder
+Laufzeit-Import noch -Aufruf von `block_ai_chat`.
+
 ## Sprachen
 
 Moodles Plugin-Richtlinie empfiehlt, nur `lang/en` mitzuliefern und Übersetzungen über

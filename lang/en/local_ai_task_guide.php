@@ -69,6 +69,7 @@ $string['aufgabenbot_upload_error_unsupportedtype'] = 'Only images and single-pa
 $string['aufgabenbot_upload_error_uploadnotallowed'] = 'Attachments are not enabled for this task.';
 $string['aufgabenbot_upload_title_files'] = 'Attach image or PDF';
 $string['aufgabenbot_upload_title_images'] = 'Attach image';
+$string['aufgabenbot_usage_info'] = '{$a->used}/{$a->limit} messages today';
 $string['aufgabenbot_view_dockleft'] = 'Dock left';
 $string['aufgabenbot_view_dockright'] = 'Dock right';
 $string['aufgabenbot_view_openfull'] = 'Fullscreen';
@@ -220,17 +221,6 @@ $string['settings_avatar_title'] = 'Aufgabenbot avatars';
 $string['settings_daily_limit'] = 'Daily message limit';
 $string['settings_daily_limit_heading'] = 'Student message limits';
 $string['settings_daily_limit_help'] = 'Maximum number of messages a student may send per day across all activities. Set to 0 for unlimited.';
-$string['aufgabenbot_usage_info'] = '{$a->used}/{$a->limit} messages today';
-
-
-
-
-
-
-
-
-
-
 $string['summary_prompt_activitytitle'] = 'Activity: {$a}';
 $string['summary_prompt_attachment'] = 'Attachment';
 $string['summary_prompt_focus'] = 'Pay particular attention to: {$a}';

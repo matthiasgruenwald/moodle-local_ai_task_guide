@@ -80,7 +80,9 @@ class get_daily_usage extends external_api {
     }
 
     /**
-     * @return external_single_structure
+     * Describes the return structure.
+     *
+     * @return external_single_structure the structure containing used/limit counters
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
