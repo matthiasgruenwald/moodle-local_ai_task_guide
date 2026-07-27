@@ -178,6 +178,7 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     display: flex;
     align-items: flex-start;
     gap: 0.25rem;
+    position: relative;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message-text {
@@ -186,7 +187,10 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-copy {
-    flex: 0 0 auto;
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    visibility: hidden;
     padding: 0;
     line-height: 1;
 }
@@ -388,13 +392,6 @@ body:has(#page.show-drawer-right).local-ai-task-guide-aufgabenbot-window .local-
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message-bot {
     align-self: flex-start;
-}
-
-.local-ai-task-guide-aufgabenbot .aufgabenbot-copy {
-    visibility: hidden;
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message:hover .aufgabenbot-copy,
