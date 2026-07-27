@@ -38,7 +38,6 @@ import {notifyFilterContentUpdated} from 'core_filters/events';
 import {addNotification, exception as displayException} from 'core/notification';
 import {get_string as getString} from 'core/str';
 import 'core/copy_to_clipboard';
-import {marked} from './vendor/marked.esm';
 
 const SELECTORS = {
     ROOT: '[data-region="aufgabenbot"]',
@@ -354,9 +353,8 @@ const appendMessage = (messagesEl, sender, text, attachment = '') => {
     textEl.id = `aufgabenbot-message-content-${messageId}`;
     textEl.className = 'aufgabenbot-message-text';
     if (sender === 'bot') {
-        // Bot replies are Markdown from the AI — parse to HTML (issue #97).
-        // Student input stays textContent (escaped, XSS protection).
-        textEl.innerHTML = marked.parse(text, {breaks: true});
+        // PHP already delivers HTML (format_for_display). Student input uses textContent for XSS safety.
+        textEl.innerHTML = text;
     } else {
         textEl.textContent = text;
     }
@@ -785,10 +783,6 @@ export const init = () => {
         }
         root.dataset.aufgabenbotInitialised = '1';
         document.body.classList.add('local-ai-task-guide-aufgabenbot-active');
-        // Convert server-rendered bot messages from raw Markdown to HTML (issue #97).
-        root.querySelectorAll('.aufgabenbot-message-bot .aufgabenbot-message-text').forEach(el => {
-            el.innerHTML = marked.parse(el.textContent, {breaks: true});
-        });
         initWidget(root);
     });
 };

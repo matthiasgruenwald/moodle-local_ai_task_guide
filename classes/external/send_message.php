@@ -312,7 +312,7 @@ class send_message extends external_api {
     private static function message_to_external(message $message, ?context_module $context = null): array {
         $text = (string) $message->get('message');
         if ($message->get('sender') === message::SENDER_BOT && $context !== null) {
-            $text = format_text($text, FORMAT_HTML, ['context' => $context]);
+            $text = message::format_for_display($text, $context);
         }
 
         return [

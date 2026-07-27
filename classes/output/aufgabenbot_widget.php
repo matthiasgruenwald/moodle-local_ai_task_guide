@@ -161,7 +161,7 @@ class aufgabenbot_widget implements renderable, templatable {
             $data->id = (int) $message->get('id');
             $data->sender = $sender;
             $data->message = $sender === message::SENDER_BOT
-                ? format_text((string) $message->get('message'), FORMAT_HTML, ['context' => $context])
+                ? message::format_for_display((string) $message->get('message'), $context)
                 : (string) $message->get('message');
             $data->attachment = (string) $message->get('attachment');
             $data->hasattachment = $data->attachment !== '';

@@ -176,4 +176,42 @@ class message extends persistent {
     public static function get_for_conversation(int $conversationid): array {
         return self::get_records(['conversationid' => $conversationid], 'timecreated', 'ASC');
     }
+
+    /**
+     * Format a bot message for HTML display with Moodle filters (incl. MathJax).
+     *
+     * Handles two DB storage formats:
+     * - New messages: HTML from local_ai_manager's format_ai_markdown_output (always starts with '<').
+     * - Old messages: raw Markdown stored before format_ai_markdown_output was in place.
+     *
+     * For old messages, LaTeX delimiters (\(...\), \[...\], $$...$$) are masked before
+     * markdown_to_html() so MarkdownExtra cannot consume the backslashes, mirroring
+     * the approach in local_ai_manager\classes\base_purpose::format_ai_markdown_output().
+     *
+     * @param string $text Raw message text as stored in the DB.
+     * @param \context $context The Moodle context for format_text (drives filters incl. MathJax).
+     * @return string Sanitized HTML ready for unescaped Mustache output ({{{message}}}).
+     */
+    public static function format_for_display(string $text, \context $context): string {
+        if (ltrim($text) === '' || ltrim($text)[0] !== '<') {
+            // Raw Markdown: mask LaTeX, convert, restore — same pattern as base_purpose::format_ai_markdown_output().
+            $masks = [];
+            $idx = 0;
+            $text = preg_replace_callback(
+                '/(\\\\\(.+?\\\\\)|\\\\\[.+?\\\\\]|\$\$.+?\$\$)/s',
+                function ($m) use (&$masks, &$idx) {
+                    $key = "\x02MATH{$idx}\x03";
+                    $masks[$key] = $m[0];
+                    $idx++;
+                    return $key;
+                },
+                $text
+            );
+            $text = markdown_to_html($text);
+            foreach ($masks as $key => $original) {
+                $text = str_replace($key, htmlspecialchars($original, ENT_NOQUOTES), $text);
+            }
+        }
+        return format_text($text, FORMAT_HTML, ['context' => $context]);
+    }
 }
