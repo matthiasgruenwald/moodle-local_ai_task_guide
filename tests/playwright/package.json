@@ -1,0 +1,13 @@
+{
+    "name": "local-ai-task-guide-playwright",
+    "private": true,
+    "description": "Lokale Playwright-Abnahme fuer local_ai_task_guide (nur Dev, kein Moodle-Core).",
+    "devDependencies": {
+        "@playwright/test": "^1.48.0"
+    },
+    "scripts": {
+        "test": "playwright test",
+        "test:deterministic": "playwright test --grep-invert @live-ai",
+        "test:live": "playwright test --grep @live-ai"
+    }
+}
