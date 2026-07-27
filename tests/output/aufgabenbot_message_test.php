@@ -253,4 +253,91 @@ final class aufgabenbot_message_test extends \advanced_testcase {
         $this->assertStringContainsString('ISB Bayern', $template);
         $this->assertMatchesRegularExpression('/GNU (General Public License|GPL)/', $template);
     }
+
+    /**
+     * The message projection renders a student attachment as an `<img>` with the
+     * stored data URI, and the copy action is present alongside it (issue #104:
+     * attachments render correctly through the single projection).
+     */
+    public function test_message_projection_renders_student_attachment_with_copy_action(): void {
+        global $PAGE;
+
+        $datauri = 'data:image/png;base64,iVBORw0KGgo=';
+        $context = (object) [
+            'id' => 7,
+            'sender' => 'student',
+            'message' => 'Hier mein Foto.',
+            'attachment' => $datauri,
+            'hasattachment' => true,
+            'isstudent' => true,
+            'isbot' => false,
+            'copytitle' => get_string('aufgabenbot_copy', 'local_ai_task_guide'),
+        ];
+        $html = $PAGE->get_renderer('core')->render_from_template('local_ai_task_guide/aufgabenbot_message', $context);
+
+        $this->assertStringContainsString('aufgabenbot-message-attachment', $html);
+        $this->assertStringContainsString('src="' . $datauri . '"', $html);
+        $this->assertStringContainsString('data-action="copytoclipboard"', $html);
+        $this->assertStringContainsString('Hier mein Foto.', $html);
+    }
+
+    /**
+     * A message without an attachment does not render the `<img>` element — the
+     * projection only shows the attachment region when hasattachment is true
+     * (issue #104: no spurious attachment markup).
+     */
+    public function test_message_projection_omits_attachment_img_when_no_attachment(): void {
+        global $PAGE;
+
+        $context = (object) [
+            'id' => 8,
+            'sender' => 'bot',
+            'message' => '<p>Kein Anhang hier.</p>',
+            'attachment' => '',
+            'hasattachment' => false,
+            'isstudent' => false,
+            'isbot' => true,
+            'copytitle' => get_string('aufgabenbot_copy', 'local_ai_task_guide'),
+        ];
+        $html = $PAGE->get_renderer('core')->render_from_template('local_ai_task_guide/aufgabenbot_message', $context);
+
+        $this->assertStringNotContainsString('aufgabenbot-message-attachment', $html);
+        $this->assertStringContainsString('Kein Anhang hier.', $html);
+    }
+
+    /**
+     * A PDF attachment (rendered to an image client-side) is stored with
+     * attachmenttype 'pdf' and renders through the same projection as an image
+     * attachment — the projection does not distinguish between the two kinds
+     * (issue #104: PDF-as-image renders correctly after reload).
+     */
+    public function test_message_projection_renders_pdf_as_image_attachment(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
+        $conversation->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Mein PDF.',
+            'attachment' => 'data:image/jpeg;base64,/9j/4AAQ=',
+            'attachmenttype' => message::ATTACHMENTTYPE_PDF,
+        ]))->create();
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
+        $widget = new aufgabenbot_widget($cmid, $profile);
+        $renderer = $PAGE->get_renderer('core');
+        $data = $widget->export_for_template($renderer);
+
+        $this->assertTrue($data->messages[0]->hasattachment);
+        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+        $this->assertStringContainsString('src="data:image/jpeg;base64,/9j/4AAQ="', $html);
+        $this->assertStringContainsString('aufgabenbot-message-attachment', $html);
+    }
 }

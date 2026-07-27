@@ -526,4 +526,128 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertStringContainsString('filter_mathjaxloader_equation', $html);
         $this->assertDebuggingNotCalled();
     }
+
+    /**
+     * Upload-Modus "off": the widget hides the upload button, the hidden file input
+     * and the attachment-preview region entirely (issue #104 acceptance criterion:
+     * "The active Upload-Modus correctly controls the attachment affordance").
+     */
+    public function test_widget_hides_upload_affordance_when_uploadmode_is_off(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Hilf bei der Aufgabe.',
+            'uploadmode' => aufgabenprofil::UPLOADMODE_OFF,
+        ]);
+        $widget = new aufgabenbot_widget($cmid, $profile);
+        $renderer = $PAGE->get_renderer('core');
+        $data = $widget->export_for_template($renderer);
+        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+
+        $this->assertFalse($data->showupload);
+        $this->assertStringNotContainsString('data-action="aufgabenbot-upload"', $html);
+        $this->assertStringNotContainsString('data-region="aufgabenbot-upload-input"', $html);
+        $this->assertStringNotContainsString('data-region="aufgabenbot-attachment-preview"', $html);
+    }
+
+    /**
+     * Upload-Modus "images": the widget shows the upload button accepting only
+     * images and marks PDF as not allowed (issue #104).
+     */
+    public function test_widget_shows_image_only_upload_affordance_when_uploadmode_is_images(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Hilf bei der Aufgabe.',
+            'uploadmode' => aufgabenprofil::UPLOADMODE_IMAGES,
+        ]);
+        $widget = new aufgabenbot_widget($cmid, $profile);
+        $renderer = $PAGE->get_renderer('core');
+        $data = $widget->export_for_template($renderer);
+        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+
+        $this->assertTrue($data->showupload);
+        $this->assertSame('image/*', $data->uploadaccept);
+        $this->assertFalse($data->uploadallowspdf);
+        $this->assertStringContainsString('data-action="aufgabenbot-upload"', $html);
+        $this->assertStringContainsString('accept="image/*"', $html);
+        $this->assertStringContainsString('data-allows-pdf="0"', $html);
+        $this->assertStringContainsString('data-region="aufgabenbot-attachment-preview"', $html);
+    }
+
+    /**
+     * Upload-Modus "files": the widget shows the upload button accepting images
+     * and PDFs and marks PDF as allowed (issue #104).
+     */
+    public function test_widget_shows_image_and_pdf_upload_affordance_when_uploadmode_is_files(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Hilf bei der Aufgabe.',
+            'uploadmode' => aufgabenprofil::UPLOADMODE_FILES,
+        ]);
+        $widget = new aufgabenbot_widget($cmid, $profile);
+        $renderer = $PAGE->get_renderer('core');
+        $data = $widget->export_for_template($renderer);
+        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+
+        $this->assertTrue($data->showupload);
+        $this->assertSame('image/*,application/pdf', $data->uploadaccept);
+        $this->assertTrue($data->uploadallowspdf);
+        $this->assertStringContainsString('data-action="aufgabenbot-upload"', $html);
+        $this->assertStringContainsString('accept="image/*,application/pdf"', $html);
+        $this->assertStringContainsString('data-allows-pdf="1"', $html);
+    }
+
+    /**
+     * A message carrying an attachment still exposes the copy action — copy control
+     * and attachments coexist in the rendered widget (issue #104 acceptance
+     * criterion: "Copy control remains correct alongside attachments").
+     */
+    public function test_widget_renders_copy_action_alongside_attachment(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
+        $conversation->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Hier mein Foto.',
+            'attachment' => 'data:image/png;base64,iVBORw0KGgo=',
+            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
+        ]))->create();
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
+
+        $this->assertStringContainsString('src="data:image/png;base64,iVBORw0KGgo="', $html);
+        $this->assertStringContainsString('data-action="copytoclipboard"', $html);
+    }
 }

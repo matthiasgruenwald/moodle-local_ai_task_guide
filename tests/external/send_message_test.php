@@ -505,4 +505,57 @@ final class send_message_test extends \advanced_testcase {
         );
         send_message::execute($cmid, 'Hier ist mein Anhang.', $this->image_data_uri(), 'video');
     }
+
+    /**
+     * The external return shape carries the student's attachment data URI and type
+     * so the live chat surface can render the attachment immediately after the
+     * response, without a reload (issue #104: "An attachment is sent through the
+     * local Aufgabenbot contract and renders correctly after the response").
+     */
+    public function test_message_to_external_returns_attachment_data(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => 2]);
+        $conversation->create();
+        $datauri = $this->image_data_uri();
+        $studentmessage = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Hier mein Bild.',
+            'attachment' => $datauri,
+            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
+        ]);
+        $studentmessage->create();
+
+        $method = new \ReflectionMethod(send_message::class, 'message_to_external');
+        $external = $method->invoke(null, $studentmessage);
+
+        $this->assertSame($datauri, $external['attachment']);
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $external['attachmenttype']);
+        $this->assertSame('student', $external['sender']);
+        $this->assertSame('Hier mein Bild.', $external['message']);
+    }
+
+    /**
+     * A bot message without an attachment returns empty attachment fields in the
+     * external shape — the live projection must not show a spurious attachment
+     * region for bot replies (issue #104).
+     */
+    public function test_message_to_external_returns_empty_attachment_for_bot_message(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => 2]);
+        $conversation->create();
+        $botmessage = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_BOT,
+            'message' => '<p>Antwort ohne Anhang.</p>',
+        ]);
+        $botmessage->create();
+
+        $method = new \ReflectionMethod(send_message::class, 'message_to_external');
+        $external = $method->invoke(null, $botmessage, \context_module::instance($cmid));
+
+        $this->assertSame('', $external['attachment']);
+        $this->assertSame('', $external['attachmenttype']);
+        $this->assertSame('bot', $external['sender']);
+    }
 }
