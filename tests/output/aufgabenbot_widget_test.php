@@ -621,6 +621,185 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
+     * Create a student conversation with one student and one bot message for the given cmid.
+     *
+     * @param int $cmid The course module id.
+     * @param int $userid The owning student user id.
+     * @return conversation The created conversation.
+     */
+    private function create_conversation_with_messages(int $cmid, int $userid): conversation {
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $userid]);
+        $conversation->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Wie loese ich 2x + 3 = 7?',
+        ]))->create();
+        (new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_BOT,
+            'message' => '<p>Ziehe zuerst <strong>3</strong> ab.</p>',
+        ]))->create();
+
+        return $conversation;
+    }
+
+    /**
+     * Extract the opening tag of the Plenumsphase lock overlay from rendered widget HTML.
+     *
+     * @param string $html The rendered Aufgabenbot HTML.
+     * @return string The overlay's opening `<div ...>` tag.
+     */
+    private function extract_lock_overlay_tag(string $html): string {
+        $this->assertSame(1, preg_match('/<div[^>]*data-region="aufgabenbot-lock-overlay"[^>]*>/', $html, $matches));
+
+        return $matches[0];
+    }
+
+    /**
+     * All four view modes stay usable with launcher, header and chat surface intact:
+     * the rendered widget carries the launcher, the header identity, every view-mode
+     * button and the chat surface (messages + form) together in one panel. The modes
+     * differ only by a runtime body class, so one render proves the surface is present
+     * and intact for window/openfull/dockright/dockleft alike (issue #105).
+     */
+    public function test_widget_view_modes_remain_usable_with_launcher_header_and_chat_surface(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+        $this->create_conversation_with_messages($cmid, (int) $student->id);
+
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Hilf bei Bruchrechnen.',
+            'title' => 'Mathe-Coach',
+        ]);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
+
+        // Launcher and header identity.
+        $this->assertStringContainsString('data-action="aufgabenbot-toggle"', $html);
+        $this->assertStringContainsString('aufgabenbot-header-icon', $html);
+        $this->assertStringContainsString('Mathe-Coach', $html);
+
+        // Every view mode is offered.
+        foreach (['window', 'openfull', 'dockright', 'dockleft'] as $mode) {
+            $this->assertStringContainsString('data-view-mode="' . $mode . '"', $html);
+        }
+
+        // Chat surface: messages and the input form, inside the one panel.
+        $this->assertStringContainsString('data-region="aufgabenbot-panel"', $html);
+        $this->assertStringContainsString('data-region="aufgabenbot-messages"', $html);
+        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $html);
+        $this->assertStringContainsString('data-region="aufgabenbot-form"', $html);
+        $this->assertStringContainsString('data-region="aufgabenbot-input"', $html);
+        $this->assertStringContainsString('data-action="aufgabenbot-send"', $html);
+    }
+
+    /**
+     * View switching preserves the open Aufgabenchat: the chat surface is rendered
+     * once inside the panel and the view modes are applied purely as body classes —
+     * the AMD applyViewMode/setViewMode path only touches classList, the root
+     * data-view-mode and the view buttons' hidden flag, never the messages region,
+     * so a mode change cannot drop the open chat or its visible state (issue #105).
+     */
+    public function test_view_mode_switching_only_restyles_and_keeps_the_chat_surface(): void {
+        global $CFG;
+
+        $src = file_get_contents($CFG->dirroot . '/local/ai_task_guide/amd/src/aufgabenbot.js');
+
+        // View modes are body classes applied to document.body.
+        $this->assertStringContainsString('document.body.classList.add(VIEW_MODE_BODY_CLASSES', $src);
+
+        // The applyViewMode path restyles only: classList + view-button hidden flag.
+        $this->assertSame(1, preg_match('/const applyViewMode = \(root\) => \{(.*?)\n\};/s', $src, $matches));
+        $applybody = $matches[1];
+        $this->assertStringContainsString('classList', $applybody);
+        $this->assertStringNotContainsString('innerHTML', $applybody);
+        $this->assertStringNotContainsString('removeChild', $applybody);
+        $this->assertStringNotContainsString('replaceChildren', $applybody);
+
+        // The message list is only ever appended to / scrolled, never cleared or rebuilt.
+        $this->assertDoesNotMatchRegularExpression('/messagesEl[^;\n]*(innerHTML\s*=|replaceChildren|removeChild)/', $src);
+    }
+
+    /**
+     * During the Plenumsphase the rendered widget shows a visible lock overlay that
+     * coexists with the messages and controls inside the panel — the overlay covers
+     * the whole modal-content (position:absolute; inset:0) so existing messages and
+     * the input are fully concealed in every view, not merely disabled (issue #105,
+     * "kein Teil-Zugriff").
+     */
+    public function test_locked_widget_renders_visible_overlay_concealing_messages_and_controls(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+        $this->create_conversation_with_messages($cmid, (int) $student->id);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $profile->save();
+        $profile->activate();
+        $profile->lock();
+
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
+
+        // Panel carries the locked marker the AMD initial-state hook reads.
+        $this->assertStringContainsString('data-locked="1"', $html);
+
+        // Overlay is rendered and NOT hidden while locked.
+        $overlaytag = $this->extract_lock_overlay_tag($html);
+        $this->assertStringNotContainsString('hidden', $overlaytag);
+        $this->assertStringContainsString(get_string('aufgabenbot_locked_title', 'local_ai_task_guide'), $html);
+
+        // Messages and controls remain beneath the overlay, fully covered by it.
+        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $html);
+        $this->assertStringContainsString('data-region="aufgabenbot-form"', $html);
+        $this->assertStringContainsString('data-action="aufgabenbot-send"', $html);
+    }
+
+    /**
+     * Unlocking restores the usable chat without a page reload: the locked widget
+     * keeps its messages and form in the DOM (only concealed by the overlay), and an
+     * unlocked widget renders the same surface with the overlay hidden — so the AMD
+     * poll flipping data-locked and the overlay's hidden attribute is enough to bring
+     * history and input back, no reload required (issue #105).
+     */
+    public function test_unlock_restores_chat_without_reload_because_messages_stay_in_dom(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->getDataGenerator()->create_user();
+        $this->setUser($student);
+        $this->create_conversation_with_messages($cmid, (int) $student->id);
+
+        // Locked: messages persist in the DOM beneath a visible overlay.
+        $lockedprofile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $lockedprofile->save();
+        $lockedprofile->activate();
+        $lockedprofile->lock();
+        $lockedhtml = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $lockedprofile);
+        $this->assertStringContainsString('data-locked="1"', $lockedhtml);
+        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $lockedhtml);
+        $this->assertStringNotContainsString('hidden', $this->extract_lock_overlay_tag($lockedhtml));
+
+        // Unlocked: identical surface, overlay now hidden, panel marked unlocked.
+        $unlockedprofile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $unlockedhtml = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $unlockedprofile);
+        $this->assertStringContainsString('data-locked="0"', $unlockedhtml);
+        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $unlockedhtml);
+        $this->assertStringContainsString('hidden', $this->extract_lock_overlay_tag($unlockedhtml));
+    }
+
+    /**
      * A message carrying an attachment still exposes the copy action — copy control
      * and attachments coexist in the rendered widget (issue #104 acceptance
      * criterion: "Copy control remains correct alongside attachments").
