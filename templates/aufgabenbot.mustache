@@ -194,7 +194,7 @@
                                     <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
                                 {{/hasattachment}}
                                 <div class="aufgabenbot-message-content">
-                                    <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+                                    <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text{{#isbot}} filter_mathjaxloader_equation{{/isbot}}">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
                                     <button type="button"
                                             class="aufgabenbot-copy btn btn-sm btn-link"
                                             data-action="copytoclipboard"

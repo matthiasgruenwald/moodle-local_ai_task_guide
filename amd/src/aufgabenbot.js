@@ -353,7 +353,9 @@ const appendMessage = (messagesEl, sender, text, attachment = '') => {
     textEl.id = `aufgabenbot-message-content-${messageId}`;
     textEl.className = 'aufgabenbot-message-text';
     if (sender === 'bot') {
-        // PHP already delivers HTML (format_for_display). Student input uses textContent for XSS safety.
+        // PHP already delivers HTML (format_for_display). Class mirrors block_ai_chat's approach:
+        // filter_mathjaxloader_equation on the container triggers MathJax via notifyFilterContentUpdated.
+        textEl.classList.add('filter_mathjaxloader_equation');
         textEl.innerHTML = text;
     } else {
         textEl.textContent = text;
