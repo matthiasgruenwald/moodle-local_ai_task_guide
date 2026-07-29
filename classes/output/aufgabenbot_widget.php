@@ -111,10 +111,11 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->lockedtitle = get_string('aufgabenbot_locked_title', 'local_ai_task_guide');
         $data->lockedmessage = get_string('aufgabenbot_locked_message', 'local_ai_task_guide');
 
-        // Daily usage counter (issue #96): shown to students only, updated client-side
-        // after each send so no polling is needed.
+        // Daily usage counter (issue #96, #95 follow-up): originally students only;
+        // now also shown for teachers so they see the same footer info as aichat.
         $context = context_module::instance($this->cmid);
-        $data->showusageinfo = has_capability('local/ai_task_guide:use', $context);
+        $data->showusageinfo = has_capability('local/ai_task_guide:use', $context)
+            || has_capability('local/ai_task_guide:manageprofile', $context);
         if ($data->showusageinfo) {
             $midnight = usergetmidnight(time());
             $dailylimit = (int) (get_config('local_ai_task_guide', 'daily_limit') ?: 10);

@@ -120,6 +120,11 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     text-decoration: none;
 }
 
+/**
+ * Panel grows with content (Issue #95 follow-up): max-height caps the popup so
+ * it never overflows the viewport. The messages list scrolls within its own
+ * max-height (18rem) once it fills up; the panel itself is otherwise height: auto.
+ */
 .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     position: absolute;
     right: 0;
@@ -127,6 +132,7 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     margin-bottom: 0.5rem;
     width: 22rem;
     max-width: calc(100vw - 2rem);
+    max-height: calc(100vh - 10rem);
     display: block;
     box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
     overflow: hidden;
@@ -172,27 +178,6 @@ body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-}
-
-.local-ai-task-guide-aufgabenbot .aufgabenbot-message-content {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.25rem;
-    position: relative;
-}
-
-.local-ai-task-guide-aufgabenbot .aufgabenbot-message-text {
-    flex: 1;
-    min-width: 0;
-}
-
-.local-ai-task-guide-aufgabenbot .aufgabenbot-copy {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    visibility: hidden;
-    padding: 0;
-    line-height: 1;
 }
 
 /* Mirrors block_ai_chat's body-level view modes, scoped to this widget's panel. */
@@ -367,31 +352,136 @@ body:has(#page.show-drawer-right).local-ai-task-guide-aufgabenbot-window .local-
     right: calc(315px + 1rem);
 }
 
+/**
+ * Usage-Info (Issue #95 follow-up): font-size 0.6rem matches block_ai_chat's
+ * .local_ai_manager_userquota_infobox; position is below the input via template
+ * order (mirrors .block_ai_chat-userquota after .block_ai_chat-input).
+ */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-usage-info {
+    font-size: 0.6rem;
+    min-height: 1rem;
+}
+
+/**
+ * KI-Tool-Infobox (Issue #95 follow-up): thin strip between modal-header and
+ * modal-body, analogous to block_ai_chat's .infobox + block_ai_chat-ai-warning.
+ * font-size 0.6rem mirrors block_ai_chat's infobox text size.
+ */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-infobox {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.25rem 1rem 0.4rem;
+    font-size: 0.6rem;
+    color: #6c757d;
+    text-align: center;
+}
+
 .local-ai-task-guide-aufgabenbot .aufgabenbot-hint {
     margin: 0 0 0.5rem;
 }
 
+/**
+ * Message layout (Issue #95 follow-up): mirrors block_ai_chat's .message/.content
+ * pattern. Background lives on .aufgabenbot-message-content, not the <li>, so
+ * alignment and bubble-sizing work without Bootstrap's alert inflation (1rem
+ * padding made one-word messages appear as large empty boxes).
+ */
 .local-ai-task-guide-aufgabenbot .aufgabenbot-messages {
     margin: 0;
     max-height: 18rem;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.25rem;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message {
-    max-width: 85%;
     position: relative;
+    list-style: none;
 }
 
-.local-ai-task-guide-aufgabenbot .aufgabenbot-message-student {
-    align-self: flex-end;
+/**
+ * Inner content bubble — background + layout lives here (aichat: .content).
+ * Right padding reserved for the copy button (1.5rem wide, 0.25rem offset —
+ * see .aufgabenbot-copy below) so the background/bubble extends to make room
+ * for it instead of the button sitting on top of short message text.
+ */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-content {
+    display: flex;
+    align-items: flex-start;
+    padding: 0.4rem 2.1rem 0.4rem 0.75rem;
+    position: relative;
+    border-radius: 0.5rem;
+}
+
+/* Body column fills remaining row width, stacks optional attachment above text.
+   Explicit flex column (not a plain block) — see template comment. */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-attachment {
+    margin-bottom: 0.25rem;
+    max-width: 220px;
+    display: block;
+}
+
+/* Student: gray bubble right-aligned (aichat: #dee2e6), but not flush against
+   the panel edge — margin-right keeps a gap so the bubble (and its copy
+   button) doesn't dock all the way right.
+   width:fit-content shrinks bubble to text; margin-left:auto pushes it right.
+   (aichat uses margin-left:4rem on a block, which stretches to full width —
+   that looks fine only when text fills most of the dialog width.) */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-student .aufgabenbot-message-content {
+    background-color: #dee2e6;
+    margin-left: auto;
+    margin-right: 0.5rem;
+    width: fit-content;
+    max-width: calc(100% - 2.5rem);
     white-space: pre-wrap;
 }
 
-.local-ai-task-guide-aufgabenbot .aufgabenbot-message-bot {
-    align-self: flex-start;
+/* Bot: light blue (project preference; aichat has no background) */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-bot .aufgabenbot-message-content {
+    background-color: #e3f0fc;
+    margin-right: 1rem;
+}
+
+/* Sparkle icon left of bot text (aichat: ai_chat_icon) */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-icon {
+    flex-shrink: 0;
+    margin-right: 0.4rem;
+    margin-top: 0.1rem;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+/**
+ * Explicit width/height + flex-centering (Issue #95 follow-up, copy-button
+ * sub-issue): as a flex child of .aufgabenbot-message-content the anchor's
+ * intrinsic box otherwise resolves far larger than its icon (observed ~48x68px
+ * for a 13x15px glyph) despite position:absolute removing it from flex flow.
+ * Fixing the box to the same square size as .aufgabenbot-upload sidesteps it.
+ */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-copy {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    visibility: hidden;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    cursor: pointer;
+    color: inherit;
+    text-decoration: none;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-message:hover .aufgabenbot-copy,
@@ -430,26 +520,93 @@ body:has(#page.show-drawer-right).local-ai-task-guide-aufgabenbot-window .local-
     opacity: 0.85;
 }
 
-.local-ai-task-guide-aufgabenbot .aufgabenbot-input {
-    flex: 1;
-    resize: vertical;
-}
-
-.local-ai-task-guide-aufgabenbot .aufgabenbot-upload {
-    flex: 0 0 auto;
-    width: 2.25rem;
-    height: 2.25rem;
+/**
+ * Input-Box (Issue #95 follow-up): blue-bordered wrapper analogous to
+ * block_ai_chat's .block_ai_chat-input. Upload button and sparkle span are
+ * positioned absolute on the left; send button absolute on the bottom-right.
+ * Textarea padding makes room for both sides.
+ */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-input-box {
     position: relative;
+    border: 2px solid var(--bs-primary, #0f6cbf);
+    border-radius: 0.75rem;
+    background: var(--body-bg, #fff);
 }
 
-.local-ai-task-guide-aufgabenbot .aufgabenbot-upload::before {
-    content: "\1F4CE";
+/**
+ * Flat at rest (Issue #95 follow-up): min-height/line-height/padding mirror
+ * block_ai_chat's single-line textarea (min-height: 3.5rem there) so the box
+ * doesn't start taller than one line — rows="1" on the textarea plus this
+ * min-height replace the previous rows="2" default which made the box start
+ * pre-grown and threw off vertical centering of the icons.
+ */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-input {
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    resize: none;
+    box-sizing: border-box;
+    padding: 0.85rem 3rem 0.85rem 2.5rem;
+    line-height: 1.4rem;
+    min-height: 3.1rem;
+    border-radius: 0.75rem;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-input:focus {
+    border: none;
+    box-shadow: none;
+    outline: none;
+}
+
+/* Upload button sits absolute-left inside the input box */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-upload {
     position: absolute;
-    inset: 0;
+    left: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1.75rem;
+    height: 1.75rem;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1rem;
+}
+
+.local-ai-task-guide-aufgabenbot .aufgabenbot-upload::before {
+    content: "\1F4CE";
+}
+
+/* Sparkle fallback when upload is disabled */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-input-sparkle {
+    position: absolute;
+    left: 0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+    color: var(--bs-primary, #0f6cbf);
+    pointer-events: none;
+    line-height: 1;
+}
+
+/* Send button: vertically centred like the upload/sparkle icon on the left
+   (Issue #95 follow-up) — was bottom-anchored, which only looked centred
+   by coincidence at one specific box height. */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-send {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
 }
 
 .local-ai-task-guide-aufgabenbot .aufgabenbot-attachment-preview {
@@ -487,11 +644,6 @@ body:has(#page.show-drawer-right).local-ai-task-guide-aufgabenbot-window .local-
     font-size: 1.25rem;
     line-height: 1;
     padding: 0.125rem 0.375rem;
-}
-
-.local-ai-task-guide-aufgabenbot .aufgabenbot-message-attachment {
-    max-width: 220px;
-    display: block;
 }
 
 /**

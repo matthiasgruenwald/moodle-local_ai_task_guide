@@ -171,6 +171,19 @@
                 </div>
 
                 {{!
+                    KI-Tool-Infobox (Issue #95 follow-up): analogous to block_ai_chat's
+                    .infobox + block_ai_chat-ai-warning strip shown below the modal header.
+                    Uses local_ai_manager lang strings so German text matches aichat 1:1.
+                }}
+                <div class="aufgabenbot-infobox">
+                    <p class="aufgabenbot-infobox-external mb-0">
+                        {{#str}} aiisbeingused, local_ai_manager {{/str}}
+                        <i class="fa fa-circle-info ms-1" aria-hidden="true"></i>
+                    </p>
+                    <p class="aufgabenbot-infobox-warning mb-0">{{#str}} aiwarning, local_ai_manager {{/str}}</p>
+                </div>
+
+                {{!
                     Plenumsphase (issue #7): covers the whole panel body — including any
                     messages already rendered into it during this session — instead of
                     just disabling the input. "Vollstaendig verdeckt, kein Teil-Zugriff",
@@ -214,35 +227,59 @@
                 </div>
 
                 <div class="modal-footer flex-column align-items-start gap-1 pb-2">
-                    {{#showusageinfo}}
-                    <div class="aufgabenbot-usage-info w-100 text-end small text-muted"
-                         data-region="aufgabenbot-usage-info"
-                         data-used="{{dailyused}}"
-                         data-limit="{{dailylimit}}">{{usageinfo}}</div>
-                    {{/showusageinfo}}
-                    <form class="aufgabenbot-form d-flex align-items-end gap-2 w-100" data-region="aufgabenbot-form">
+                    {{!
+                        Input-Box (Issue #95 follow-up): wraps sparkle/upload icon,
+                        textarea, and arrow button in a single blue-bordered container,
+                        analogous to block_ai_chat's .block_ai_chat-input wrapper.
+                        The file input stays outside (hidden, no visual impact).
+                    }}
+                    <form class="aufgabenbot-form w-100" data-region="aufgabenbot-form">
                         {{#showupload}}
                         <input type="file"
                                class="aufgabenbot-upload-input"
                                data-region="aufgabenbot-upload-input"
                                accept="{{uploadaccept}}"
                                hidden>
-                        <button type="button"
-                                class="aufgabenbot-upload btn btn-outline-secondary"
-                                data-action="aufgabenbot-upload"
-                                data-allows-pdf="{{#uploadallowspdf}}1{{/uploadallowspdf}}{{^uploadallowspdf}}0{{/uploadallowspdf}}"
-                                title="{{uploadtitle}}">
-                            <span class="sr-only">{{uploadtitle}}</span>
-                        </button>
                         {{/showupload}}
-                        <label class="sr-only" for="aufgabenbot-input-{{cmid}}">{{messageplaceholder}}</label>
-                        <textarea id="aufgabenbot-input-{{cmid}}"
-                                  class="aufgabenbot-input form-control"
-                                  data-region="aufgabenbot-input"
-                                  placeholder="{{messageplaceholder}}"
-                                  rows="2"></textarea>
-                        <button type="submit" class="aufgabenbot-send btn btn-primary" data-action="aufgabenbot-send">{{sendtitle}}</button>
+                        <div class="aufgabenbot-input-box">
+                            {{#showupload}}
+                            <button type="button"
+                                    class="aufgabenbot-upload"
+                                    data-action="aufgabenbot-upload"
+                                    data-allows-pdf="{{#uploadallowspdf}}1{{/uploadallowspdf}}{{^uploadallowspdf}}0{{/uploadallowspdf}}"
+                                    title="{{uploadtitle}}">
+                                <span class="sr-only">{{uploadtitle}}</span>
+                            </button>
+                            {{/showupload}}
+                            {{^showupload}}
+                            <span class="aufgabenbot-input-sparkle" aria-hidden="true">✦</span>
+                            {{/showupload}}
+                            <label class="sr-only" for="aufgabenbot-input-{{cmid}}">{{messageplaceholder}}</label>
+                            <textarea id="aufgabenbot-input-{{cmid}}"
+                                      class="aufgabenbot-input form-control"
+                                      data-region="aufgabenbot-input"
+                                      placeholder="{{messageplaceholder}}"
+                                      rows="1"></textarea>
+                            <button type="submit"
+                                    class="aufgabenbot-send btn btn-primary"
+                                    data-action="aufgabenbot-send"
+                                    title="{{sendtitle}}"
+                                    aria-label="{{sendtitle}}">
+                                <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </form>
+                    {{!
+                        Usage-Info unter dem Input-Box (Issue #95 follow-up):
+                        Position und Schriftgrösse (0.6rem) analog block_ai_chat's
+                        .block_ai_chat-userquota unter dem .block_ai_chat-input.
+                    }}
+                    {{#showusageinfo}}
+                    <div class="aufgabenbot-usage-info w-100 text-end text-muted"
+                         data-region="aufgabenbot-usage-info"
+                         data-used="{{dailyused}}"
+                         data-limit="{{dailylimit}}">{{usageinfo}}</div>
+                    {{/showusageinfo}}
                 </div>
             </div>
         </div>

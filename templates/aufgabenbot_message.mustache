@@ -55,20 +55,31 @@
         "copytitle": "Nachricht kopieren"
     }
 }}
-<li class="aufgabenbot-message alert mb-2 {{#isstudent}}alert-primary aufgabenbot-message-student{{/isstudent}}{{#isbot}}alert-light aufgabenbot-message-bot{{/isbot}}">
-    {{#hasattachment}}
-        <img class="aufgabenbot-message-attachment img-fluid rounded mb-1" src="{{attachment}}" alt="">
-    {{/hasattachment}}
+{{!
+    Message layout (Issue #95 follow-up): Bootstrap alert removed — it added 1rem
+    padding on all sides making short messages appear oversized. Mirrors
+    block_ai_chat's .message/.content structure: icon and copy are flex-row
+    siblings of a .aufgabenbot-message-body column that stacks an optional
+    attachment above the text. The body is an EXPLICIT flex column (not a plain
+    block) — a plain-block wrapper here previously triggered a flex-sizing bug
+    that inflated the bubble height (block-in-flex auto-sizing edge case).
+    Sparkle icon for bot messages is analogous to block_ai_chat's ai_chat_icon.
+}}
+<li class="aufgabenbot-message {{#isstudent}}aufgabenbot-message-student{{/isstudent}}{{#isbot}}aufgabenbot-message-bot{{/isbot}}">
     <div class="aufgabenbot-message-content">
-        <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text{{#isbot}} filter_mathjaxloader_equation{{/isbot}}">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
-        <button type="button"
-                class="aufgabenbot-copy btn btn-sm btn-link"
-                data-action="copytoclipboard"
-                data-clipboard-target="#aufgabenbot-message-content-{{id}}"
-                aria-label="{{copytitle}}"
-                title="{{copytitle}}">
+        {{#isbot}}<span class="aufgabenbot-message-icon" aria-hidden="true">✦</span>{{/isbot}}
+        <div class="aufgabenbot-message-body">
+            {{#hasattachment}}
+                <img class="aufgabenbot-message-attachment img-fluid rounded" src="{{attachment}}" alt="">
+            {{/hasattachment}}
+            <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text{{#isbot}} filter_mathjaxloader_equation{{/isbot}}">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+        </div>
+        <a class="aufgabenbot-copy"
+           data-action="copytoclipboard"
+           data-clipboard-target="#aufgabenbot-message-content-{{id}}"
+           aria-label="{{copytitle}}"
+           title="{{copytitle}}">
             <i class="fa fa-copy" aria-hidden="true"></i>
-            <span class="visually-hidden">{{copytitle}}</span>
-        </button>
+        </a>
     </div>
 </li>

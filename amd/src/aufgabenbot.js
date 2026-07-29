@@ -416,7 +416,8 @@ const removeLoadingIndicator = (messagesEl) => {
  *
  * @param {Element} root The widget root element.
  */
-const incrementUsageCounter = (root) => {
+// ponytail: async because getString (already imported) needs await; was hardcoded English.
+const incrementUsageCounter = async(root) => {
     const usageEl = root.querySelector(SELECTORS.USAGE_INFO);
     if (!usageEl) {
         return;
@@ -425,7 +426,7 @@ const incrementUsageCounter = (root) => {
     const limit = parseInt(usageEl.dataset.limit, 10);
     const used = parseInt(usageEl.dataset.used, 10) + 1;
     usageEl.dataset.used = used;
-    usageEl.textContent = `${used}/${limit} messages today`;
+    usageEl.textContent = await getString('aufgabenbot_usage_info', 'local_ai_task_guide', {used, limit});
 
     if (limit > 0 && used >= limit) {
         usageEl.classList.add('text-danger');
@@ -808,7 +809,7 @@ const initWidget = (root) => {
 
         if (result && result.botmessage) {
             await appendMessage(messagesEl, result.botmessage);
-            incrementUsageCounter(root);
+            await incrementUsageCounter(root);
         } else {
             const errorText = await getString('aufgabenbot_error_generic', 'local_ai_task_guide');
             await appendMessage(messagesEl, {sender: 'bot', message: errorText});
