@@ -344,6 +344,35 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
         }
     });
 
+    test('Bestandsanhang ist nach der Migration unveraendert sichtbar (Issue #115)', async ({browser}) => {
+        const context = await newRoleContext(browser, 'student1');
+        const page = await context.newPage();
+        try {
+            await openChat(page, CMID);
+
+            // Sichtbares Ergebnis der Bestandsmigration (Issue #115): ein vor dem
+            // Upgrade hochgeladener Anhang wird unveraendert aus der Anhangablage
+            // gerendert. Der Upgrade-Schritt selbst ist PHPUnit-Sache; hier wird nur
+            // das sichtbare Resultat geprueft. Gibt es im konfigurierten Aufgabenchat
+            // keine Nachricht mit Anhang, ueberspringt der Check sauber statt zu
+            // scheitern.
+            const attachments = page.locator(`${SEL.messageItem} ${SEL.messageAttachment}`);
+            test.skip(
+                await attachments.count() === 0,
+                'Konfigurierter Aufgabenchat enthaelt keine Nachricht mit Anhang'
+            );
+
+            const count = await attachments.count();
+            for (let i = 0; i < count; i++) {
+                const img = attachments.nth(i);
+                await expect(img).toBeVisible();
+                await expect(img).toHaveAttribute('src', /^data:/);
+            }
+        } finally {
+            await context.close();
+        }
+    });
+
     test('Alle Ansichtsmodi werden angewandt', async ({browser}) => {
         const context = await newRoleContext(browser, 'student1');
         const page = await context.newPage();

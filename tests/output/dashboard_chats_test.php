@@ -31,6 +31,9 @@
 
 namespace local_ai_task_guide\output;
 
+use context_module;
+use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\schuelerchat_overview;
 use local_ai_task_guide\message;
 use moodle_url;
@@ -218,18 +221,34 @@ final class dashboard_chats_test extends \advanced_testcase {
     public function test_selected_group_exports_attachments_with_data_uri_and_type_specific_label(): void {
         global $PAGE;
 
-        $imagemessage = $this->fake_message(
-            message::SENDER_STUDENT,
-            'Hier mein Foto',
-            'data:image/png;base64,AAAA',
-            message::ATTACHMENTTYPE_IMAGE
-        );
-        $pdfmessage = $this->fake_message(
-            message::SENDER_STUDENT,
-            'Hier meine Datei',
-            'data:image/png;base64,BBBB',
-            message::ATTACHMENTTYPE_PDF
-        );
+        // Attachments are read from the Anhangablage filepool (single read path,
+        // Issue #115), so this detail-view test seeds real persisted messages with
+        // stored files instead of fake in-memory ones.
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $activity->cmid;
+        $context = context_module::instance($cmid);
+        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => 1]);
+        $conversation->create();
+
+        $imagemessage = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Hier mein Foto',
+            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
+        ]);
+        $imagemessage->create();
+        anhangablage::store('data:image/png;base64,AAAA', $context, (int) $imagemessage->get('id'));
+
+        $pdfmessage = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Hier meine Datei',
+            'attachmenttype' => message::ATTACHMENTTYPE_PDF,
+        ]);
+        $pdfmessage->create();
+        anhangablage::store('data:image/png;base64,BBBB', $context, (int) $pdfmessage->get('id'));
+
         $group = $this->fake_group(1, 'Lea Lehrer', [$imagemessage, $pdfmessage], 100);
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);

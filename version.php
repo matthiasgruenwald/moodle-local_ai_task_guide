@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_ai_task_guide';
-$plugin->version = 2026073002;
+$plugin->version = 2026073003;
 $plugin->requires = 2025041408; // Moodle 5.0 (MOODLE_500_STABLE).
 $plugin->dependencies = [
     'local_ai_manager' => ANY_VERSION,

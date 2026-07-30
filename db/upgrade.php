@@ -180,5 +180,14 @@ function xmldb_local_ai_task_guide_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026072500, 'local', 'ai_task_guide');
     }
 
+    if ($oldversion < 2026073003) {
+        // Issue #115: Bestandsanhaenge aus der TEXT-Spalte in die Anhangablage
+        // (Moodle File API) umziehen und die Spalte leeren — danach gibt es genau
+        // einen Speicherort und einen Lesepfad. Die Spalte bleibt (leer) erhalten.
+        \local_ai_task_guide\local\anhangablage::migrate_legacy_attachments();
+
+        upgrade_plugin_savepoint(true, 2026073003, 'local', 'ai_task_guide');
+    }
+
     return true;
 }

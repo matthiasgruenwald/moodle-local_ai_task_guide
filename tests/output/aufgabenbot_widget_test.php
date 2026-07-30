@@ -28,8 +28,10 @@
 
 namespace local_ai_task_guide\output;
 
+use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 
@@ -356,13 +358,14 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
         $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
         $conversation->create();
-        (new message(0, (object) [
+        $photomessage = new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_STUDENT,
             'message' => 'Hier mein Foto.',
-            'attachment' => 'data:image/png;base64,iVBORw0KGgo=',
             'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
-        ]))->create();
+        ]);
+        $photomessage->create();
+        anhangablage::store('data:image/png;base64,iVBORw0KGgo=', context_module::instance($cmid), (int) $photomessage->get('id'));
         (new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_BOT,
@@ -815,13 +818,14 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
         $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
         $conversation->create();
-        (new message(0, (object) [
+        $photomessage = new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_STUDENT,
             'message' => 'Hier mein Foto.',
-            'attachment' => 'data:image/png;base64,iVBORw0KGgo=',
             'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
-        ]))->create();
+        ]);
+        $photomessage->create();
+        anhangablage::store('data:image/png;base64,iVBORw0KGgo=', context_module::instance($cmid), (int) $photomessage->get('id'));
 
         $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
         $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);

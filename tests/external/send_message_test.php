@@ -527,10 +527,10 @@ final class send_message_test extends \advanced_testcase {
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_STUDENT,
             'message' => 'Hier mein Bild.',
-            'attachment' => $datauri,
             'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
         ]);
         $studentmessage->create();
+        anhangablage::store($datauri, \context_module::instance($cmid), (int) $studentmessage->get('id'));
 
         $method = new \ReflectionMethod(send_message::class, 'message_to_external');
         $external = $method->invoke(null, $studentmessage);

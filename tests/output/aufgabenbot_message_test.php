@@ -31,8 +31,10 @@
 
 namespace local_ai_task_guide\output;
 
+use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\message;
 
 /**
@@ -59,13 +61,18 @@ final class aufgabenbot_message_test extends \advanced_testcase {
     private function create_conversation_with_messages(int $cmid, int $userid): conversation {
         $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $userid]);
         $conversation->create();
-        (new message(0, (object) [
+        $studentmessage = new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_STUDENT,
             'message' => 'Wie loese ich 2x + 3 = 7?',
-            'attachment' => 'data:image/png;base64,iVBORw0KGgo=',
             'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
-        ]))->create();
+        ]);
+        $studentmessage->create();
+        anhangablage::store(
+            'data:image/png;base64,iVBORw0KGgo=',
+            context_module::instance($cmid),
+            (int) $studentmessage->get('id')
+        );
         (new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_BOT,
@@ -322,13 +329,18 @@ final class aufgabenbot_message_test extends \advanced_testcase {
 
         $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
         $conversation->create();
-        (new message(0, (object) [
+        $pdfmessage = new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_STUDENT,
             'message' => 'Mein PDF.',
-            'attachment' => 'data:image/jpeg;base64,/9j/4AAQ=',
             'attachmenttype' => message::ATTACHMENTTYPE_PDF,
-        ]))->create();
+        ]);
+        $pdfmessage->create();
+        anhangablage::store(
+            'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+            context_module::instance($cmid),
+            (int) $pdfmessage->get('id')
+        );
 
         $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
         $widget = new aufgabenbot_widget($cmid, $profile);
@@ -337,7 +349,7 @@ final class aufgabenbot_message_test extends \advanced_testcase {
 
         $this->assertTrue($data->messages[0]->hasattachment);
         $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
-        $this->assertStringContainsString('src="data:image/jpeg;base64,/9j/4AAQ="', $html);
+        $this->assertStringContainsString('src="data:image/jpeg;base64,/9j/4AAQSkZJRg=="', $html);
         $this->assertStringContainsString('aufgabenbot-message-attachment', $html);
     }
 }

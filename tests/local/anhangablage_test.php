@@ -119,23 +119,38 @@ final class anhangablage_test extends \advanced_testcase {
     }
 
     /**
-     * AC: legacy attachments still in the TEXT column are read straight from that
-     * column (the second, deliberate read path until Issue #115).
+     * Seed a legacy message whose attachment still lives in the TEXT column —
+     * the pre-#114 storage shape the migration (Issue #115) moves to the filepool.
+     *
+     * @param int $cmid The course module id.
+     * @param string $attachment The raw content of the legacy attachment column.
+     * @param int $userid The student the conversation belongs to.
+     * @return message The persisted message.
      */
-    public function test_data_uri_for_message_prefers_legacy_column(): void {
-        $cmid = $this->create_activity();
-        $conversation = conversation::get_or_create_for_cmid_and_user($cmid, 5);
-        $legacy = 'data:image/jpeg;base64,LEGACYBYTES';
+    private function seed_legacy_message(int $cmid, string $attachment, int $userid = 5): message {
+        $conversation = conversation::get_or_create_for_cmid_and_user($cmid, $userid);
         $message = new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_STUDENT,
             'message' => 'Alt-Anhang.',
-            'attachment' => $legacy,
+            'attachment' => $attachment,
             'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
         ]);
         $message->create();
+        return $message;
+    }
 
-        $this->assertSame($legacy, anhangablage::data_uri_for_message($message));
+    /**
+     * AC: after the migration there is exactly one read path — a legacy attachment
+     * still in the TEXT column is NO LONGER served from that column; without a stored
+     * file the message yields an empty string.
+     */
+    public function test_data_uri_for_message_ignores_the_legacy_column(): void {
+        $cmid = $this->create_activity();
+        $legacy = 'data:image/jpeg;base64,LEGACYBYTES';
+        $message = $this->seed_legacy_message($cmid, $legacy);
+
+        $this->assertSame('', anhangablage::data_uri_for_message($message));
     }
 
     /**
@@ -295,5 +310,91 @@ final class anhangablage_test extends \advanced_testcase {
         $messageid = (int) $scenario['message']->get('id');
 
         $this->assertFalse(anhangablage::can_access_message($messageid, $foreigncontext, (int) $scenario['owner']->id));
+    }
+
+    /**
+     * AC: the migration turns a legacy column attachment into a filepool file and
+     * empties the column; read back through the single read path the content is
+     * bit-identical to the original column value.
+     */
+    public function test_migrate_moves_legacy_column_to_file_and_empties_column(): void {
+        global $DB;
+        $cmid = $this->create_activity();
+        $datauri = $this->image_data_uri();
+        $message = $this->seed_legacy_message($cmid, $datauri);
+        $messageid = (int) $message->get('id');
+
+        ob_start();
+        $result = anhangablage::migrate_legacy_attachments();
+        ob_end_clean();
+
+        $this->assertSame(1, $result['migrated']);
+        $this->assertSame(0, $result['skipped']);
+        $this->assertSame(1, $this->count_files_for_message($cmid, $messageid));
+        $this->assertSame('', $DB->get_field('local_ai_task_guide_msg', 'attachment', ['id' => $messageid]));
+
+        $fresh = new message($messageid);
+        $this->assertSame($datauri, anhangablage::data_uri_for_message($fresh));
+    }
+
+    /**
+     * AC: a row whose column content is not a valid data URI does not abort the
+     * migration — it is skipped and counted, and its column is left untouched so
+     * the raw bytes are not destroyed.
+     */
+    public function test_migrate_skips_invalid_rows_and_counts_them(): void {
+        global $DB;
+        $cmid = $this->create_activity();
+        $valid = $this->seed_legacy_message($cmid, $this->image_data_uri());
+        $invalid = $this->seed_legacy_message($cmid, 'not-a-data-uri');
+
+        ob_start();
+        $result = anhangablage::migrate_legacy_attachments();
+        ob_end_clean();
+
+        $this->assertSame(1, $result['migrated']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(1, $this->count_files_for_message($cmid, (int) $valid->get('id')));
+        $this->assertSame('', $DB->get_field('local_ai_task_guide_msg', 'attachment', ['id' => $valid->get('id')]));
+        $this->assertSame(0, $this->count_files_for_message($cmid, (int) $invalid->get('id')));
+        $this->assertSame('not-a-data-uri', $DB->get_field('local_ai_task_guide_msg', 'attachment', ['id' => $invalid->get('id')]));
+    }
+
+    /**
+     * AC: the migration works in batches and reports progress through the upgrade
+     * output — five rows with a batch size of two still migrate completely and emit
+     * progress lines.
+     */
+    public function test_migrate_processes_in_batches_and_reports_progress(): void {
+        $cmid = $this->create_activity();
+        for ($i = 0; $i < 5; $i++) {
+            $this->seed_legacy_message($cmid, $this->image_data_uri(), 5 + $i);
+        }
+
+        ob_start();
+        $result = anhangablage::migrate_legacy_attachments(2);
+        $output = ob_get_clean();
+
+        $this->assertSame(5, $result['migrated']);
+        $this->assertSame(0, $result['skipped']);
+        $this->assertNotSame('', trim($output));
+    }
+
+    /**
+     * AC: the attachment column is NOT dropped by this migration — it stays in the
+     * schema (empty), keeping a way back; dropping it is a later, separate step.
+     */
+    public function test_migrate_keeps_the_attachment_column_in_the_schema(): void {
+        global $DB;
+        $cmid = $this->create_activity();
+        $this->seed_legacy_message($cmid, $this->image_data_uri());
+
+        ob_start();
+        anhangablage::migrate_legacy_attachments();
+        ob_end_clean();
+
+        $table = new \xmldb_table('local_ai_task_guide_msg');
+        $field = new \xmldb_field('attachment');
+        $this->assertTrue($DB->get_manager()->field_exists($table, $field));
     }
 }

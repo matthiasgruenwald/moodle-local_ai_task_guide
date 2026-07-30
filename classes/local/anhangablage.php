@@ -101,19 +101,15 @@ final class anhangablage {
     /**
      * Return the attachment of a message as a `data:` URI.
      *
-     * Two read paths coexist (Issue #114, resolved in #115): a legacy attachment
-     * still stored in the message TEXT column is returned as-is; a new attachment
-     * is reconstructed from the stored file. A message without any attachment
-     * yields an empty string.
+     * Single read path (Issue #115): the attachment is reconstructed from the stored
+     * file in the Anhangablage. The legacy TEXT column is no longer consulted — the
+     * migration moved every valid Bestandsanhang into the filepool and emptied the
+     * column. A message without any attachment yields an empty string.
      *
      * @param message $message The message whose attachment is requested.
      * @return string The attachment data URI, or '' when the message has none.
      */
     public static function data_uri_for_message(message $message): string {
-        $column = (string) $message->get('attachment');
-        if ($column !== '') {
-            return $column;
-        }
         if ((string) $message->get('attachmenttype') === '') {
             return '';
         }
@@ -124,6 +120,73 @@ final class anhangablage {
         }
 
         return 'data:' . $file->get_mimetype() . ';base64,' . base64_encode($file->get_content());
+    }
+
+    /**
+     * Migrate legacy Bestandsanhaenge from the message TEXT column into the filepool.
+     *
+     * Upgrade step (Issue #115): for every message whose attachment column is filled,
+     * a file is created in the Anhangablage and the column is emptied, so afterwards
+     * exactly one storage location and one read path remain. The work runs in batches
+     * and reports progress through the Moodle upgrade output (mtrace), so an upgrade
+     * over several thousand attachments visibly advances instead of looking stuck.
+     * A row whose column content is not a valid data URI (or whose activity context is
+     * gone) is skipped and counted rather than aborting the upgrade — one broken record
+     * must not block a whole school installation; its column is left untouched so the
+     * raw bytes are not destroyed. The column itself is NOT dropped here — it stays in
+     * the schema (empty) to keep a way back; dropping it is a later, separate step.
+     *
+     * @param int $batchsize Number of rows processed per batch (and per progress line).
+     * @return array{migrated: int, skipped: int} How many rows were migrated and skipped.
+     */
+    public static function migrate_legacy_attachments(int $batchsize = 200): array {
+        global $DB, $CFG;
+        require_once($CFG->libdir . '/upgradelib.php');
+
+        $migrated = 0;
+        $skipped = 0;
+        $lastid = 0;
+
+        do {
+            \upgrade_set_timeout(60);
+
+            $sql = "SELECT m.id, m.attachment, c.cmid
+                      FROM {local_ai_task_guide_msg} m
+                      JOIN {local_ai_task_guide_conv} c ON c.id = m.conversationid
+                     WHERE " . $DB->sql_isnotempty('local_ai_task_guide_msg', 'm.attachment', true, true) . "
+                           AND m.id > :lastid
+                  ORDER BY m.id ASC";
+            $batch = $DB->get_records_sql($sql, ['lastid' => $lastid], 0, $batchsize);
+
+            foreach ($batch as $record) {
+                $lastid = (int) $record->id;
+                $context = context_module::instance((int) $record->cmid, IGNORE_MISSING);
+
+                // A row that cannot be migrated (its activity context is gone, or the
+                // column content is not a valid data URI) is skipped and counted, never
+                // fatal — its column stays untouched so the raw bytes are preserved.
+                if ($context === false) {
+                    $skipped++;
+                    continue;
+                }
+
+                try {
+                    self::store((string) $record->attachment, $context, (int) $record->id);
+                } catch (\Throwable $e) {
+                    $skipped++;
+                    continue;
+                }
+
+                $DB->set_field('local_ai_task_guide_msg', 'attachment', '', ['id' => $record->id]);
+                $migrated++;
+            }
+
+            if (!empty($batch)) {
+                \mtrace("Anhangablage-Migration: $migrated migriert, $skipped uebersprungen (letzte Nachricht-ID $lastid) ...");
+            }
+        } while (count($batch) === $batchsize);
+
+        return ['migrated' => $migrated, 'skipped' => $skipped];
     }
 
     /**
