@@ -17,6 +17,7 @@ composer.lock
 
 # Playwright
 tests/playwright/node_modules/
+test-results/
 
 # AMD-gebündelte Drittanbieter-Bibliotheken sind Quellcode, kein PHP-Vendor
 !amd/src/vendor/
