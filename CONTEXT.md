@@ -87,6 +87,10 @@ Ehemaliger Schalter pro Aufgabenprofil, ob der Aufgabenbot Formeln in LaTeX dars
 
 ## Architektur
 
+**Datenbestand**:
+Das einzige Modul im Plugin, das weiß, welche Daten zu einer Aktivität, einem Kurs oder einer Person gehören, und sie entfernt. Es hat genau drei Eingänge — Aktivität, Kurs, Person — und wird an die entsprechenden Moodle-Löschaktionen angeschlossen (Event-Observer für Kursmodul- und Nutzer-Löschung, Hook für die Kurs-Löschung). Zuordnung: Aktivität → Aufgabenprofil, Aufgabenchats samt Nachrichten, Unterrichts-Zusammenfassung, Bildverständnis-Check. Kurs → alle Aktivitäten des Kurses plus die Kurseinstellung. Person → deren Aufgabenchats samt Nachrichten; Bildverständnis-Checks dieser Person werden anonymisiert statt gelöscht, weil sie zur Aufgabe gehören und nicht zur Person. Jeder Aufruf ist idempotent (mehrfach aufrufbar, ohne zu scheitern) und löscht in einer Transaktion. Das Modul löst keine eigenen Ereignisse aus und schreibt keine Protokolleinträge — das Löschen ist die Folge einer Moodle-Handlung, die bereits protokolliert ist.
+_Avoid_: Datenschutz-Provider (eigenes Modul für Export/Löschung nach Privacy-API; der Datenbestand reagiert auf die reguläre Moodle-Löschung, nicht auf Privacy-Anfragen)
+
 **Fehlerschott**:
 Grenze in jedem öffentlichen Hook- und Navigations-Callback des Plugins, die jeden Fehler abfängt, ihn über `debugging()` meldet und die Moodle-Seite normal weiterlaufen lässt. Entweder die Aufgabenbot-Oberfläche erscheint vollständig, oder sie fehlt und die Seite rendert trotzdem. Die External Functions (Web-Service-API) haben bewusst kein Fehlerschott — dort soll ein Fehler als API-Antwort sichtbar sein, nicht still verschluckt werden.
 _Avoid_: Error-Suppression, try-catch ohne debugging() (stilles Verschlucken)

@@ -1,0 +1,137 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Datenbestand: the single module that knows which data belongs to an activity,
+ * a course or a person, and removes it (Issue #112).
+ *
+ * @package    local_ai_task_guide
+ * @copyright  2026 Matthias Grünwald
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_ai_task_guide\local;
+
+/**
+ * datenbestand: deletion contract for the three Moodle-owned owners of plugin data.
+ *
+ * Exactly three entry points — activity, course, person — wired to the matching
+ * Moodle core deletion events via {@see observers}. The module fires no events of
+ * its own and writes no log entries: deletion is the consequence of a Moodle
+ * action that is already logged. Every entry point is idempotent (safe to call
+ * again on an already empty inventory) and deletes inside a delegated transaction.
+ *
+ * Zuordnung: Aktivität → Aufgabenprofil, Aufgabenchats samt Nachrichten,
+ * Unterrichts-Zusammenfassung, Bildverständnis-Check. Kurs → alle Aktivitäten des
+ * Kurses plus die Kurseinstellung. Person → deren Aufgabenchats samt Nachrichten;
+ * Bildverständnis-Checks dieser Person werden anonymisiert statt gelöscht, weil sie
+ * zur Aufgabe gehören und nicht zur Person.
+ *
+ * @copyright 2026 Matthias Grünwald
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class datenbestand {
+    /**
+     * Remove all plugin data that belongs to a single activity.
+     *
+     * Idempotent: a second call on an already empty inventory is a no-op. Runs in
+     * a delegated transaction so it nests safely inside the course deletion.
+     *
+     * @param int $cmid The course module id of the activity.
+     * @return void
+     */
+    public static function delete_for_activity(int $cmid): void {
+        global $DB;
+
+        $transaction = $DB->start_delegated_transaction();
+
+        $convids = $DB->get_fieldset_select(
+            'local_ai_task_guide_conv',
+            'id',
+            'cmid = :cmid',
+            ['cmid' => $cmid]
+        );
+        if (!empty($convids)) {
+            [$insql, $inparams] = $DB->get_in_or_equal($convids, SQL_PARAMS_NAMED);
+            $DB->delete_records_select('local_ai_task_guide_msg', "conversationid {$insql}", $inparams);
+        }
+        $DB->delete_records('local_ai_task_guide_conv', ['cmid' => $cmid]);
+        $DB->delete_records('local_ai_task_guide_profile', ['cmid' => $cmid]);
+        $DB->delete_records('local_ai_task_guide_summary', ['cmid' => $cmid]);
+        $DB->delete_records('local_ai_task_guide_imgcheck', ['cmid' => $cmid]);
+
+        $transaction->allow_commit();
+    }
+
+    /**
+     * Remove all plugin data that belongs to a course: every activity of the
+     * course plus the Kurseinstellung.
+     *
+     * Called from the before_course_deleted hook while the course modules still
+     * exist, so the activity loop cleans every activity of the course. Called again
+     * from the course_deleted event the modules are already purged, making the loop
+     * a no-op and leaving only the Kurseinstellung; both calls are idempotent.
+     *
+     * @param int $courseid The course id.
+     * @return void
+     */
+    public static function delete_for_course(int $courseid): void {
+        global $DB;
+
+        $transaction = $DB->start_delegated_transaction();
+
+        $cmids = $DB->get_fieldset_select('course_modules', 'id', 'course = :courseid', ['courseid' => $courseid]);
+        foreach ($cmids as $cmid) {
+            self::delete_for_activity((int) $cmid);
+        }
+        $DB->delete_records('local_ai_task_guide_course', ['courseid' => $courseid]);
+
+        $transaction->allow_commit();
+    }
+
+    /**
+     * Remove the plugin data that belongs to a person: their Aufgabenchats samt
+     * Nachrichten. Bildverständnis-Checks triggered by this person are anonymized
+     * rather than deleted, because they belong to the activity, not the person.
+     * The activities themselves stay untouched.
+     *
+     * @param int $userid The user id.
+     * @return void
+     */
+    public static function delete_for_user(int $userid): void {
+        global $DB;
+
+        $transaction = $DB->start_delegated_transaction();
+
+        $convids = $DB->get_fieldset_select(
+            'local_ai_task_guide_conv',
+            'id',
+            'userid = :userid',
+            ['userid' => $userid]
+        );
+        if (!empty($convids)) {
+            [$insql, $inparams] = $DB->get_in_or_equal($convids, SQL_PARAMS_NAMED);
+            $DB->delete_records_select('local_ai_task_guide_msg', "conversationid {$insql}", $inparams);
+        }
+        $DB->delete_records('local_ai_task_guide_conv', ['userid' => $userid]);
+
+        $DB->set_field('local_ai_task_guide_imgcheck', 'userid', 0, ['userid' => $userid]);
+        $DB->set_field('local_ai_task_guide_imgcheck', 'revalidatedby', null, ['revalidatedby' => $userid]);
+        $DB->set_field('local_ai_task_guide_imgcheck', 'usermodified', 0, ['usermodified' => $userid]);
+
+        $transaction->allow_commit();
+    }
+}

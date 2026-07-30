@@ -41,4 +41,8 @@ $callbacks = [
         'hook' => \core_course\hook\after_form_submission::class,
         'callback' => \local_ai_task_guide\local\hook_callbacks::class . '::handle_after_form_submission',
     ],
+    [
+        'hook' => \core_course\hook\before_course_deleted::class,
+        'callback' => \local_ai_task_guide\local\observers::class . '::before_course_deleted',
+    ],
 ];
