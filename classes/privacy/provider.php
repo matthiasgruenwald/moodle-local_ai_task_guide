@@ -26,28 +26,40 @@ namespace local_ai_task_guide\privacy;
 
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\transform;
+use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use local_ai_task_guide\local\datenbestand;
 
 /**
- * Privacy provider for the Aufgabenbot conversation/message store (Issue #49).
+ * Privacy provider for the KI-Aufgabenhilfe (Issue #49, #113).
  *
- * Personal data lives in `local_ai_task_guide_conv` (one row per student+activity,
- * keyed by userid) and `local_ai_task_guide_msg` (student/bot messages, linked via
- * conversationid). `local_ai_task_guide_profile` (Aufgabenprofil-Konfiguration einer
- * Aktivitaet) and `local_ai_task_guide_course` (Kurseinstellung) are keyed only by
- * cmid/courseid — they store per-activity/per-course configuration, not data tied to
- * an individual user, and are therefore intentionally not declared as personal data
- * here. `local_ai_task_guide_summary` (Unterrichts-Zusammenfassung) holds a
- * teacher-authored, manually overwritten summary keyed by cmid as well; its
- * `usermodified` is the generic Moodle authorship column already covered by core's
- * own usermodified privacy handling, not personal data of this plugin.
+ * The plugin keeps six tables:
+ * - `local_ai_task_guide_conv` (Aufgabenchats, one row per student+activity, keyed by
+ *   userid) and `local_ai_task_guide_msg` (student/bot messages, linked via
+ *   conversationid) hold the personal data of the chatting students.
+ * - `local_ai_task_guide_imgcheck` (Bildverständnis-Check) stores the AI diagnosis of an
+ *   activity's images together with the triggering teacher (userid), the revalidating
+ *   person (revalidatedby) and their note (revalidatenote). The diagnosis itself belongs
+ *   to the activity, but the person references are personal data and are declared here.
+ * - `local_ai_task_guide_profile` (Aufgabenprofil-Konfiguration einer Aktivitaet),
+ *   `local_ai_task_guide_course` (Kurseinstellung) and `local_ai_task_guide_summary`
+ *   (Unterrichts-Zusammenfassung) are keyed only by cmid/courseid — per-activity/per-course
+ *   configuration or a teacher-authored summary. Their only person reference is the generic
+ *   Moodle `usermodified` authorship column, which is declared here so the plugin's table
+ *   coverage is complete; they are removed via the activity/course deletion path of the
+ *   Datenbestand.
+ *
+ * All deletion paths delegate to {@see datenbestand}; the provider holds no delete calls of
+ * its own, so export and deletion cannot drift apart.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
+    \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\plugin\provider {
     /**
@@ -81,6 +93,43 @@ class provider implements
             'privacy:metadata:local_ai_task_guide_msg'
         );
 
+        $collection->add_database_table(
+            'local_ai_task_guide_imgcheck',
+            [
+                'userid' => 'privacy:metadata:local_ai_task_guide_imgcheck:userid',
+                'revalidatedby' => 'privacy:metadata:local_ai_task_guide_imgcheck:revalidatedby',
+                'revalidatenote' => 'privacy:metadata:local_ai_task_guide_imgcheck:revalidatenote',
+                'revalidatedtime' => 'privacy:metadata:local_ai_task_guide_imgcheck:revalidatedtime',
+                'timecreated' => 'privacy:metadata:local_ai_task_guide_imgcheck:timecreated',
+                'timemodified' => 'privacy:metadata:local_ai_task_guide_imgcheck:timemodified',
+            ],
+            'privacy:metadata:local_ai_task_guide_imgcheck'
+        );
+
+        $collection->add_database_table(
+            'local_ai_task_guide_profile',
+            [
+                'usermodified' => 'privacy:metadata:local_ai_task_guide_profile:usermodified',
+            ],
+            'privacy:metadata:local_ai_task_guide_profile'
+        );
+
+        $collection->add_database_table(
+            'local_ai_task_guide_summary',
+            [
+                'usermodified' => 'privacy:metadata:local_ai_task_guide_summary:usermodified',
+            ],
+            'privacy:metadata:local_ai_task_guide_summary'
+        );
+
+        $collection->add_database_table(
+            'local_ai_task_guide_course',
+            [
+                'usermodified' => 'privacy:metadata:local_ai_task_guide_course:usermodified',
+            ],
+            'privacy:metadata:local_ai_task_guide_course'
+        );
+
         $collection->add_external_location_link(
             'ki_service',
             [
@@ -99,19 +148,69 @@ class provider implements
      * @return contextlist The contexts (one per activity) containing the user's Aufgabenbot data.
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
+        $contextlist = new contextlist();
+
         $sql = "SELECT c.id
                   FROM {context} c
             INNER JOIN {local_ai_task_guide_conv} conv ON conv.cmid = c.instanceid
                  WHERE c.contextlevel = :contextlevel
                        AND conv.userid = :userid";
-
-        $contextlist = new contextlist();
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_MODULE,
             'userid' => $userid,
         ]);
 
+        $sql = "SELECT c.id
+                  FROM {context} c
+            INNER JOIN {local_ai_task_guide_imgcheck} ic ON ic.cmid = c.instanceid
+                 WHERE c.contextlevel = :contextlevel
+                       AND (ic.userid = :userid OR ic.revalidatedby = :revalidatedby)";
+        $contextlist->add_from_sql($sql, [
+            'contextlevel' => CONTEXT_MODULE,
+            'userid' => $userid,
+            'revalidatedby' => $userid,
+        ]);
+
         return $contextlist;
+    }
+
+    /**
+     * Get the list of users who have data within a context.
+     *
+     * @param userlist $userlist The userlist to add the users to.
+     */
+    public static function get_users_in_context(userlist $userlist): void {
+        $context = $userlist->get_context();
+        if (!$context instanceof \context_module) {
+            return;
+        }
+
+        $params = [
+            'contextlevel' => CONTEXT_MODULE,
+            'contextid' => $context->id,
+        ];
+
+        $sql = "SELECT conv.userid
+                  FROM {local_ai_task_guide_conv} conv
+            INNER JOIN {context} c ON c.instanceid = conv.cmid
+                 WHERE c.contextlevel = :contextlevel
+                       AND c.id = :contextid";
+        $userlist->add_from_sql('userid', $sql, $params);
+
+        $sql = "SELECT ic.userid
+                  FROM {local_ai_task_guide_imgcheck} ic
+            INNER JOIN {context} c ON c.instanceid = ic.cmid
+                 WHERE c.contextlevel = :contextlevel
+                       AND c.id = :contextid";
+        $userlist->add_from_sql('userid', $sql, $params);
+
+        $sql = "SELECT ic.revalidatedby AS userid
+                  FROM {local_ai_task_guide_imgcheck} ic
+            INNER JOIN {context} c ON c.instanceid = ic.cmid
+                 WHERE c.contextlevel = :contextlevel
+                       AND c.id = :contextid
+                       AND ic.revalidatedby IS NOT NULL";
+        $userlist->add_from_sql('userid', $sql, $params);
     }
 
     /**
@@ -133,19 +232,16 @@ class provider implements
                 continue;
             }
 
+            $data = (object) [];
+
             $conv = $DB->get_record('local_ai_task_guide_conv', ['cmid' => $context->instanceid, 'userid' => $user->id]);
-            if (!$conv) {
-                continue;
-            }
-
-            $messages = $DB->get_records('local_ai_task_guide_msg', ['conversationid' => $conv->id], 'timecreated ASC');
-
-            $data = (object) [
-                'conversation' => (object) [
+            if ($conv) {
+                $messages = $DB->get_records('local_ai_task_guide_msg', ['conversationid' => $conv->id], 'timecreated ASC');
+                $data->conversation = (object) [
                     'timecreated' => transform::datetime($conv->timecreated),
                     'timemodified' => transform::datetime($conv->timemodified),
-                ],
-                'messages' => array_values(array_map(static function ($message): \stdClass {
+                ];
+                $data->messages = array_values(array_map(static function ($message): \stdClass {
                     return (object) [
                         'sender' => $message->sender,
                         'message' => $message->message,
@@ -153,8 +249,29 @@ class provider implements
                         'attachmenttype' => $message->attachmenttype,
                         'timecreated' => transform::datetime($message->timecreated),
                     ];
-                }, $messages)),
-            ];
+                }, $messages));
+            }
+
+            $checks = $DB->get_records('local_ai_task_guide_imgcheck', ['cmid' => $context->instanceid, 'userid' => $user->id]);
+            if (!empty($checks)) {
+                $data->imagechecks = array_values(array_map(static function ($check): \stdClass {
+                    return (object) [
+                        'diagnosis' => $check->diagnosis,
+                        'suggestions' => $check->suggestions,
+                        'status' => $check->status,
+                        'revalidatedtime' => $check->revalidatedtime !== null
+                            ? transform::datetime($check->revalidatedtime)
+                            : null,
+                        'revalidatenote' => $check->revalidatenote,
+                        'timecreated' => transform::datetime($check->timecreated),
+                        'timemodified' => transform::datetime($check->timemodified),
+                    ];
+                }, $checks));
+            }
+
+            if (count(get_object_vars($data)) === 0) {
+                continue;
+            }
 
             writer::with_context($context)->export_data([get_string('pluginname', 'local_ai_task_guide')], $data);
         }
@@ -166,25 +283,11 @@ class provider implements
      * @param \context $context the context to delete in.
      */
     public static function delete_data_for_all_users_in_context(\context $context): void {
-        global $DB;
-
         if (!$context instanceof \context_module) {
             return;
         }
 
-        $convids = $DB->get_fieldset_select(
-            'local_ai_task_guide_conv',
-            'id',
-            'cmid = :cmid',
-            ['cmid' => $context->instanceid]
-        );
-        if (empty($convids)) {
-            return;
-        }
-
-        [$insql, $inparams] = $DB->get_in_or_equal($convids, SQL_PARAMS_NAMED);
-        $DB->delete_records_select('local_ai_task_guide_msg', "conversationid {$insql}", $inparams);
-        $DB->delete_records('local_ai_task_guide_conv', ['cmid' => $context->instanceid]);
+        datenbestand::delete_for_activity((int) $context->instanceid);
     }
 
     /**
@@ -193,26 +296,25 @@ class provider implements
      * @param approved_contextlist $contextlist a list of contexts approved for deletion.
      */
     public static function delete_data_for_user(approved_contextlist $contextlist): void {
-        global $DB;
-
         if ($contextlist->count() === 0) {
             return;
         }
 
-        $userid = $contextlist->get_user()->id;
+        datenbestand::delete_for_user((int) $contextlist->get_user()->id);
+    }
 
-        foreach ($contextlist->get_contexts() as $context) {
-            if (!$context instanceof \context_module) {
-                continue;
-            }
+    /**
+     * Delete multiple users' data within a single context.
+     *
+     * @param approved_userlist $userlist The approved context and user information to delete for.
+     */
+    public static function delete_data_for_users(approved_userlist $userlist): void {
+        if (!$userlist->get_context() instanceof \context_module) {
+            return;
+        }
 
-            $conv = $DB->get_record('local_ai_task_guide_conv', ['cmid' => $context->instanceid, 'userid' => $userid]);
-            if (!$conv) {
-                continue;
-            }
-
-            $DB->delete_records('local_ai_task_guide_msg', ['conversationid' => $conv->id]);
-            $DB->delete_records('local_ai_task_guide_conv', ['id' => $conv->id]);
+        foreach ($userlist->get_userids() as $userid) {
+            datenbestand::delete_for_user((int) $userid);
         }
     }
 }
