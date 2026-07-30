@@ -109,6 +109,57 @@ final class datenbestand_test extends \advanced_testcase {
     }
 
     /**
+     * Seed a student message whose attachment lives in the Anhangablage (Issue #114):
+     * the attachment column stays empty, the file is stored in the activity context.
+     *
+     * @param int $cmid The course module id.
+     * @param int $userid The student the conversation belongs to.
+     * @return message The persisted message.
+     */
+    private function seed_attached_message(int $cmid, int $userid): message {
+        $conversation = conversation::get_or_create_for_cmid_and_user($cmid, $userid);
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Was zeigt dieses Bild?',
+            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
+        ]);
+        $message->create();
+        anhangablage::store($this->png_data_uri(), \context_module::instance($cmid), (int) $message->get('id'));
+        return $message;
+    }
+
+    /**
+     * A minimal PNG data URI used as the attachment payload.
+     *
+     * @return string
+     */
+    private function png_data_uri(): string {
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
+    }
+
+    /**
+     * Count the Anhangablage files of a message via the {files} index — works whether
+     * or not the activity context still exists (it is gone after an activity deletion).
+     *
+     * @param int $messageid The message id (file item id).
+     * @return int The number of stored files (directory entries excluded).
+     */
+    private function count_attachment_files(int $messageid): int {
+        global $DB;
+        return $DB->count_records_select(
+            'files',
+            "component = :component AND filearea = :filearea AND itemid = :itemid AND filename <> :dot",
+            [
+                'component' => anhangablage::COMPONENT,
+                'filearea' => anhangablage::FILEAREA,
+                'itemid' => $messageid,
+                'dot' => '.',
+            ]
+        );
+    }
+
+    /**
      * Assert that no plugin data for the given activity remains.
      *
      * @param int $cmid The course module id.
@@ -315,5 +366,60 @@ final class datenbestand_test extends \advanced_testcase {
             'local_ai_task_guide_conv',
             ['userid' => $student->id]
         );
+    }
+
+    /**
+     * AC (Issue #114): deleting an activity removes its Anhangablage files; nothing is
+     * left in the filepool.
+     */
+    public function test_course_module_delete_removes_attachment_files(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $cmid = $this->create_activity($course);
+        $message = $this->seed_attached_message($cmid, (int) $student->id);
+        $this->assertSame(1, $this->count_attachment_files((int) $message->get('id')));
+
+        course_delete_module($cmid);
+
+        $this->assertSame(0, $this->count_attachment_files((int) $message->get('id')));
+    }
+
+    /**
+     * AC (Issue #114): deleting a course removes the Anhangablage files of its activities.
+     */
+    public function test_course_delete_removes_attachment_files(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $cmid = $this->create_activity($course);
+        $message = $this->seed_attached_message($cmid, (int) $student->id);
+        $this->assertSame(1, $this->count_attachment_files((int) $message->get('id')));
+
+        delete_course($course->id, false);
+
+        $this->assertSame(0, $this->count_attachment_files((int) $message->get('id')));
+    }
+
+    /**
+     * AC (Issue #114): deleting a person removes only their own Anhangablage files —
+     * the activity contexts stay alive, so this is the Datenbestand's own file cleanup;
+     * a fellow student's attachment in the same activity survives.
+     */
+    public function test_user_delete_removes_only_their_own_attachment_files(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $otherstudent = $generator->create_user();
+        $cmid = $this->create_activity($course);
+        $studentmessage = $this->seed_attached_message($cmid, (int) $student->id);
+        $othermessage = $this->seed_attached_message($cmid, (int) $otherstudent->id);
+        $this->assertSame(1, $this->count_attachment_files((int) $studentmessage->get('id')));
+        $this->assertSame(1, $this->count_attachment_files((int) $othermessage->get('id')));
+
+        delete_user($student);
+
+        $this->assertSame(0, $this->count_attachment_files((int) $studentmessage->get('id')));
+        $this->assertSame(1, $this->count_attachment_files((int) $othermessage->get('id')));
     }
 }

@@ -24,6 +24,7 @@
 
 namespace local_ai_task_guide\output;
 
+use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\schuelerchat_overview;
 use local_ai_task_guide\message;
 use moodle_url;
@@ -232,7 +233,7 @@ class dashboard_chats implements renderable, templatable {
         $attachmenttype = (string) $message->get('attachmenttype');
         $data->hasattachment = $attachmenttype !== '';
         if ($data->hasattachment) {
-            $data->attachment = (string) $message->get('attachment');
+            $data->attachment = anhangablage::data_uri_for_message($message);
             $data->attachmentlabel = $attachmenttype === message::ATTACHMENTTYPE_PDF
                 ? get_string('aufgabenbot_attachment_label_pdf', 'local_ai_task_guide')
                 : get_string('aufgabenbot_attachment_label_image', 'local_ai_task_guide');

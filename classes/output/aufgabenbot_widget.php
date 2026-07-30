@@ -27,6 +27,7 @@ namespace local_ai_task_guide\output;
 use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 use renderable;
@@ -167,7 +168,7 @@ class aufgabenbot_widget implements renderable, templatable {
             $data->message = $sender === message::SENDER_BOT
                 ? message::format_for_display((string) $message->get('message'), $context)
                 : (string) $message->get('message');
-            $data->attachment = (string) $message->get('attachment');
+            $data->attachment = anhangablage::data_uri_for_message($message);
             $data->hasattachment = $data->attachment !== '';
             $data->isstudent = $sender === message::SENDER_STUDENT;
             $data->isbot = $sender === message::SENDER_BOT;

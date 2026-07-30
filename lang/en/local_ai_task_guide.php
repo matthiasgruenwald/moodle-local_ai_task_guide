@@ -132,6 +132,7 @@ $string['error_activatewithoutprompt'] = 'Activation requires a non-empty Aufgab
 $string['error_attachmenttypewithoutattachment'] = 'An attachment type requires an attachment.';
 $string['error_attachmentwithouttype'] = 'An attachment requires an attachment type.';
 $string['error_emptysummary'] = 'A Unterrichts-Zusammenfassung must not be empty.';
+$string['error_invalidattachment'] = 'Invalid attachment data URI.';
 $string['error_invalidattachmenttype'] = 'Invalid attachment type. Allowed values are "image" and "pdf".';
 $string['error_invalidcmid'] = 'Invalid activity (cmid) for the Aufgabenprofil.';
 $string['error_invalidcourseid'] = 'Invalid course for the Aufgabenbot course setting.';

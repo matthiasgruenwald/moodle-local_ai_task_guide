@@ -131,7 +131,12 @@ class message extends persistent {
      * @return bool|lang_string True if valid, a lang_string describing the problem otherwise.
      */
     protected function validate_message($value) {
-        if (trim((string) $value) === '' && trim((string) $this->get('attachment')) === '') {
+        // An attachmenttype set with an empty attachment column is the File-API case
+        // (Issue #114): the bytes live in the Anhangablage, not in this column, so a
+        // declared type also counts as content for the empty-message check.
+        $hasattachment = trim((string) $this->get('attachment')) !== ''
+            || trim((string) $this->get('attachmenttype')) !== '';
+        if (trim((string) $value) === '' && !$hasattachment) {
             return new lang_string('aufgabenbot_emptymessage', 'local_ai_task_guide');
         }
 
@@ -164,7 +169,10 @@ class message extends persistent {
             return new lang_string('error_invalidattachmenttype', 'local_ai_task_guide');
         }
 
-        return $hasattachment ? true : new lang_string('error_attachmenttypewithoutattachment', 'local_ai_task_guide');
+        // A valid type with an empty attachment column is the File-API case (Issue #114):
+        // the bytes live in the Anhangablage, so the record is consistent. Only a filled
+        // column without a type (checked above) stays invalid.
+        return true;
     }
 
     /**

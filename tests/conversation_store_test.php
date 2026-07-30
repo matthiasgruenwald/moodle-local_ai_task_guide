@@ -254,10 +254,12 @@ final class conversation_store_test extends \advanced_testcase {
     }
 
     /**
-     * A declared attachment type without attachment data is rejected — same defense
-     * in depth, the other way round.
+     * Issue #114: a declared attachment type with an empty attachment column is the
+     * File-API storage shape — the bytes live in the Anhangablage, so the record is
+     * consistent and valid. The previous "type without attachment" rejection no longer
+     * applies; only a filled column without a type stays invalid (see the test above).
      */
-    public function test_attachment_type_without_attachment_is_rejected(): void {
+    public function test_attachment_type_with_empty_column_is_valid_file_api_shape(): void {
         $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
 
         $message = new message(0, (object) [
@@ -267,8 +269,30 @@ final class conversation_store_test extends \advanced_testcase {
             'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
         ]);
 
-        $this->assertFalse($message->is_valid());
-        $this->assertArrayHasKey('attachmenttype', $message->get_errors());
+        $this->assertTrue($message->is_valid());
+        $message->create();
+
+        $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
+        $this->assertSame('', $stored->get('attachment'));
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored->get('attachmenttype'));
+    }
+
+    /**
+     * Issue #114: an attachment-only message (empty text, declared type, empty column)
+     * is valid — the empty-message check treats a declared attachment type as content,
+     * mirroring the external function's in-memory attachment gate.
+     */
+    public function test_attachment_only_message_with_empty_column_is_valid(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $message = new message(0, (object) [
+            'conversationid' => $conversation->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => '',
+            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
+        ]);
+
+        $this->assertTrue($message->is_valid());
     }
 
     /**

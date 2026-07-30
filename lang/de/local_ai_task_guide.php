@@ -127,6 +127,7 @@ $string['error_activatewithoutprompt'] = 'Aktivierung ist nur mit nicht-leerem A
 $string['error_attachmenttypewithoutattachment'] = 'Ein Anhangstyp erfordert einen Anhang.';
 $string['error_attachmentwithouttype'] = 'Ein Anhang erfordert einen Anhangstyp.';
 $string['error_emptysummary'] = 'Eine Unterrichts-Zusammenfassung darf nicht leer sein.';
+$string['error_invalidattachment'] = 'Ungültiger Anhang (data-URI).';
 $string['error_invalidattachmenttype'] = 'Ungültiger Anhangstyp. Erlaubt sind „image" und „pdf".';
 $string['error_invalidcmid'] = 'Ungültige Aktivität (cmid) für das Aufgabenprofil.';
 $string['error_invalidcourseid'] = 'Ungültiger Kurs für die Aufgabenbot-Kurseinstellung.';

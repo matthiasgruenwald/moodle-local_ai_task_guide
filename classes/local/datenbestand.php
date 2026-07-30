@@ -38,7 +38,9 @@ namespace local_ai_task_guide\local;
  * Unterrichts-Zusammenfassung, Bildverständnis-Check. Kurs → alle Aktivitäten des
  * Kurses plus die Kurseinstellung. Person → deren Aufgabenchats samt Nachrichten;
  * Bildverständnis-Checks dieser Person werden anonymisiert statt gelöscht, weil sie
- * zur Aufgabe gehören und nicht zur Person.
+ * zur Aufgabe gehören und nicht zur Person. Angehängte Dateien (Anhangablage,
+ * Issue #114) werden mit den jeweiligen Nachrichten entfernt, sodass nach dem
+ * Löschen keine Dateien im Filepool zurückbleiben.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -72,6 +74,8 @@ class datenbestand {
         $DB->delete_records('local_ai_task_guide_profile', ['cmid' => $cmid]);
         $DB->delete_records('local_ai_task_guide_summary', ['cmid' => $cmid]);
         $DB->delete_records('local_ai_task_guide_imgcheck', ['cmid' => $cmid]);
+
+        anhangablage::delete_for_activity($cmid);
 
         $transaction->allow_commit();
     }
@@ -116,12 +120,18 @@ class datenbestand {
 
         $transaction = $DB->start_delegated_transaction();
 
-        $convids = $DB->get_fieldset_select(
-            'local_ai_task_guide_conv',
-            'id',
-            'userid = :userid',
-            ['userid' => $userid]
-        );
+        $conversations = $DB->get_records('local_ai_task_guide_conv', ['userid' => $userid], '', 'id, cmid');
+        foreach ($conversations as $conversation) {
+            $messageids = $DB->get_fieldset_select(
+                'local_ai_task_guide_msg',
+                'id',
+                'conversationid = :conversationid',
+                ['conversationid' => $conversation->id]
+            );
+            anhangablage::delete_for_messages((int) $conversation->cmid, $messageids);
+        }
+
+        $convids = array_map('intval', array_keys($conversations));
         if (!empty($convids)) {
             [$insql, $inparams] = $DB->get_in_or_equal($convids, SQL_PARAMS_NAMED);
             $DB->delete_records_select('local_ai_task_guide_msg', "conversationid {$insql}", $inparams);

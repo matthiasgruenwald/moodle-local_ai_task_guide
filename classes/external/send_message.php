@@ -35,6 +35,7 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_extractor;
+use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\attachment_policy;
 use local_ai_task_guide\local\prompt_builder;
 use local_ai_task_guide\message;
@@ -291,14 +292,22 @@ class send_message extends external_api {
         string $attachment = '',
         string $attachmenttype = ''
     ): message {
+        // New attachments go to the Anhangablage (Moodle File API), not the message
+        // TEXT column (Issue #114): the column stays empty, the original kind is kept,
+        // and the bytes are stored against the new message id in the activity context.
         $message = new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => $sender,
             'message' => $text,
-            'attachment' => $attachment,
+            'attachment' => '',
             'attachmenttype' => $attachmenttype,
         ]);
         $message->create();
+
+        if ($attachment !== '') {
+            $context = context_module::instance((int) $conversation->get('cmid'));
+            anhangablage::store($attachment, $context, (int) $message->get('id'));
+        }
 
         return $message;
     }
@@ -319,7 +328,7 @@ class send_message extends external_api {
             'id' => (int) $message->get('id'),
             'sender' => $message->get('sender'),
             'message' => $text,
-            'attachment' => (string) $message->get('attachment'),
+            'attachment' => anhangablage::data_uri_for_message($message),
             'attachmenttype' => (string) $message->get('attachmenttype'),
             'timecreated' => (int) $message->get('timecreated'),
         ];

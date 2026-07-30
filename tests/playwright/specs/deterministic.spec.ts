@@ -258,6 +258,92 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
         }
     });
 
+    test('Ein-Anhang-Grenze: zweite Auswahl ersetzt den Anhang statt zu stapeln', async ({browser}) => {
+        const context = await newRoleContext(browser, 'student1');
+        const page = await context.newPage();
+        try {
+            await mockSendMessage(page);
+            await openChat(page, CMID);
+            test.skip(
+                await page.locator(SEL.uploadInput).count() === 0,
+                'Aufgabenprofil-Upload-Modus ist im Scope off'
+            );
+
+            const preview = page.locator(SEL.attachmentPreview).first();
+            await page.locator(SEL.uploadInput).first().setInputFiles({
+                name: 'pixel.png',
+                mimeType: 'image/png',
+                buffer: pixelPng(),
+            });
+            await expect(preview).toBeVisible();
+
+            // V1: max. ein Anhang pro Nachricht — eine zweite Auswahl ersetzt den
+            // einen Anhang (single pending + einzelne Vorschau-Region), statt einen
+            // zweiten Anhang zu stapeln.
+            await page.locator(SEL.uploadInput).first().setInputFiles({
+                name: 'pixel2.png',
+                mimeType: 'image/png',
+                buffer: pixelPng(),
+            });
+            await expect(preview).toBeVisible();
+            await expect(page.locator(SEL.attachmentPreview)).toHaveCount(1);
+            await expect(page.locator(SEL.attachmentThumb)).toHaveCount(1);
+            await expect(page.locator(SEL.attachmentThumb).first()).toHaveAttribute('src', /^data:image\/jpeg/);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('Auswahl, Einfuegen und Drag-and-drop loesen die Vorschau unveraendert aus', async ({browser}) => {
+        const context = await newRoleContext(browser, 'student1');
+        const page = await context.newPage();
+        try {
+            await openChat(page, CMID);
+            test.skip(
+                await page.locator(SEL.uploadInput).count() === 0,
+                'Aufgabenprofil-Upload-Modus ist im Scope off'
+            );
+
+            const base64 = pixelPng().toString('base64');
+            const root = page.locator(SEL.root).first();
+            const preview = page.locator(SEL.attachmentPreview).first();
+
+            // Auswahl ueber den Datei-Dialog (bestehender Pfad).
+            await page.locator(SEL.uploadInput).first().setInputFiles({
+                name: 'pixel.png',
+                mimeType: 'image/png',
+                buffer: pixelPng(),
+            });
+            await expect(preview).toBeVisible();
+            await page.locator(SEL.attachmentRemove).first().click();
+            await expect(preview).toBeHidden();
+
+            // Drag-and-drop: synthetisches drop-Event mit einer Datei auf dem Widget.
+            await root.evaluate(async (el, b64) => {
+                const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+                const file = new File([bytes], 'pixel.png', {type: 'image/png'});
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                el.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: dt}));
+            }, base64);
+            await expect(preview).toBeVisible({timeout: 20000});
+            await page.locator(SEL.attachmentRemove).first().click();
+            await expect(preview).toBeHidden();
+
+            // Einfuegen: synthetisches paste-Event mit einer Datei auf dem Widget.
+            await root.evaluate(async (el, b64) => {
+                const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+                const file = new File([bytes], 'pixel.png', {type: 'image/png'});
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                el.dispatchEvent(new ClipboardEvent('paste', {bubbles: true, cancelable: true, clipboardData: dt}));
+            }, base64);
+            await expect(preview).toBeVisible({timeout: 20000});
+        } finally {
+            await context.close();
+        }
+    });
+
     test('Alle Ansichtsmodi werden angewandt', async ({browser}) => {
         const context = await newRoleContext(browser, 'student1');
         const page = await context.newPage();

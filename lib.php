@@ -23,10 +23,15 @@
  */
 
 /**
- * Serve administrator-managed Aufgabenbot avatars.
+ * Serve plugin files: administrator-managed Aufgabenbot avatars (system context)
+ * and Aufgabenchat attachments from the Anhangablage (module context, Issue #114).
  *
- * @param stdClass|null $course Course object, unused for system files.
- * @param stdClass|null $cm Course module object, unused for system files.
+ * Attachment access uses the very same rule as the chat display — the person the
+ * conversation belongs to, or a teacher holding `viewstudentchats` — so there is
+ * no second access channel; anything else is refused.
+ *
+ * @param stdClass|null $course Course object.
+ * @param stdClass|null $cm Course module object.
  * @param context $context File context.
  * @param string $filearea File area.
  * @param array $args Item id and filename.
@@ -35,39 +40,66 @@
  * @return bool
  */
 function local_ai_task_guide_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
+    global $USER;
+
     require_login();
 
     if (
-        $context->contextlevel !== CONTEXT_SYSTEM
-            || !in_array($filearea, \local_ai_task_guide\local\avatar_library::get_admin_fileareas(), true)
-            || count($args) !== 2
-            || (int) $args[0] !== 0
+        $context->contextlevel === CONTEXT_SYSTEM
+            && in_array($filearea, \local_ai_task_guide\local\avatar_library::get_admin_fileareas(), true)
+            && count($args) === 2
+            && (int) $args[0] === 0
     ) {
-        return false;
+        $filename = clean_param($args[1], PARAM_FILE);
+        $configured = ltrim((string) get_config('local_ai_task_guide', $filearea), '/');
+        if ($filename === '' || $filename !== $configured) {
+            return false;
+        }
+
+        $file = get_file_storage()->get_file($context->id, 'local_ai_task_guide', $filearea, 0, '/', $filename);
+        if (!$file || $file->is_directory()) {
+            send_file_not_found();
+            return false;
+        }
+
+        send_stored_file($file, 0, 0, $forcedownload, $options + ['cacheability' => 'public']);
+
+        return true;
     }
 
-    $filename = clean_param($args[1], PARAM_FILE);
-    $configured = ltrim((string) get_config('local_ai_task_guide', $filearea), '/');
-    if ($filename === '' || $filename !== $configured) {
-        return false;
+    if (
+        $context->contextlevel === CONTEXT_MODULE
+            && $filearea === \local_ai_task_guide\local\anhangablage::FILEAREA
+            && count($args) === 2
+    ) {
+        $itemid = (int) $args[0];
+        $filename = clean_param($args[1], PARAM_FILE);
+        if (
+            $filename === ''
+                || !\local_ai_task_guide\local\anhangablage::can_access_message($itemid, $context, (int) $USER->id)
+        ) {
+            return false;
+        }
+
+        $file = get_file_storage()->get_file(
+            $context->id,
+            \local_ai_task_guide\local\anhangablage::COMPONENT,
+            $filearea,
+            $itemid,
+            '/',
+            $filename
+        );
+        if (!$file || $file->is_directory()) {
+            send_file_not_found();
+            return false;
+        }
+
+        send_stored_file($file, 0, 0, $forcedownload, $options + ['cacheability' => 'private']);
+
+        return true;
     }
 
-    $file = get_file_storage()->get_file(
-        $context->id,
-        'local_ai_task_guide',
-        $filearea,
-        0,
-        '/',
-        $filename
-    );
-    if (!$file || $file->is_directory()) {
-        send_file_not_found();
-        return false;
-    }
-
-    send_stored_file($file, 0, 0, $forcedownload, $options + ['cacheability' => 'public']);
-
-    return true;
+    return false;
 }
 
 /**
