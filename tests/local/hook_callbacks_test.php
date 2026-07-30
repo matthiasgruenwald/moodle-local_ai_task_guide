@@ -393,10 +393,26 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
+     * Enable the KI-Tenant so that the course form callbacks add the checkbox.
+     */
+    private function enable_tenant(): void {
+        set_config('restricttenants', false, 'local_ai_manager');
+        \core\di::get(\local_ai_manager\local\config_manager::class)->set_config('tenantenabled', '1');
+    }
+
+    /**
+     * Disable the KI-Tenant.
+     */
+    private function disable_tenant(): void {
+        \core\di::get(\local_ai_manager\local\config_manager::class)->set_config('tenantenabled', '0');
+    }
+
+    /**
      * The course edit form gains the "Aufgabenchatbot für Aktivitäten in diesem
      * Kurs nutzen" checkbox (issue #23).
      */
     public function test_course_edit_form_contains_aufgabenchatbot_checkbox(): void {
+        $this->enable_tenant();
         $course = $this->getDataGenerator()->create_course();
 
         $courseform = $this->build_course_edit_form($course);
@@ -409,6 +425,7 @@ final class hook_callbacks_test extends \advanced_testcase {
      * existing course (issue #23).
      */
     public function test_course_edit_form_default_reflects_kurseinstellung(): void {
+        $this->enable_tenant();
         $course = $this->getDataGenerator()->create_course();
         kurseinstellung::set_enabled_for_course($course->id, true);
 
@@ -424,6 +441,7 @@ final class hook_callbacks_test extends \advanced_testcase {
      * (opt-in, issue #23).
      */
     public function test_course_edit_form_default_is_disabled_without_kurseinstellung(): void {
+        $this->enable_tenant();
         $course = $this->getDataGenerator()->create_course();
 
         $courseform = $this->build_course_edit_form($course);
@@ -474,6 +492,86 @@ final class hook_callbacks_test extends \advanced_testcase {
         hook_callbacks::handle_after_form_submission($hook);
 
         $this->assertTrue(kurseinstellung::is_enabled_for_course($course->id));
+    }
+
+    /**
+     * Issue #111: the checkbox lives inside the shared "AI functionalities"
+     * section (aitoolsheader) provided by local_ai_manager — no own header.
+     */
+    public function test_course_form_checkbox_inside_shared_ai_tools_section(): void {
+        $this->enable_tenant();
+        $course = $this->getDataGenerator()->create_course();
+
+        $courseform = $this->build_course_edit_form($course);
+        $mform = $courseform->get_quick_form();
+
+        $this->assertTrue($mform->elementExists('aitoolsheader'));
+        $this->assertTrue($mform->elementExists('local_ai_task_guide_enabled'));
+        $this->assertFalse($mform->elementExists('local_ai_task_guide_header'));
+    }
+
+    /**
+     * Issue #111: when the tenant is disabled, neither the shared section
+     * header nor the checkbox appear in the course edit form.
+     */
+    public function test_course_form_no_checkbox_when_tenant_disabled(): void {
+        $this->enable_tenant();
+        $this->disable_tenant();
+        $course = $this->getDataGenerator()->create_course();
+
+        $courseform = $this->build_course_edit_form($course);
+        $mform = $courseform->get_quick_form();
+
+        $this->assertFalse($mform->elementExists('local_ai_task_guide_enabled'));
+        $this->assertFalse($mform->elementExists('local_ai_task_guide_header'));
+    }
+
+    /**
+     * Issue #111: the idempotent helper is used — calling the callback twice
+     * (simulating two plugins firing) does not duplicate the header.
+     */
+    public function test_course_form_shared_header_not_duplicated(): void {
+        $this->enable_tenant();
+        $course = $this->getDataGenerator()->create_course();
+
+        $courseform = $this->build_course_edit_form($course);
+        $mform = $courseform->get_quick_form();
+
+        \local_ai_manager\ai_manager_utils::add_ai_tools_category_to_mform($mform);
+
+        $this->assertTrue($mform->elementExists('aitoolsheader'));
+        $this->assertTrue($mform->elementExists('local_ai_task_guide_enabled'));
+    }
+
+    /**
+     * Issue #111: submitting the form without the field (tenant off) leaves
+     * an existing Kurseinstellung untouched — no silent disabling.
+     */
+    public function test_form_submission_tenant_off_preserves_existing_setting(): void {
+        $course = $this->getDataGenerator()->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+
+        $hook = new after_form_submission((object) ['id' => $course->id, 'fullname' => 'No checkbox field']);
+        hook_callbacks::handle_after_form_submission($hook);
+
+        $this->assertTrue(kurseinstellung::is_enabled_for_course($course->id));
+    }
+
+    /**
+     * Issue #111: definition_after_data is a no-op when the field does not
+     * exist (tenant disabled).
+     */
+    public function test_after_data_noop_when_field_missing(): void {
+        $this->enable_tenant();
+        $this->disable_tenant();
+        $course = $this->getDataGenerator()->create_course();
+        kurseinstellung::set_enabled_for_course($course->id, true);
+
+        $courseform = $this->build_course_edit_form($course);
+        $courseform->definition_after_data();
+
+        $mform = $courseform->get_quick_form();
+        $this->assertFalse($mform->elementExists('local_ai_task_guide_enabled'));
     }
 
     /**

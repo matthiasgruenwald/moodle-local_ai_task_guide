@@ -28,6 +28,7 @@ use context_module;
 use core_course\hook\after_form_definition;
 use core_course\hook\after_form_definition_after_data;
 use core_course\hook\after_form_submission;
+use local_ai_manager\ai_manager_utils;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\kurseinstellung;
@@ -109,15 +110,22 @@ class hook_callbacks {
 
     /**
      * Add the "Aufgabenchatbot für Aktivitäten in diesem Kurs nutzen" checkbox
-     * to the course edit form.
+     * to the course edit form inside the shared "AI functionalities" section.
+     *
+     * The checkbox only appears when the KI-Tenant is enabled — same gate as
+     * block_ai_chat (issue #111).
      *
      * @param after_form_definition $hook The hook object.
      */
     public static function handle_after_form_definition(after_form_definition $hook): void {
         try {
-            $mform = $hook->mform;
+            $configmanager = \core\di::get(\local_ai_manager\local\config_manager::class);
+            if (!$configmanager->is_tenant_enabled()) {
+                return;
+            }
 
-            $mform->addElement('header', 'local_ai_task_guide_header', get_string('coursesetting_header', 'local_ai_task_guide'));
+            $mform = $hook->mform;
+            ai_manager_utils::add_ai_tools_category_to_mform($mform);
             $mform->addElement(
                 'advcheckbox',
                 self::COURSE_SETTING_FIELD,
@@ -137,6 +145,10 @@ class hook_callbacks {
      */
     public static function handle_after_form_definition_after_data(after_form_definition_after_data $hook): void {
         try {
+            if (!$hook->mform->elementExists(self::COURSE_SETTING_FIELD)) {
+                return;
+            }
+
             $courseid = (int) ($hook->formwrapper->get_course()->id ?? 0);
             if ($courseid <= 0) {
                 return;

@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import {expect, test} from '@playwright/test';
-import {activityIds, evidenceDir} from '../helpers/env';
+import {activityIds, courseId, evidenceDir} from '../helpers/env';
 import {minimalSinglePagePdf, pixelPng} from '../helpers/files';
 import {
     SEL,
@@ -411,6 +411,29 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
 
             expect(fs.existsSync(path.join(shotDir, 'aufgabenchat-desktop.png'))).toBe(true);
             expect(fs.existsSync(path.join(shotDir, 'aufgabenchat-mobile.png'))).toBe(true);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('Kursformular: Haekchen unter KI-Funktionalitaeten, kein eigener Abschnitt (Issue #111)', async ({browser}) => {
+        const context = await newRoleContext(browser, 'teacher');
+        const page = await context.newPage();
+        try {
+            await page.goto(`/course/edit.php?id=${courseId()}`, {waitUntil: 'domcontentloaded'});
+
+            const checkbox = page.locator('#id_local_ai_task_guide_enabled');
+            await expect(checkbox).toBeVisible({timeout: 20000});
+
+            const sharedSection = page.locator('#id_aitoolsheader');
+            await expect(sharedSection).toBeVisible();
+
+            const isInSharedSection = await checkbox.evaluate(
+                (el) => !!el.closest('#id_aitoolsheader')
+            );
+            expect(isInSharedSection).toBe(true);
+
+            await expect(page.locator('#id_local_ai_task_guide_header')).toHaveCount(0);
         } finally {
             await context.close();
         }

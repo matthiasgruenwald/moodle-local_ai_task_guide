@@ -90,7 +90,6 @@ $string['cockpit_status_noprofile'] = 'No profile';
 $string['cockpit_title'] = 'Course Cockpit: {$a}';
 $string['coursesetting_enabled'] = 'Use Aufgabenbot for activities in this course';
 $string['coursesetting_enabled_help'] = 'When disabled, no Aufgabenbot entries (gear menu, gear icon, Aufgabenbot avatar, course cockpit) appear on activities in this course.';
-$string['coursesetting_header'] = 'Aufgabenbot';
 $string['dashboard_chats_back'] = 'Back to student list';
 $string['dashboard_chats_empty'] = 'No Schülerchats for this activity yet.';
 $string['dashboard_chats_messagecount'] = '{$a} message(s)';
