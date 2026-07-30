@@ -34,6 +34,8 @@ export const SEL = {
     attachmentThumb: '[data-region="aufgabenbot-attachment-thumb"]',
     attachmentLabel: '[data-region="aufgabenbot-attachment-label"]',
     attachmentRemove: '[data-action="aufgabenbot-attachment-remove"]',
+    configIcon: '[data-region="aufgabenbot-config-icon"]',
+    plenumsShortcut: '[data-region="plenumsphase-shortcut"]',
     plenumsToggle: '[data-action="plenumsphase-shortcut-toggle"]',
     plenumsPanel: '[data-region="plenumsphase-shortcut-panel"]',
     lockForm: 'form:has(input[name="action"][value="lock"])',

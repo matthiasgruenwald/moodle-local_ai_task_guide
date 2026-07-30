@@ -84,22 +84,17 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
-     * Dispatch the activity-page hook and capture whatever it echoes.
+     * Dispatch the activity-page hook and return the collected hook output.
      *
-     * @return string The captured output.
+     * @return string The collected hook output.
      */
     private function render_before_footer_hook(): string {
         global $PAGE;
 
-        ob_start();
-        try {
-            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
-            hook_callbacks::handle_before_footer_html_generation($hook);
-            return ob_get_clean();
-        } catch (\Throwable $exception) {
-            ob_end_clean();
-            throw $exception;
-        }
+        $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+        hook_callbacks::handle_before_footer_html_generation($hook);
+
+        return $hook->get_output();
     }
 
     /**
@@ -246,15 +241,7 @@ final class hook_callbacks_test extends \advanced_testcase {
         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
         $PAGE->set_cm($cm, $course);
 
-        ob_start();
-        try {
-            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
-            hook_callbacks::handle_before_footer_html_generation($hook);
-            $output = ob_get_clean();
-        } catch (\Throwable $exception) {
-            ob_end_clean();
-            throw $exception;
-        }
+        $output = $this->render_before_footer_hook();
 
         $this->assertSame('', $output);
     }
@@ -280,15 +267,7 @@ final class hook_callbacks_test extends \advanced_testcase {
         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
         $PAGE->set_cm($cm, $course);
 
-        ob_start();
-        try {
-            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
-            hook_callbacks::handle_before_footer_html_generation($hook);
-            $output = ob_get_clean();
-        } catch (\Throwable $exception) {
-            ob_end_clean();
-            throw $exception;
-        }
+        $output = $this->render_before_footer_hook();
 
         $this->assertStringContainsString('data-region="aufgabenbot-config-icon"', $output);
         $this->assertStringContainsString('cmid=' . $cm->id, $output);
@@ -312,15 +291,7 @@ final class hook_callbacks_test extends \advanced_testcase {
         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
         $PAGE->set_cm($cm, $course);
 
-        ob_start();
-        try {
-            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
-            hook_callbacks::handle_before_footer_html_generation($hook);
-            $output = ob_get_clean();
-        } catch (\Throwable $exception) {
-            ob_end_clean();
-            throw $exception;
-        }
+        $output = $this->render_before_footer_hook();
 
         $this->assertStringNotContainsString('data-region="aufgabenbot-config-icon"', $output);
     }
@@ -353,15 +324,7 @@ final class hook_callbacks_test extends \advanced_testcase {
         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
         $PAGE->set_cm($cm, $course);
 
-        ob_start();
-        try {
-            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
-            hook_callbacks::handle_before_footer_html_generation($hook);
-            $output = ob_get_clean();
-        } catch (\Throwable $exception) {
-            ob_end_clean();
-            throw $exception;
-        }
+        $output = $this->render_before_footer_hook();
 
         $this->assertStringContainsString('data-region="aufgabenbot"', $output);
         $this->assertStringContainsString('data-region="aufgabenbot-config-icon"', $output);
@@ -395,15 +358,7 @@ final class hook_callbacks_test extends \advanced_testcase {
         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
         $PAGE->set_cm($cm, $course);
 
-        ob_start();
-        try {
-            $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
-            hook_callbacks::handle_before_footer_html_generation($hook);
-            $output = ob_get_clean();
-        } catch (\Throwable $exception) {
-            ob_end_clean();
-            throw $exception;
-        }
+        $output = $this->render_before_footer_hook();
 
         $this->assertStringContainsString('data-region="aufgabenbot"', $output);
         $this->assertStringNotContainsString('data-region="aufgabenbot-config-icon"', $output);
@@ -519,5 +474,94 @@ final class hook_callbacks_test extends \advanced_testcase {
         hook_callbacks::handle_after_form_submission($hook);
 
         $this->assertTrue(kurseinstellung::is_enabled_for_course($course->id));
+    }
+
+    /**
+     * Issue #110: the footer hook collects HTML via the hook's add_html()
+     * instead of echoing directly; nothing is emitted to the output buffer.
+     */
+    public function test_footer_hook_emits_nothing_directly_and_uses_hook_add_html(): void {
+        $this->setup_activity_page('teacher', aufgabenprofil::STATUS_ACTIVE);
+
+        global $PAGE;
+        $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+
+        ob_start();
+        hook_callbacks::handle_before_footer_html_generation($hook);
+        $echoed = ob_get_clean();
+
+        $this->assertSame('', $echoed);
+        $this->assertStringContainsString('data-region="aufgabenbot"', $hook->get_output());
+    }
+
+    /**
+     * Issue #110: the collected hook output contains the surface in the
+     * order Avatar, Zahnrad, Plenumsphase-Shortcut.
+     */
+    public function test_footer_hook_output_order_avatar_config_plenumsphase(): void {
+        $this->setup_activity_page('editingteacher', aufgabenprofil::STATUS_ACTIVE);
+
+        $output = $this->render_before_footer_hook();
+
+        $avatarpos = strpos($output, 'data-region="aufgabenbot"');
+        $configpos = strpos($output, 'data-region="aufgabenbot-config-icon"');
+        $plenumspos = strpos($output, 'data-region="plenumsphase-shortcut"');
+
+        $this->assertNotFalse($avatarpos);
+        $this->assertNotFalse($configpos);
+        $this->assertNotFalse($plenumspos);
+        $this->assertLessThan($configpos, $avatarpos);
+        $this->assertLessThan($plenumspos, $configpos);
+    }
+
+    /**
+     * Issue #110 Fehlerschott: when an internal error occurs (here: the
+     * settings navigation's find() throws), the navigation callback returns
+     * normally and reports via debugging().
+     */
+    public function test_extend_settings_navigation_fehlerschott(): void {
+        global $CFG, $PAGE;
+
+        require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+
+        $this->setup_activity_page('editingteacher', aufgabenprofil::STATUS_ACTIVE);
+
+        $nav = $this->getMockBuilder(\settings_navigation::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['find'])
+            ->getMock();
+        $nav->method('find')->willThrowException(new \coding_exception('test error'));
+
+        $context = \context_module::instance($PAGE->cm->id);
+        \local_ai_task_guide_extend_settings_navigation($nav, $context);
+
+        $this->assertDebuggingCalled();
+    }
+
+    /**
+     * Issue #110: local_ai_manager is declared as a plugin dependency so
+     * Moodle prevents installation without it.
+     */
+    public function test_version_declares_local_ai_manager_dependency(): void {
+        global $CFG;
+
+        $plugin = new \stdClass();
+        require($CFG->dirroot . '/local/ai_task_guide/version.php');
+
+        $this->assertObjectHasProperty('dependencies', $plugin);
+        $this->assertArrayHasKey('local_ai_manager', $plugin->dependencies);
+    }
+
+    /**
+     * Issue #110: the two content-less upgrade steps (2026072300, 2026072301)
+     * are removed from the upgrade function.
+     */
+    public function test_empty_upgrade_steps_removed(): void {
+        global $CFG;
+
+        $source = file_get_contents($CFG->dirroot . '/local/ai_task_guide/db/upgrade.php');
+
+        $this->assertStringNotContainsString('2026072300', $source);
+        $this->assertStringNotContainsString('2026072301', $source);
     }
 }

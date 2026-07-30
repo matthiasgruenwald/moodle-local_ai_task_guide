@@ -315,6 +315,84 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
         }
     });
 
+    test('Launcher, Zahnrad und Plenumsphase-Shortcut sind Nachfahren von #page (Issue #110)', async ({browser}) => {
+        const context = await newRoleContext(browser, 'teacher');
+        const page = await context.newPage();
+        try {
+            await openActivity(page, CMID);
+            await waitForAufgabenbotReady(page);
+
+            const launcher = page.locator(SEL.launcher).first();
+            await expect(launcher).toBeVisible({timeout: 20000});
+
+            const isLauncherInPage = await launcher.evaluate(
+                (el) => !!el.closest('#page')
+            );
+            expect(isLauncherInPage).toBe(true);
+
+            const configIcon = page.locator(SEL.configIcon).first();
+            if (await configIcon.count() > 0) {
+                const isConfigInPage = await configIcon.evaluate(
+                    (el) => !!el.closest('#page')
+                );
+                expect(isConfigInPage).toBe(true);
+            }
+
+            const plenums = page.locator(SEL.plenumsShortcut).first();
+            if (await plenums.count() > 0) {
+                const isPlenumsInPage = await plenums.evaluate(
+                    (el) => !!el.closest('#page')
+                );
+                expect(isPlenumsInPage).toBe(true);
+            }
+
+            const isBodySibling = await page.evaluate(() => {
+                const widgets = document.querySelectorAll('.local-ai-task-guide-aufgabenbot');
+                for (const w of widgets) {
+                    if (w.parentElement === document.body) {
+                        return true;
+                    }
+                }
+                return false;
+            });
+            expect(isBodySibling).toBe(false);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('Drawer-Zustaende sitzen ohne :has()-Regeln (Issue #110)', async ({browser}) => {
+        const context = await newRoleContext(browser, 'student1');
+        const page = await context.newPage();
+        try {
+            await openActivity(page, CMID);
+            await waitForAufgabenbotReady(page);
+
+            const launcher = page.locator(SEL.launcher).first();
+            await expect(launcher).toBeVisible({timeout: 20000});
+
+            const baseRight = await launcher.evaluate((el) => {
+                return window.getComputedStyle(el.closest('.local-ai-task-guide-aufgabenbot')!).right;
+            });
+
+            await page.evaluate(() => {
+                document.querySelector('#page')?.classList.add('show-drawer-right');
+            });
+
+            const drawerRight = await launcher.evaluate((el) => {
+                return window.getComputedStyle(el.closest('.local-ai-task-guide-aufgabenbot')!).right;
+            });
+
+            expect(drawerRight).not.toBe(baseRight);
+
+            await page.evaluate(() => {
+                document.querySelector('#page')?.classList.remove('show-drawer-right');
+            });
+        } finally {
+            await context.close();
+        }
+    });
+
     test('Desktop- und Mobile-Viewport-Screenshots', async ({browser}) => {
         const context = await newRoleContext(browser, 'student1');
         const page = await context.newPage();

@@ -77,45 +77,49 @@ function local_ai_task_guide_pluginfile($course, $cm, $context, $filearea, $args
  * @param context $context The context the settings navigation is being built for.
  */
 function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav, context $context): void {
-    global $PAGE;
+    try {
+        global $PAGE;
 
-    if ($context->contextlevel !== CONTEXT_MODULE || $PAGE->cm === null) {
-        return;
-    }
+        if ($context->contextlevel !== CONTEXT_MODULE || $PAGE->cm === null) {
+            return;
+        }
 
-    if (!\local_ai_task_guide\kurseinstellung::is_enabled_for_course((int) $PAGE->cm->course)) {
-        return;
-    }
+        if (!\local_ai_task_guide\kurseinstellung::is_enabled_for_course((int) $PAGE->cm->course)) {
+            return;
+        }
 
-    $modulesettings = $nav->find('modulesettings', navigation_node::TYPE_SETTING);
-    if (!$modulesettings) {
-        return;
-    }
+        $modulesettings = $nav->find('modulesettings', navigation_node::TYPE_SETTING);
+        if (!$modulesettings) {
+            return;
+        }
 
-    if (
-        has_capability('local/ai_task_guide:manageprofile', $context)
-            && !$modulesettings->get('local_ai_task_guide_profile_editor')
-    ) {
-        $modulesettings->add(
-            get_string('profile_nav', 'local_ai_task_guide'),
-            new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $PAGE->cm->id]),
-            navigation_node::TYPE_SETTING,
-            null,
-            'local_ai_task_guide_profile_editor'
-        );
-    }
+        if (
+            has_capability('local/ai_task_guide:manageprofile', $context)
+                && !$modulesettings->get('local_ai_task_guide_profile_editor')
+        ) {
+            $modulesettings->add(
+                get_string('profile_nav', 'local_ai_task_guide'),
+                new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $PAGE->cm->id]),
+                navigation_node::TYPE_SETTING,
+                null,
+                'local_ai_task_guide_profile_editor'
+            );
+        }
 
-    if (
-        has_capability('local/ai_task_guide:viewstudentchats', $context)
-            && !$modulesettings->get('local_ai_task_guide_dashboard')
-    ) {
-        $modulesettings->add(
-            get_string('dashboard_nav', 'local_ai_task_guide'),
-            new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => $PAGE->cm->id]),
-            navigation_node::TYPE_SETTING,
-            null,
-            'local_ai_task_guide_dashboard'
-        );
+        if (
+            has_capability('local/ai_task_guide:viewstudentchats', $context)
+                && !$modulesettings->get('local_ai_task_guide_dashboard')
+        ) {
+            $modulesettings->add(
+                get_string('dashboard_nav', 'local_ai_task_guide'),
+                new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => $PAGE->cm->id]),
+                navigation_node::TYPE_SETTING,
+                null,
+                'local_ai_task_guide_dashboard'
+            );
+        }
+    } catch (\Throwable $e) {
+        debugging('local_ai_task_guide extend_settings_navigation: ' . $e->getMessage(), DEBUG_DEVELOPER);
     }
 }
 
@@ -127,19 +131,23 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
  * @param context $context The course context.
  */
 function local_ai_task_guide_extend_navigation_course(navigation_node $coursenode, stdClass $course, context $context): void {
-    if (!has_capability('local/ai_task_guide:viewstudentchats', $context)) {
-        return;
-    }
+    try {
+        if (!has_capability('local/ai_task_guide:viewstudentchats', $context)) {
+            return;
+        }
 
-    if (!\local_ai_task_guide\kurseinstellung::is_enabled_for_course((int) $course->id)) {
-        return;
-    }
+        if (!\local_ai_task_guide\kurseinstellung::is_enabled_for_course((int) $course->id)) {
+            return;
+        }
 
-    $coursenode->add(
-        get_string('cockpit_nav', 'local_ai_task_guide'),
-        new moodle_url('/local/ai_task_guide/course_cockpit.php', ['courseid' => $course->id]),
-        navigation_node::TYPE_SETTING,
-        null,
-        'local_ai_task_guide_course_cockpit'
-    );
+        $coursenode->add(
+            get_string('cockpit_nav', 'local_ai_task_guide'),
+            new moodle_url('/local/ai_task_guide/course_cockpit.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_ai_task_guide_course_cockpit'
+        );
+    } catch (\Throwable $e) {
+        debugging('local_ai_task_guide extend_navigation_course: ' . $e->getMessage(), DEBUG_DEVELOPER);
+    }
 }

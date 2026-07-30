@@ -39,16 +39,7 @@ body.hasstickyfooter .local-ai-task-guide-aufgabenbot {
     bottom: calc(40px + 1rem + max(80px, 2.8125rem));
 }
 
-/**
- * Follows Moodle core's open block drawer exactly like the "?" button does:
- * theme_boost adds .show-drawer-right to #page, but our wrapper (echoed by
- * the before_footer_html_generation hook) ends up a sibling of #page under
- * <body>, not a descendant — a plain descendant selector never matches.
- * :has() lets us react to the sibling's class instead. Same offset
- * block_ai_chat uses for its own button next to the same core element,
- * applied on top of this element's own base `right`.
- */
-body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot {
+#page.show-drawer-right .local-ai-task-guide-aufgabenbot {
     right: calc(315px + 1rem);
 }
 
@@ -103,7 +94,7 @@ body.hasstickyfooter .local-ai-task-guide-aufgabenbot-config {
     bottom: calc(40px + 1rem + max(80px, 2.8125rem) + 11rem);
 }
 
-body:has(#page.show-drawer-right) .local-ai-task-guide-aufgabenbot-config {
+#page.show-drawer-right .local-ai-task-guide-aufgabenbot-config {
     right: calc(315px + 1rem);
 }
 
@@ -343,12 +334,7 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
     filter: drop-shadow(3px 3px 4px black);
 }
 
-/**
- * Folgt dem offenen Block-Drawer wie der Launcher-Wrapper (basisseitige
- * `body:has(#page.show-drawer-right)`-Regel) — das jetzt `fixed` positionierte
- * Panel wuerde sonst unter dem Drawer liegen.
- */
-body:has(#page.show-drawer-right).local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
+body.local-ai-task-guide-aufgabenbot-window #page.show-drawer-right .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     right: calc(315px + 1rem);
 }
 
@@ -822,7 +808,7 @@ body.hasstickyfooter .local-ai-task-guide-plenumsphase-shortcut {
     bottom: calc(40px + 1rem + max(80px, 2.8125rem) + 8rem);
 }
 
-body:has(#page.show-drawer-right) .local-ai-task-guide-plenumsphase-shortcut {
+#page.show-drawer-right .local-ai-task-guide-plenumsphase-shortcut {
     right: calc(315px + 1rem);
 }
 

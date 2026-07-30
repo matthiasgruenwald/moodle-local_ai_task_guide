@@ -84,3 +84,9 @@ Pro Aufgabenprofil konfigurierbare Stufe, was Schüler dem Aufgabenbot anhängen
 
 **Math-Modus** _(entfernt, Issue #90)_:
 Ehemaliger Schalter pro Aufgabenprofil, ob der Aufgabenbot Formeln in LaTeX darstellt. Entfernt — LaTeX-Formatierung läuft jetzt über den `local_ai_manager`-System-Prompt und den Moodle-MathJax-Filter.
+
+## Architektur
+
+**Fehlerschott**:
+Grenze in jedem öffentlichen Hook- und Navigations-Callback des Plugins, die jeden Fehler abfängt, ihn über `debugging()` meldet und die Moodle-Seite normal weiterlaufen lässt. Entweder die Aufgabenbot-Oberfläche erscheint vollständig, oder sie fehlt und die Seite rendert trotzdem. Die External Functions (Web-Service-API) haben bewusst kein Fehlerschott — dort soll ein Fehler als API-Antwort sichtbar sein, nicht still verschluckt werden.
+_Avoid_: Error-Suppression, try-catch ohne debugging() (stilles Verschlucken)
