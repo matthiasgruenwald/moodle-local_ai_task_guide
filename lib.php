@@ -116,7 +116,7 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
             return;
         }
 
-        if (!\local_ai_task_guide\kurseinstellung::is_enabled_for_course((int) $PAGE->cm->course)) {
+        if (!\local_ai_task_guide\local\seitenentscheid::is_course_enabled((int) $PAGE->cm->course)) {
             return;
         }
 
@@ -168,7 +168,7 @@ function local_ai_task_guide_extend_navigation_course(navigation_node $coursenod
             return;
         }
 
-        if (!\local_ai_task_guide\kurseinstellung::is_enabled_for_course((int) $course->id)) {
+        if (!\local_ai_task_guide\local\seitenentscheid::is_course_enabled((int) $course->id)) {
             return;
         }
 

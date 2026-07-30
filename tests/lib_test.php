@@ -37,6 +37,7 @@ final class lib_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        \local_ai_task_guide\local\seitenentscheid::reset();
     }
 
     /**

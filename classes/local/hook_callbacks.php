@@ -29,8 +29,6 @@ use core_course\hook\after_form_definition;
 use core_course\hook\after_form_definition_after_data;
 use core_course\hook\after_form_submission;
 use local_ai_manager\ai_manager_utils;
-use local_ai_task_guide\aufgabenbot;
-use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\kurseinstellung;
 
 /**
@@ -71,30 +69,24 @@ class hook_callbacks {
                 return;
             }
 
-            if (!kurseinstellung::is_enabled_for_course((int) $cm->course)) {
-                return;
-            }
+            $entscheid = seitenentscheid::for_page($cm, (int) $USER->id);
 
             $context = context_module::instance($cm->id);
             $renderer = $PAGE->get_renderer('local_ai_task_guide');
             $html = '';
 
-            if (aufgabenbot::is_visible_for($cm, (int) $USER->id) && aufgabenbot::can_use($context)) {
-                $profile = aufgabenprofil::get_for_cmid($cm->id);
-                $html .= $renderer->render_aufgabenbot((int) $cm->id, $profile);
+            if ($entscheid->showaufgabenbot) {
+                $html .= $renderer->render_aufgabenbot((int) $cm->id, $entscheid->profile);
                 $PAGE->requires->js_call_amd('local_ai_task_guide/aufgabenbot', 'init');
             }
 
-            if (has_capability('local/ai_task_guide:manageprofile', $context)) {
+            if ($entscheid->showconfigicon) {
                 $html .= $renderer->render_aufgabenbot_config_icon((int) $cm->id);
             }
 
-            if (has_capability('local/ai_task_guide:manageplenumsphase', $context)) {
-                $profile = aufgabenprofil::get_for_cmid($cm->id);
-                if ($profile !== null && $profile->is_active()) {
-                    $html .= $renderer->render_plenumsphase_shortcut((int) $cm->id, $profile, $PAGE->url);
-                    $PAGE->requires->js_call_amd('local_ai_task_guide/plenumsphase_shortcut', 'init');
-                }
+            if ($entscheid->showplenumsphase) {
+                $html .= $renderer->render_plenumsphase_shortcut((int) $cm->id, $entscheid->profile, $PAGE->url);
+                $PAGE->requires->js_call_amd('local_ai_task_guide/plenumsphase_shortcut', 'init');
             }
 
             $hook->add_html($html);
