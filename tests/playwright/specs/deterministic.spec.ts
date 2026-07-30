@@ -486,6 +486,14 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
             const launcher = page.locator(SEL.launcher).first();
             await expect(launcher).toBeVisible({timeout: 20000});
 
+            // Ausgangszustand erzwingen (Drawer zu): Ohne diese Normalisierung
+            // haengt das Ergebnis vom gespeicherten Drawer-Zustand des Nutzers
+            // ab — die Blockleiste kann beim Laden bereits offen sein, dann waere
+            // der Basiswert schon der Drawer-Wert und der Vergleich nichtssagend.
+            await page.evaluate(() => {
+                document.querySelector('#page')?.classList.remove('show-drawer-right');
+            });
+
             const baseRight = await launcher.evaluate((el) => {
                 return window.getComputedStyle(el.closest('.local-ai-task-guide-aufgabenbot')!).right;
             });
@@ -537,11 +545,20 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
         try {
             await page.goto(`/course/edit.php?id=${courseId()}`, {waitUntil: 'domcontentloaded'});
 
+            const sharedSection = page.locator('#id_aitoolsheader');
+            await expect(sharedSection).toBeAttached();
+
+            // Der gemeinsame Abschnitt "KI-Funktionalitaeten" (idempotenter Helfer
+            // von local_ai_manager, geteilt mit block_ai_chat) ist als spaete
+            // Sektion im Kursformular standardmaessig eingeklappt — wie die anderen
+            // Sektionen auch. Erst aufklappen, dann Sichtbarkeit pruefen.
+            const toggle = sharedSection.getByRole('button').first();
+            if (await toggle.count() > 0) {
+                await toggle.click();
+            }
+
             const checkbox = page.locator('#id_local_ai_task_guide_enabled');
             await expect(checkbox).toBeVisible({timeout: 20000});
-
-            const sharedSection = page.locator('#id_aitoolsheader');
-            await expect(sharedSection).toBeVisible();
 
             const isInSharedSection = await checkbox.evaluate(
                 (el) => !!el.closest('#id_aitoolsheader')
