@@ -61,7 +61,7 @@ class get_plenumsphase_status extends external_api {
      * Report whether the Plenumsphase currently locks the Aufgabenbot for students.
      *
      * @param int $cmid The course module id of the activity.
-     * @return array{locked: bool}
+     * @return array{locked: bool, lockeduntil: int}
      */
     public static function execute(int $cmid): array {
         ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
@@ -78,7 +78,12 @@ class get_plenumsphase_status extends external_api {
 
         $profile = aufgabenprofil::get_for_cmid($cmid);
 
-        return ['locked' => $profile !== null && $profile->is_locked()];
+        // The is_locked() call lazily persists an elapsed auto-unlock, so read
+        // lockeduntil afterwards to report the post-side-effect state (as get_initial_state does).
+        $locked = $profile !== null && $profile->is_locked();
+        $lockeduntil = $profile !== null ? (int) $profile->get('lockeduntil') : 0;
+
+        return ['locked' => $locked, 'lockeduntil' => $lockeduntil];
     }
 
     /**
@@ -89,6 +94,7 @@ class get_plenumsphase_status extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'locked' => new external_value(PARAM_BOOL, 'Whether the Plenumsphase currently locks the Aufgabenbot'),
+            'lockeduntil' => new external_value(PARAM_INT, 'Unix timestamp of the auto-unlock, or 0 for none'),
         ]);
     }
 }

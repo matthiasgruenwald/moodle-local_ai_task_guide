@@ -38,12 +38,10 @@ export default class extends BaseComponent {
     create(descriptor) {
         this.name = 'aufgabenbot_chat';
         this.selectors = {
-            PANEL: '[data-region="aufgabenbot-panel"]',
             MESSAGES: '[data-region="aufgabenbot-messages"]',
             LOADING: '[data-region="aufgabenbot-loading"]',
             FORM: '[data-region="aufgabenbot-form"]',
             INPUT: '[data-region="aufgabenbot-input"]',
-            SEND: '[data-action="aufgabenbot-send"]',
             CONTEXT_LENGTH: '[data-region="aufgabenbot-context-length"]',
             UPLOAD_BUTTON: '[data-action="aufgabenbot-upload"]',
             UPLOAD_INPUT: '[data-region="aufgabenbot-upload-input"]',
@@ -51,7 +49,6 @@ export default class extends BaseComponent {
             ATTACHMENT_THUMB: '[data-region="aufgabenbot-attachment-thumb"]',
             ATTACHMENT_LABEL: '[data-region="aufgabenbot-attachment-label"]',
             ATTACHMENT_REMOVE: '[data-action="aufgabenbot-attachment-remove"]',
-            LOCK_OVERLAY: '[data-region="aufgabenbot-lock-overlay"]',
             USAGE_INFO: '[data-region="aufgabenbot-usage-info"]',
         };
         this.copytitle = descriptor.element.closest('[data-region="aufgabenbot"]')?.dataset.copyTitle ?? '';
@@ -75,7 +72,6 @@ export default class extends BaseComponent {
         }
         this._scrollToBottom();
         this._wireInteraction();
-        this._refreshControls();
         // Signal the Playwright helpers (and any other observer) that the Reactive
         // send/upload loop is wired and ready — the legacy module is gated from now on.
         this.element.dataset.reactiveReady = '1';
@@ -219,7 +215,6 @@ export default class extends BaseComponent {
             existing?.remove();
         }
         this._scrollToBottom();
-        this._refreshControls();
     }
 
     /**
@@ -251,8 +246,9 @@ export default class extends BaseComponent {
     }
 
     /**
-     * Reflect config changes: daily-usage counter, Plenumsphase lock overlay and the
-     * enabled/disabled state of the chat controls.
+     * Reflect config changes: the daily-usage counter. The Plenumsphase lock overlay
+     * and the enabled/disabled state of the chat controls are owned by the
+     * lockoverlay component (Issue #122).
      *
      * @param {object} args The watcher arguments.
      * @param {object} args.element The config state.
@@ -268,33 +264,6 @@ export default class extends BaseComponent {
             usageEl.classList.toggle('text-danger', atLimit);
             usageEl.classList.toggle('text-muted', !atLimit);
         }
-
-        const overlay = this.getElement(this.selectors.LOCK_OVERLAY);
-        if (overlay) {
-            overlay.toggleAttribute('hidden', !element.locked);
-        }
-        const panel = this.getElement(this.selectors.PANEL);
-        if (panel) {
-            panel.dataset.locked = element.locked ? '1' : '0';
-        }
-
-        this._refreshControls();
-    }
-
-    /**
-     * Enable/disable the chat controls based on lock, daily limit and in-flight send.
-     */
-    _refreshControls() {
-        const config = this.reactive.state.config;
-        const sending = this.reactive.state.sending;
-        const atLimit = config.dailylimit > 0 && config.dailyused >= config.dailylimit;
-        const disabled = config.locked || atLimit || sending.active;
-        [this.selectors.INPUT, this.selectors.SEND, this.selectors.UPLOAD_BUTTON].forEach((selector) => {
-            const control = this.getElement(selector);
-            if (control) {
-                control.disabled = disabled;
-            }
-        });
     }
 
     _scrollToBottom() {

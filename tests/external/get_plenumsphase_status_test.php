@@ -102,6 +102,7 @@ final class get_plenumsphase_status_test extends \advanced_testcase {
         $result = get_plenumsphase_status::execute($cmid);
 
         $this->assertFalse($result['locked']);
+        $this->assertSame(0, $result['lockeduntil']);
     }
 
     /**
@@ -117,6 +118,26 @@ final class get_plenumsphase_status_test extends \advanced_testcase {
         $result = get_plenumsphase_status::execute($cmid);
 
         $this->assertTrue($result['locked']);
+        // An unbounded lock carries no auto-unlock timestamp.
+        $this->assertSame(0, $result['lockeduntil']);
+    }
+
+    /**
+     * A timed Plenumsphase reports its auto-unlock timestamp alongside `locked`, so the
+     * reactive widget can keep config.lockeduntil in sync while polling (Issue #122).
+     */
+    public function test_returns_lockeduntil_for_timed_plenumsphase(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $profile = $this->activate_profile_for($cmid);
+        $before = time();
+        $profile->lock(15);
+        $this->enrol_and_login_student($course);
+
+        $result = get_plenumsphase_status::execute($cmid);
+
+        $this->assertTrue($result['locked']);
+        $this->assertGreaterThanOrEqual($before + 15 * MINSECS, $result['lockeduntil']);
+        $this->assertLessThanOrEqual(time() + 15 * MINSECS, $result['lockeduntil']);
     }
 
     /**
@@ -135,6 +156,8 @@ final class get_plenumsphase_status_test extends \advanced_testcase {
         $result = get_plenumsphase_status::execute($cmid);
 
         $this->assertFalse($result['locked']);
+        // The elapsed auto-unlock is persisted lazily by is_locked(), resetting the timestamp.
+        $this->assertSame(0, $result['lockeduntil']);
     }
 
     /**

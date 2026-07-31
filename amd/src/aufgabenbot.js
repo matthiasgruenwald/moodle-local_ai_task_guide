@@ -489,7 +489,15 @@ const setLocked = (root, locked) => {
 const watchPlenumsphaseStatus = (root, cmid, initiallyLocked) => {
     let locked = initiallyLocked;
 
-    setInterval(async() => {
+    const intervalId = setInterval(async() => {
+        // The Reactive lockoverlay component owns lock polling once it is ready
+        // (Issue #122) — stop this legacy poll so the two don't double-poll or
+        // fight over the overlay DOM. Until then it covers the pre-Reactive window.
+        if (root.dataset.reactiveReady === '1') {
+            clearInterval(intervalId);
+            return;
+        }
+
         const status = await getPlenumsphaseStatus(cmid);
         if (!status || status.locked === locked) {
             return;
