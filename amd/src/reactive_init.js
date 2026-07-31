@@ -1,0 +1,79 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Reactive initialization for the Aufgabenchat widget: loads the initial state
+ * via AJAX and creates the Reactive instance with a chat component.
+ *
+ * @module     local_ai_task_guide/reactive_init
+ * @copyright  2026 Matthias Grünwald
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import {Reactive} from 'core/reactive';
+import {call as fetchMany} from 'core/ajax';
+import {dispatchEvent} from 'core/event_dispatcher';
+import Chat from 'local_ai_task_guide/components/chat';
+
+const EVENT_NAME = 'local_ai_task_guide/stateUpdated';
+
+const eventDispatch = (detail, container) => {
+    return dispatchEvent(EVENT_NAME, detail, container);
+};
+
+/**
+ * Initialize the reactive Aufgabenchat widget.
+ *
+ * @param {number} cmid The course module id of the activity.
+ */
+export const init = async(cmid) => {
+    const root = document.querySelector(`[data-region="aufgabenbot"][data-cmid="${cmid}"]`);
+    if (!root || root.dataset.reactiveInitialised === '1') {
+        return;
+    }
+    root.dataset.reactiveInitialised = '1';
+
+    let state;
+    try {
+        state = await fetchMany([{
+            methodname: 'local_ai_task_guide_get_initial_state',
+            args: {cmid},
+        }])[0];
+    } catch {
+        return;
+    }
+
+    const reactive = new Reactive({
+        name: `local_ai_task_guide_reactive_${cmid}`,
+        eventName: EVENT_NAME,
+        eventDispatch,
+        target: root,
+        state: {
+            config: {
+                locked: state.locked,
+                uploadmode: state.uploadmode,
+                dailylimit: state.dailylimit,
+                dailyused: state.dailyused,
+                contextlength: state.contextlength,
+            },
+            messages: state.messages,
+        },
+    });
+
+    new Chat({
+        element: root,
+        reactive,
+    });
+};

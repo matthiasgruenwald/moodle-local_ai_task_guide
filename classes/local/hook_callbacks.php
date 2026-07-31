@@ -78,6 +78,7 @@ class hook_callbacks {
             if ($entscheid->showaufgabenbot) {
                 $html .= $renderer->render_aufgabenbot((int) $cm->id, $entscheid->profile);
                 $PAGE->requires->js_call_amd('local_ai_task_guide/aufgabenbot', 'init');
+                $PAGE->requires->js_call_amd('local_ai_task_guide/reactive_init', 'init', [(int) $cm->id]);
             }
 
             if ($entscheid->showconfigicon) {
