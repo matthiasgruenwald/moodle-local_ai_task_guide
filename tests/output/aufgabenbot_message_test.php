@@ -214,7 +214,7 @@ final class aufgabenbot_message_test extends \advanced_testcase {
     public function test_amd_chat_surface_uses_the_local_projection_without_block_ai_chat_runtime(): void {
         global $CFG;
 
-        $src = file_get_contents($CFG->dirroot . '/local/ai_task_guide/amd/src/aufgabenbot.js');
+        $src = file_get_contents($CFG->dirroot . '/local/ai_task_guide/amd/src/components/message.js');
         $this->assertStringContainsString('local_ai_task_guide/aufgabenbot_message', $src);
         $this->assertDoesNotMatchRegularExpression('/block_ai_chat[\/_]/', $src);
 

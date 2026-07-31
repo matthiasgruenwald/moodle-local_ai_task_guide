@@ -69,20 +69,18 @@ export async function openActivity(page: Page, cmid: number): Promise<void> {
 }
 
 /**
- * Wait until the Aufgabenbot AMD module has initialised (it attaches the click
- * listeners). The launcher button is server-rendered and visible immediately,
- * but the widget behaviour only exists once `init()` ran — in this environment
- * the combined RequireJS bundle needs a while to load, so we wait for the
- * explicit init marker instead of mere DOM visibility.
+ * Wait until the Reactive Aufgabenchat widget has initialised. The launcher
+ * button is server-rendered and visible immediately, but the widget behaviour
+ * only exists once reactive_init ran — in this environment the combined
+ * RequireJS bundle needs a while to load, so we wait for the explicit init
+ * markers instead of mere DOM visibility.
  *
  * @param page The page (activity page must be loaded).
  */
 export async function waitForAufgabenbotReady(page: Page): Promise<void> {
     await expect(
-        page.locator('[data-region="aufgabenbot"][data-aufgabenbot-initialised="1"]').first()
+        page.locator('[data-region="aufgabenbot"][data-reactive-initialised="1"]').first()
     ).toHaveCount(1, {timeout: 60000});
-    // Send/upload loop is owned by the Reactive widget (#121); wait until it is wired,
-    // otherwise the legacy handlers are already gated but the Reactive ones are not yet.
     await expect(
         page.locator('[data-region="aufgabenbot"][data-reactive-ready="1"]').first()
     ).toHaveCount(1, {timeout: 60000});

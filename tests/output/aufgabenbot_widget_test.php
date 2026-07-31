@@ -705,27 +705,27 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     /**
      * View switching preserves the open Aufgabenchat: the chat surface is rendered
      * once inside the panel and the view modes are applied purely as body classes —
-     * the AMD applyViewMode/setViewMode path only touches classList, the root
-     * data-view-mode and the view buttons' hidden flag, never the messages region,
-     * so a mode change cannot drop the open chat or its visible state (issue #105).
+     * the reactive viewmode component only touches classList, the root data-view-mode
+     * and the view buttons' hidden flag, never the messages region, so a mode change
+     * cannot drop the open chat or its visible state (issue #105).
      */
     public function test_view_mode_switching_only_restyles_and_keeps_the_chat_surface(): void {
         global $CFG;
 
-        $src = file_get_contents($CFG->dirroot . '/local/ai_task_guide/amd/src/aufgabenbot.js');
+        $src = file_get_contents($CFG->dirroot . '/local/ai_task_guide/amd/src/components/viewmode.js');
 
         // View modes are body classes applied to document.body.
         $this->assertStringContainsString('document.body.classList.add(VIEW_MODE_BODY_CLASSES', $src);
 
-        // The applyViewMode path restyles only: classList + view-button hidden flag.
-        $this->assertSame(1, preg_match('/const applyViewMode = \(root\) => \{(.*?)\n\};/s', $src, $matches));
-        $applybody = $matches[1];
-        $this->assertStringContainsString('classList', $applybody);
-        $this->assertStringNotContainsString('innerHTML', $applybody);
-        $this->assertStringNotContainsString('removeChild', $applybody);
-        $this->assertStringNotContainsString('replaceChildren', $applybody);
+        // The _updateViewMode path restyles only: classList + view-button hidden flag.
+        $this->assertSame(1, preg_match('/_updateViewMode\(\{element\}\) \{(.*?)\n    \}/s', $src, $matches));
+        $updatebody = $matches[1];
+        $this->assertStringContainsString('classList', $updatebody);
+        $this->assertStringNotContainsString('innerHTML', $updatebody);
+        $this->assertStringNotContainsString('removeChild', $updatebody);
+        $this->assertStringNotContainsString('replaceChildren', $updatebody);
 
-        // The message list is only ever appended to / scrolled, never cleared or rebuilt.
+        // The view-mode component never touches the message list.
         $this->assertDoesNotMatchRegularExpression('/messagesEl[^;\n]*(innerHTML\s*=|replaceChildren|removeChild)/', $src);
     }
 

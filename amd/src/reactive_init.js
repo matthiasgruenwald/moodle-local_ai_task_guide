@@ -33,8 +33,43 @@ import mutations from 'local_ai_task_guide/mutations';
 
 const EVENT_NAME = 'local_ai_task_guide/stateUpdated';
 
+const VIEW_MODE_BODY_CLASSES = {
+    window: 'local-ai-task-guide-aufgabenbot-window',
+    openfull: 'local-ai-task-guide-aufgabenbot-openfull',
+    dockright: 'local-ai-task-guide-aufgabenbot-dockright',
+    dockleft: 'local-ai-task-guide-aufgabenbot-dockleft',
+};
+
 const eventDispatch = (detail, container) => {
     return dispatchEvent(EVENT_NAME, detail, container);
+};
+
+/**
+ * Toggle the visibility of the chat panel (launcher open/close).
+ *
+ * @param {Element} root The widget root element.
+ */
+const togglePanel = (root) => {
+    const launcher = root.querySelector('[data-action="aufgabenbot-toggle"]');
+    const panel = root.querySelector('[data-region="aufgabenbot-panel"]');
+    const isHidden = panel.hasAttribute('hidden');
+
+    if (isHidden) {
+        panel.removeAttribute('hidden');
+        launcher.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('local-ai-task-guide-aufgabenbot-open');
+        Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
+        document.body.classList.add(VIEW_MODE_BODY_CLASSES[root.dataset.viewMode] || VIEW_MODE_BODY_CLASSES.window);
+        const input = root.querySelector('[data-region="aufgabenbot-input"]');
+        if (input) {
+            input.focus();
+        }
+    } else {
+        panel.setAttribute('hidden', '');
+        launcher.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('local-ai-task-guide-aufgabenbot-open');
+        Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
+    }
 };
 
 /**
@@ -48,6 +83,19 @@ export const init = async(cmid) => {
         return;
     }
     root.dataset.reactiveInitialised = '1';
+
+    document.body.classList.add('local-ai-task-guide-aufgabenbot-active');
+    window.localStorage.removeItem('local_ai_task_guide_aufgabenbot_view_mode');
+    root.dataset.viewMode = 'window';
+
+    const launcher = root.querySelector('[data-action="aufgabenbot-toggle"]');
+    const closeButton = root.querySelector('[data-action="aufgabenbot-close"]');
+    if (launcher) {
+        launcher.addEventListener('click', () => togglePanel(root));
+    }
+    if (closeButton) {
+        closeButton.addEventListener('click', () => togglePanel(root));
+    }
 
     let state;
     try {

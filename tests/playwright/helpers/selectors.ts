@@ -1,9 +1,9 @@
 /**
  * Stabile Selektoren fuer die Playwright-Abnahme.
  *
- * Spiegelt 1:1 die data-region/data-action-Selektoren aus
- * amd/src/aufgabenbot.js und amd/src/plenumsphase_shortcut.js sowie die
- * Klassennamen aus templates/aufgabenbot*.mustache — bewusst ohne neues
+ * Spiegelt 1:1 die data-region/data-action-Selektoren aus den Reactive-Modulen
+ * (amd/src/reactive_init.js, amd/src/components/) und amd/src/plenumsphase_shortcut.js
+ * sowie die Klassennamen aus templates/aufgabenbot*.mustache — bewusst ohne neues
  * Markup, die Abnahme nutzt die vorhandene Naht.
  */
 export const SEL = {

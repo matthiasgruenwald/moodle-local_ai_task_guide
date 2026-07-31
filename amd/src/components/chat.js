@@ -55,8 +55,8 @@ export default class extends BaseComponent {
 
     getWatchers() {
         return [
-            {watch: 'messages:created', handler: this._addMessage},
             {watch: 'sending:updated', handler: this._updateSending},
+            {watch: 'messages:created', handler: this._addMessage},
             {watch: 'attachment:updated', handler: this._updateAttachment},
         ];
     }
@@ -70,8 +70,6 @@ export default class extends BaseComponent {
         }
         this._scrollToBottom();
         this._wireInteraction();
-        // Signal the Playwright helpers (and any other observer) that the Reactive
-        // send/upload loop is wired and ready — the legacy module is gated from now on.
         this.element.dataset.reactiveReady = '1';
     }
 
