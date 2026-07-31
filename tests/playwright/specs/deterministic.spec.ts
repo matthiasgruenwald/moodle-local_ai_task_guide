@@ -24,6 +24,7 @@ import {
     newRoleContext,
     openActivity,
     openChat,
+    readAllowance,
     teacherSetLocked,
     ensureUnlocked,
     waitForAufgabenbotReady,
@@ -392,7 +393,53 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
                 }, mode);
                 await expect(root).toHaveAttribute('data-view-mode', mode);
                 await expect(page.locator('body')).toHaveClass(new RegExp(bodyClass(mode)));
+                // Dock-Modi verbergen den eigenen Menüeintrag (bestehendes Verhalten, jetzt reaktiv).
+                if (mode === 'dockright' || mode === 'dockleft') {
+                    await expect(page.locator(viewButton(mode))).toHaveAttribute('hidden', '');
+                }
             }
+            // Im Fenstermodus sind alle Einträge wieder sichtbar.
+            await expect(page.locator(viewButton('dockright'))).not.toHaveAttribute('hidden', '');
+            await expect(page.locator(viewButton('dockleft'))).not.toHaveAttribute('hidden', '');
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('Tageslimit erreicht sperrt Input und Send', async ({browser}) => {
+        test.setTimeout(120000);
+        const context = await newRoleContext(browser, 'student1');
+        const page = await context.newPage();
+        try {
+            await mockSendMessage(page);
+            await openChat(page, CMID);
+
+            const usage = page.locator(SEL.usageInfo).first();
+            test.skip(await usage.count() === 0, 'Tageszähler ist für diese Rolle ausgeblendet');
+
+            const {used, limit} = await readAllowance(page);
+            test.skip(limit <= 0, 'Kein Tageslimit konfiguriert');
+
+            const input = page.locator(SEL.input).first();
+            const send = page.locator(SEL.send).first();
+
+            if (used >= limit) {
+                await expect(input).toBeDisabled();
+                await expect(send).toBeDisabled();
+                return;
+            }
+
+            // Mit gemockten Sends (kein AI-Call, nichts persistiert) bis an das Limit
+            // senden — der Zähler steigt nach jeder Nachricht über incrementUsage.
+            for (let next = used + 1; next <= limit; next++) {
+                await input.fill(`Limit-Test ${next}`);
+                await page.keyboard.press('Enter');
+                await expect(usage).toHaveAttribute('data-used', String(next), {timeout: 10000});
+            }
+
+            await expect(usage).toHaveClass(/text-danger/);
+            await expect(input).toBeDisabled();
+            await expect(send).toBeDisabled();
         } finally {
             await context.close();
         }

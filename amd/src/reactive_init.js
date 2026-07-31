@@ -27,6 +27,8 @@ import {call as fetchMany} from 'core/ajax';
 import {dispatchEvent} from 'core/event_dispatcher';
 import Chat from 'local_ai_task_guide/components/chat';
 import LockOverlay from 'local_ai_task_guide/components/lockoverlay';
+import Usageinfo from 'local_ai_task_guide/components/usageinfo';
+import Viewmode from 'local_ai_task_guide/components/viewmode';
 import mutations from 'local_ai_task_guide/mutations';
 
 const EVENT_NAME = 'local_ai_task_guide/stateUpdated';
@@ -72,6 +74,7 @@ export const init = async(cmid) => {
                 dailylimit: state.dailylimit,
                 dailyused: state.dailyused,
                 contextlength: state.contextlength,
+                viewmode: root.dataset.viewMode || 'window',
             },
             messages: state.messages,
             sending: {active: false},
@@ -85,6 +88,16 @@ export const init = async(cmid) => {
     });
 
     new LockOverlay({
+        element: root,
+        reactive,
+    });
+
+    new Usageinfo({
+        element: root,
+        reactive,
+    });
+
+    new Viewmode({
         element: root,
         reactive,
     });

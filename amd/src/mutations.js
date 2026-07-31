@@ -55,6 +55,9 @@ const lockPollCmids = new Set();
 /** Upload-Modus value allowing PDF attachments, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
 const UPLOADMODE_FILES = 'files';
 
+/** View modes intentionally scoped to this widget (mirror of the legacy aufgabenbot module). */
+const VIEW_MODES = ['window', 'openfull', 'dockright', 'dockleft'];
+
 /** Attachment type values, mirroring {@see \local_ai_task_guide\message}. */
 const ATTACHMENTTYPE_IMAGE = 'image';
 const ATTACHMENTTYPE_PDF = 'pdf';
@@ -253,15 +256,16 @@ const mutations = {
      *
      * Phase 1 appends the student's message immediately (optimistic, client-side id) and
      * switches the transient loading state on; phase 2 does the server round trip; phase 3
-     * appends the bot reply, increments the daily counter and switches loading off. On a
-     * lock error the lock state is updated; on any other failure a generic error message
-     * is appended as a bot message.
+     * appends the bot reply and switches loading off. The daily counter rises through
+     * {@see mutations.incrementUsage} on the success path. The context length comes from
+     * config.contextlength (Issue #123), not from the caller. On a lock error the lock
+     * state is updated; on any other failure a generic error message is appended as a
+     * bot message.
      *
      * @param {StateManager} stateManager The current state manager.
      * @param {string} message The trimmed text message to send.
-     * @param {number} contextlength Maximum number of prior messages sent as context.
      */
-    sendMessage: async function(stateManager, message, contextlength) {
+    sendMessage: async function(stateManager, message) {
         const state = stateManager.state;
         const attachment = state.attachment.datauri ?? '';
         const attachmenttype = state.attachment.attachmenttype ?? '';
@@ -287,7 +291,7 @@ const mutations = {
                     message,
                     attachment,
                     attachmenttype,
-                    contextlength,
+                    contextlength: state.config.contextlength,
                 },
             }])[0];
         } catch (error) {
@@ -310,7 +314,60 @@ const mutations = {
         stateManager.setReadOnly(false);
         state.sending.active = false;
         state.messages.add(result.botmessage);
+        stateManager.setReadOnly(true);
+        mutations.incrementUsage(stateManager);
+    },
+
+    /**
+     * Increment the daily usage counter by one — dispatched on the sendMessage success
+     * path (Issue #123). The usageinfo component's watcher turns the new value into the
+     * displayed counter and locks input/send once the limit is reached; the lockoverlay
+     * component re-derives the control state from the same config change.
+     *
+     * @param {StateManager} stateManager The current state manager.
+     */
+    incrementUsage: function(stateManager) {
+        const state = stateManager.state;
+        stateManager.setReadOnly(false);
         state.config.dailyused = (state.config.dailyused ?? 0) + 1;
+        stateManager.setReadOnly(true);
+    },
+
+    /**
+     * Set the display mode (Issue #123): validates against the four supported view modes
+     * and stores the selection in config.viewmode; the viewmode component's watcher maps
+     * it onto the body classes and the views dropdown.
+     *
+     * @param {StateManager} stateManager The current state manager.
+     * @param {string} mode The requested view mode.
+     */
+    setViewMode: function(stateManager, mode) {
+        const state = stateManager.state;
+        const viewmode = VIEW_MODES.includes(mode) ? mode : 'window';
+        if (state.config.viewmode === viewmode) {
+            return;
+        }
+        stateManager.setReadOnly(false);
+        state.config.viewmode = viewmode;
+        stateManager.setReadOnly(true);
+    },
+
+    /**
+     * Store the context length the sendMessage mutation reads (Issue #123). Only users
+     * with the manageprofile capability see the setting input (template gating); the
+     * minimum of one mirrors {@see send_message::execute()}.
+     *
+     * @param {StateManager} stateManager The current state manager.
+     * @param {number|string} contextlength The new context length.
+     */
+    setContextLength: function(stateManager, contextlength) {
+        const state = stateManager.state;
+        const value = Math.max(1, Number.parseInt(contextlength, 10) || 1);
+        if (state.config.contextlength === value) {
+            return;
+        }
+        stateManager.setReadOnly(false);
+        state.config.contextlength = value;
         stateManager.setReadOnly(true);
     },
 

@@ -767,7 +767,13 @@ const initWidget = (root) => {
     launcher.addEventListener('click', () => togglePanel(root));
     closeButton.addEventListener('click', () => togglePanel(root));
     viewButtons.forEach((button) => {
-        button.addEventListener('click', () => setViewMode(root, button.dataset.viewMode));
+        button.addEventListener('click', () => {
+            // View-Modus-Auswahl ist reaktiv, sobald das Widget bereit ist (#123).
+            if (root.dataset.reactiveReady === '1') {
+                return;
+            }
+            setViewMode(root, button.dataset.viewMode);
+        });
     });
     window.localStorage.removeItem(VIEW_MODE_STORAGE_KEY);
     setViewMode(root, 'window');

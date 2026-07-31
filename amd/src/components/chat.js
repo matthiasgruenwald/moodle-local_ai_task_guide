@@ -49,7 +49,6 @@ export default class extends BaseComponent {
             ATTACHMENT_THUMB: '[data-region="aufgabenbot-attachment-thumb"]',
             ATTACHMENT_LABEL: '[data-region="aufgabenbot-attachment-label"]',
             ATTACHMENT_REMOVE: '[data-action="aufgabenbot-attachment-remove"]',
-            USAGE_INFO: '[data-region="aufgabenbot-usage-info"]',
         };
         this.copytitle = descriptor.element.closest('[data-region="aufgabenbot"]')?.dataset.copyTitle ?? '';
     }
@@ -59,7 +58,6 @@ export default class extends BaseComponent {
             {watch: 'messages:created', handler: this._addMessage},
             {watch: 'sending:updated', handler: this._updateSending},
             {watch: 'attachment:updated', handler: this._updateAttachment},
-            {watch: 'config:updated', handler: this._updateConfig},
         ];
     }
 
@@ -105,6 +103,15 @@ export default class extends BaseComponent {
             this.addEventListener(attachmentRemove, 'click', () => this.reactive.dispatch('clearAttachment'));
         }
 
+        // Context-length setting (Issue #123): only rendered for manageprofile users
+        // (template gating); the sendMessage mutation reads config.contextlength.
+        const contextLengthInput = this.getElement(this.selectors.CONTEXT_LENGTH);
+        if (contextLengthInput) {
+            this.addEventListener(contextLengthInput, 'change', () => {
+                this.reactive.dispatch('setContextLength', contextLengthInput.value);
+            });
+        }
+
         this.addEventListener(this.element, 'dragover', (event) => event.preventDefault());
         this.addEventListener(this.element, 'drop', (event) => {
             event.preventDefault();
@@ -146,13 +153,9 @@ export default class extends BaseComponent {
         if (message === '' && attachment.datauri === '') {
             return;
         }
-        const contextLengthInput = this.getElement(this.selectors.CONTEXT_LENGTH);
-        const contextlength = Number.parseInt(contextLengthInput?.value, 10)
-            || this.reactive.state.config.contextlength
-            || 8;
         input.value = '';
         input.dispatchEvent(new Event('input'));
-        this.reactive.dispatch('sendMessage', message, contextlength);
+        this.reactive.dispatch('sendMessage', message);
     }
 
     /**
@@ -242,27 +245,6 @@ export default class extends BaseComponent {
             if (uploadInput) {
                 uploadInput.value = '';
             }
-        }
-    }
-
-    /**
-     * Reflect config changes: the daily-usage counter. The Plenumsphase lock overlay
-     * and the enabled/disabled state of the chat controls are owned by the
-     * lockoverlay component (Issue #122).
-     *
-     * @param {object} args The watcher arguments.
-     * @param {object} args.element The config state.
-     */
-    async _updateConfig({element}) {
-        const usageEl = this.getElement(this.selectors.USAGE_INFO);
-        if (usageEl) {
-            const used = element.dailyused;
-            const limit = element.dailylimit;
-            const atLimit = limit > 0 && used >= limit;
-            usageEl.dataset.used = used;
-            usageEl.textContent = await getString('aufgabenbot_usage_info', 'local_ai_task_guide', {used, limit});
-            usageEl.classList.toggle('text-danger', atLimit);
-            usageEl.classList.toggle('text-muted', !atLimit);
         }
     }
 
