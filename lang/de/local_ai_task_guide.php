@@ -90,8 +90,13 @@ $string['cockpit_status_noprofile'] = 'Kein Profil';
 $string['cockpit_title'] = 'Kurs-Cockpit: {$a}';
 $string['coursesetting_enabled'] = 'Aufgabenbot für Aktivitäten in diesem Kurs nutzen';
 $string['coursesetting_enabled_help'] = 'Wenn deaktiviert, erscheinen keine Aufgabenbot-Einträge (Zahnrad-Menü, Gear-Icon, Aufgabenbot-Avatar, Kurs-Cockpit) bei Aktivitäten dieses Kurses.';
+$string['dashboard_chats_back'] = 'Zurück zur Schülerliste';
 $string['dashboard_chats_empty'] = 'Noch keine Schülerchats für diese Aktivität vorhanden.';
 $string['dashboard_chats_messagecount'] = '{$a} Nachricht(en)';
+$string['dashboard_chats_noselection'] = 'Wähle eine Schülerin oder einen Schüler aus der Liste, um den Chat zu sehen.';
+$string['dashboard_chats_sortby_firstname'] = 'Vorname';
+$string['dashboard_chats_sortby_lastactivity'] = 'Letzte Aktivität';
+$string['dashboard_chats_sortby_lastname'] = 'Nachname';
 $string['dashboard_editprofile'] = 'Aufgabenprofil bearbeiten';
 $string['dashboard_nav'] = 'Aufgabenhilfe: Übersicht';
 $string['dashboard_plenumsphase'] = 'Plenumsphase';
@@ -226,6 +231,9 @@ $string['settings_avatar_heading_help'] = 'Bis zu acht systemweite Avatare hochl
 $string['settings_avatar_slot'] = 'Avatar-Slot {$a}';
 $string['settings_avatar_slot_help'] = 'Optionales Bild für Aufgabenprofile, die diesen Slot auswählen.';
 $string['settings_avatar_title'] = 'Aufgabenbot-Avatare';
+$string['settings_daily_limit'] = 'Tägliches Nachrichtenlimit';
+$string['settings_daily_limit_heading'] = 'Nachrichtenlimits für Schüler:innen';
+$string['settings_daily_limit_help'] = 'Maximale Anzahl an Nachrichten, die eine Schülerin oder ein Schüler pro Tag über alle Aktivitäten hinweg senden darf. 0 für unbegrenzt.';
 
 
 
