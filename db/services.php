@@ -70,4 +70,15 @@ $functions = [
         'ajax' => true,
         'loginrequired' => true,
     ],
+    'local_ai_task_guide_get_initial_state' => [
+        'classname' => 'local_ai_task_guide\external\get_initial_state',
+        'methodname' => 'execute',
+        'description' => 'Return the Aufgabenchat widget\'s full start state: identity, lock status, '
+            . 'upload mode, daily limit, context-length default and the existing messages.',
+        // Read-only: the effective Plenumsphase lock state is computed without the
+        // side-effecting aufgabenprofil::is_locked(), so nothing is persisted here.
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'local/ai_task_guide:use',
+    ],
 ];
