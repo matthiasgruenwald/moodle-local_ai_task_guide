@@ -26,6 +26,7 @@ import {Reactive} from 'core/reactive';
 import {call as fetchMany} from 'core/ajax';
 import {dispatchEvent} from 'core/event_dispatcher';
 import Chat from 'local_ai_task_guide/components/chat';
+import mutations from 'local_ai_task_guide/mutations';
 
 const EVENT_NAME = 'local_ai_task_guide/stateUpdated';
 
@@ -60,8 +61,10 @@ export const init = async(cmid) => {
         eventName: EVENT_NAME,
         eventDispatch,
         target: root,
+        mutations,
         state: {
             config: {
+                cmid,
                 locked: state.locked,
                 uploadmode: state.uploadmode,
                 dailylimit: state.dailylimit,
@@ -69,6 +72,8 @@ export const init = async(cmid) => {
                 contextlength: state.contextlength,
             },
             messages: state.messages,
+            sending: {active: false},
+            attachment: {datauri: '', attachmenttype: ''},
         },
     });
 

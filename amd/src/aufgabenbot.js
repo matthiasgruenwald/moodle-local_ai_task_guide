@@ -629,6 +629,10 @@ const initUpload = (root, uploadMode) => {
     }
 
     const processFile = async(file) => {
+        // Send/upload loop is owned by the Reactive widget once it initialised (#121).
+        if (root.dataset.reactiveInitialised === '1') {
+            return;
+        }
         try {
             const isImage = file.type.startsWith('image/');
             const isPdf = file.type === 'application/pdf';
@@ -656,14 +660,24 @@ const initUpload = (root, uploadMode) => {
         }
     };
 
-    uploadButton.addEventListener('click', () => uploadInput.click());
+    uploadButton.addEventListener('click', () => {
+        if (root.dataset.reactiveInitialised === '1') {
+            return;
+        }
+        uploadInput.click();
+    });
     uploadInput.addEventListener('change', () => {
         const file = uploadInput.files[0];
         if (file) {
             processFile(file);
         }
     });
-    attachmentRemove?.addEventListener('click', () => reset());
+    attachmentRemove?.addEventListener('click', () => {
+        if (root.dataset.reactiveInitialised === '1') {
+            return;
+        }
+        reset();
+    });
 
     root.addEventListener('dragover', (event) => {
         event.preventDefault();
@@ -751,6 +765,10 @@ const initWidget = (root) => {
     setViewMode(root, 'window');
 
     input.addEventListener('keydown', (event) => {
+        // Enter/auto-resize are owned by the Reactive widget once it initialised (#121).
+        if (root.dataset.reactiveInitialised === '1') {
+            return;
+        }
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
             form.requestSubmit();
@@ -758,6 +776,9 @@ const initWidget = (root) => {
     });
 
     input.addEventListener('input', () => {
+        if (root.dataset.reactiveInitialised === '1') {
+            return;
+        }
         input.style.height = 'auto';
         const computedStyles = window.getComputedStyle(input);
         const lineHeight = parseFloat(computedStyles.lineHeight);
@@ -771,6 +792,11 @@ const initWidget = (root) => {
 
     form.addEventListener('submit', async(event) => {
         event.preventDefault();
+
+        // The send loop is owned by the Reactive widget once it initialised (#121).
+        if (root.dataset.reactiveInitialised === '1') {
+            return;
+        }
 
         const message = input.value.trim();
         const attachment = upload.getAttachment();

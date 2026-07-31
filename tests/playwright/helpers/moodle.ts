@@ -81,6 +81,11 @@ export async function waitForAufgabenbotReady(page: Page): Promise<void> {
     await expect(
         page.locator('[data-region="aufgabenbot"][data-aufgabenbot-initialised="1"]').first()
     ).toHaveCount(1, {timeout: 60000});
+    // Send/upload loop is owned by the Reactive widget (#121); wait until it is wired,
+    // otherwise the legacy handlers are already gated but the Reactive ones are not yet.
+    await expect(
+        page.locator('[data-region="aufgabenbot"][data-reactive-ready="1"]').first()
+    ).toHaveCount(1, {timeout: 60000});
 }
 
 /**

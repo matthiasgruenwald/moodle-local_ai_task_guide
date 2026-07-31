@@ -33,9 +33,11 @@ const MESSAGE_TEMPLATE = 'local_ai_task_guide/aufgabenbot_message';
  * @param {Element} container The message list element to append to.
  * @param {object} message The message data ({id, sender, message, attachment}).
  * @param {string} copytitle Accessible label for the copy button.
+ * @param {Element} [referenceNode] Optional node the message is inserted before (keeps a
+ *        transient loading indicator at the bottom of the list).
  * @returns {Promise<void>}
  */
-export const renderMessage = async(container, message, copytitle) => {
+export const renderMessage = async(container, message, copytitle, referenceNode = null) => {
     const attachment = message.attachment ?? '';
     const context = {
         id: message.id ?? `${Date.now()}-${container.children.length}`,
@@ -49,5 +51,8 @@ export const renderMessage = async(container, message, copytitle) => {
     };
     const {html, js} = await Templates.renderForPromise(MESSAGE_TEMPLATE, context);
     const nodes = Templates.appendNodeContents(container, html, js);
+    if (referenceNode !== null) {
+        nodes.forEach((node) => container.insertBefore(node, referenceNode));
+    }
     notifyFilterContentUpdated(nodes);
 };
