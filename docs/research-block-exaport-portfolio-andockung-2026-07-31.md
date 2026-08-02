@@ -1,5 +1,11 @@
 # Recherche: Wie `block_exaport` an die Portfolio-API andockt
 
+> **Zurückgestellt am 2026-08-02.** Das Vorhaben, Aufgabenchats über die Portfolio-API
+> zu exportieren, wurde gestoppt: exaport kann keine Anhänge empfangen, und ein Export
+> ohne die im Chat benutzten Screenshots ist wertlos. Die Befunde unten bleiben gültig
+> und sind der Beleg dafür — insbesondere Abschnitt 2 (nur `PORTFOLIO_FORMAT_FILE`).
+> Begründung und Wiederaufnahmebedingung: [ADR 0013](adr/0013-portfolio-export-zurueckgestellt-exaport.md).
+
 Bearbeitet für Wayfinder-Ticket #127, Karte #125. Stand 2026-07-31.
 
 Primärquelle ist der Quellcode unter <https://github.com/gtn/exaport> (Stand 2026-07-10),

@@ -1,5 +1,11 @@
 # Recherche: Portfolio-Caller aus einem `local`-Plugin (Moodle 5.0)
 
+> **Zurückgestellt am 2026-08-02.** Das Vorhaben, Aufgabenchats über die Portfolio-API
+> zu exportieren, wurde gestoppt — nicht an dieser Recherche: der Weg unten trägt und
+> bleibt die Bauanleitung für eine Wiederaufnahme. Gestoppt wurde am Ziel `block_exaport`,
+> das keine Anhänge empfangen kann. Begründung und Wiederaufnahmebedingung:
+> [ADR 0013](adr/0013-portfolio-export-zurueckgestellt-exaport.md).
+
 Bearbeitet für Wayfinder-Ticket #126, Karte #125. Stand 2026-07-31.
 
 Primärquelle ist der lokal vorliegende Moodle-Kern unter `/opt/moodle` (Release 5.0.8,
