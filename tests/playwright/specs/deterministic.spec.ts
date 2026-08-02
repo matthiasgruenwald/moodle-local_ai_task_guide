@@ -406,6 +406,107 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
         }
     });
 
+    test('Window-Modus: Fenster waechst mit Nachrichten bis zum Viewport-Deckel (Issue #133)', async ({browser}) => {
+        // Festes Viewport: Deckel ist calc(100vh - 8rem) = 900 - 128 = 772px.
+        const context = await newRoleContext(browser, 'student1', {viewport: {width: 1280, height: 900}});
+        const page = await context.newPage();
+        try {
+            await openChat(page, CMID);
+            const root = page.locator(SEL.root).first();
+            if (await root.getAttribute('data-view-mode') !== 'window') {
+                await page.evaluate(() => {
+                    const toggles = document.querySelectorAll('.aufgabenbot-header-actions button[data-bs-toggle="dropdown"]');
+                    (toggles[1] as HTMLElement)?.click();
+                });
+                await page.waitForTimeout(300);
+                await page.evaluate(() => {
+                    const btn = document.querySelector('[data-action="aufgabenbot-view"][data-view-mode="window"]');
+                    (btn as HTMLElement)?.click();
+                });
+            }
+            await expect(root).toHaveAttribute('data-view-mode', 'window');
+
+            // Reines CSS-Layout: Nachrichtenliste leeren und Zaehlungen injizieren
+            // (kein AI-Call, nichts persistiert — DOM-Mutation genuegt).
+            const setMessages = (count: number) => page.evaluate((n) => {
+                const list = document.querySelector('[data-region="aufgabenbot-messages"]')!;
+                list.innerHTML = '';
+                for (let i = 0; i < n; i++) {
+                    const li = document.createElement('li');
+                    li.className = 'aufgabenbot-message aufgabenbot-message-student';
+                    const content = document.createElement('div');
+                    content.className = 'aufgabenbot-message-content';
+                    const body = document.createElement('div');
+                    body.className = 'aufgabenbot-message-body';
+                    const text = document.createElement('div');
+                    text.className = 'aufgabenbot-message-text';
+                    text.textContent = `Playwright-Nachricht ${i + 1} fuer den Hoehen-Test.`;
+                    body.appendChild(text);
+                    content.appendChild(body);
+                    li.appendChild(content);
+                    list.appendChild(li);
+                }
+            }, count);
+            const measure = () => page.evaluate(() => {
+                const panel = document.querySelector('[data-region="aufgabenbot-panel"]')!;
+                const messages = document.querySelector('[data-region="aufgabenbot-messages"]')!;
+                const header = document.querySelector('.aufgabenbot-header')!;
+                const form = document.querySelector('[data-region="aufgabenbot-form"]')!;
+                const box = (el: Element) => el.getBoundingClientRect();
+                return {
+                    panel: box(panel).height,
+                    panelTop: box(panel).top,
+                    panelBottom: box(panel).bottom,
+                    scrolls: messages.scrollHeight > messages.clientHeight + 1,
+                    headerTop: box(header).top,
+                    formBottom: box(form).bottom,
+                };
+            });
+
+            // Boden: wenige Nachrichten halten das Fenster auf min-height 500px.
+            await setMessages(2);
+            let sizes = await measure();
+            expect(Math.abs(sizes.panel - 500)).toBeLessThanOrEqual(2);
+            expect(sizes.scrolls).toBe(false);
+
+            // Wachstum: mehr Nachrichten machen das Fenster hoeher, unter dem Deckel.
+            await setMessages(12);
+            sizes = await measure();
+            expect(sizes.panel).toBeGreaterThan(500);
+            expect(sizes.panel).toBeLessThan(772);
+            expect(sizes.scrolls).toBe(false);
+
+            // Deckel: sehr viele Nachrichten enden bei calc(100vh - 8rem); die
+            // Liste scrollt, Header und Formular bleiben sichtbar.
+            await setMessages(40);
+            sizes = await measure();
+            expect(Math.abs(sizes.panel - 772)).toBeLessThanOrEqual(2);
+            expect(sizes.scrolls).toBe(true);
+            expect(sizes.headerTop).toBeGreaterThanOrEqual(sizes.panelTop - 1);
+            expect(sizes.formBottom).toBeLessThanOrEqual(sizes.panelBottom + 1);
+
+            // Regression: dockright bleibt inset-bestimmt (top: 56px, bottom: 0),
+            // gedeckelt vom basisseitigen max-height calc(100vh - 10rem) — beides
+            // bestehendes Verhalten, vom Window-Fix unberuehrt.
+            await page.evaluate(() => {
+                const toggles = document.querySelectorAll('.aufgabenbot-header-actions button[data-bs-toggle="dropdown"]');
+                (toggles[1] as HTMLElement)?.click();
+            });
+            await page.waitForTimeout(300);
+            await page.evaluate(() => {
+                const btn = document.querySelector('[data-action="aufgabenbot-view"][data-view-mode="dockright"]');
+                (btn as HTMLElement)?.click();
+            });
+            await expect(root).toHaveAttribute('data-view-mode', 'dockright');
+            sizes = await measure();
+            const dockExpected = Math.min(900 - 56, 900 - 160);
+            expect(Math.abs(sizes.panel - dockExpected)).toBeLessThanOrEqual(2);
+            expect(sizes.scrolls).toBe(true);
+        } finally {
+            await context.close();
+        }
+    });
+
     test('Tageslimit erreicht sperrt Input und Send', async ({browser}) => {
         test.setTimeout(120000);
         const context = await newRoleContext(browser, 'student1');

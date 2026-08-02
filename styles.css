@@ -313,10 +313,18 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
  * und erbt `top: 0; height: 100%`, was mit dem basisseitigen `bottom: 100%`
  * over-constrained ist — Weißraum bzw. kollabiertes Panel, Input abgeschnitten.
  * Wie block_ai_chat's chatwindow wird das Panel entkoppelt vom Launcher fixiert
- * am unteren Rand verankert, bekommt dessen Maße (500x500, mobil 84vw, gedeckelt
- * auf calc(100vh - 8rem)) und dessen Schatten (drop-shadow). Innen füllt die
- * Nachrichtenliste per Flex den Raum und scrollt (-window-Erweiterung der
- * openfull/dock-Flex-Regeln), Header/Footer bleiben sichtbar.
+ * am unteren Rand verankert (mobil 84vw) und bekommt dessen Schatten (drop-shadow).
+ *
+ * Issue #133: Das Fenster waechst mit der Nachrichtenzahl wie block_ai_chat 3.3 —
+ * `min-height: 500px` ist der Boden (dort das .modal-content min-height), die
+ * Hoehe folgt dem Inhalt, `max-height: calc(100vh - 8rem)` deckelt am Viewport,
+ * erst dann scrollt die Nachrichtenliste. Dafuer ist die Kette unter dem Panel
+ * durchgehend Flex statt `height: 100%`: Prozente loesen gegen eine auto-Hoehe
+ * nicht mehr auf, sobald max-height deckelt. Jede Ebene (dialog/content/body/
+ * messages) ist `flex: 1 1 auto` mit `min-height: 0` — im Wachstum bestimmt der
+ * Nachrichteninhalt die Hoehe, im Deckel fuellt Flex den Raum und messages
+ * (basisseitig overflow-y: auto) scrollt; Header/Form bleiben sichtbar. openfull/
+ * dock behalten die height:100%-Kette, ihre Panels sind ueber Insets definitiv.
  */
 body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     position: fixed;
@@ -327,15 +335,38 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
     z-index: 1040;
     width: 500px;
     max-width: calc(100vw - 2rem);
-    height: 500px;
+    height: auto;
+    min-height: 500px;
     max-height: calc(100vh - 8rem);
     margin: 0;
     box-shadow: none;
     filter: drop-shadow(3px 3px 4px black);
+    display: flex;
+    flex-direction: column;
 }
 
 body.local-ai-task-guide-aufgabenbot-window #page.show-drawer-right .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     right: calc(315px + 1rem);
+}
+
+/* Issue #133: Flex-Kette statt height:100% im Window-Modus (Begruendung s.o.). */
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .modal-dialog {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .modal-content {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-messages {
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 /**
