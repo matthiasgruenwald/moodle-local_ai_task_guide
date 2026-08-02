@@ -24,6 +24,25 @@ printed, committed, or copied into an issue.
   allowance is insufficient. Prefer ordinary deterministic Playwright checks for
   all interactions that do not need an AI response.
 
+## Local fallback when the tunnel is down
+
+`BASE_URL` in `.playwright.env` points at the external cloudflared tunnel. If the
+tunnel is unavailable (e.g. Cloudflare 530), run against the container port
+directly instead of editing the env file:
+
+```bash
+cd tests/playwright
+BASE_URL=http://127.0.0.1:8000 npx playwright test specs/deterministic.spec.ts
+```
+
+- The env loader (`helpers/env.ts`) only fills keys missing from `process.env`,
+  so an exported `BASE_URL` wins over `.playwright.env`.
+- Use `127.0.0.1:8000` (the moodle-docker webserver port mapping), not
+  `http://localhost` (port 80): the local nginx there sends
+  `X-Forwarded-Proto: https`, Moodle then computes an `https://` wwwroot and the
+  login redirect dies with `ERR_CERT_AUTHORITY_INVALID` (self-signed cert).
+  Direct container access stays plain http — wwwroot follows the Host header.
+
 ## UI-fork acceptance
 
 Run the focused Playwright smoke test after the normal plugin gate. Cover:
