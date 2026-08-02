@@ -125,7 +125,7 @@ export const init = async(cmid) => {
                 viewmode: root.dataset.viewMode || 'window',
             },
             messages: state.messages,
-            sending: {active: false},
+            sending: {active: false, lastMessage: ''},
             attachment: {datauri: '', attachmenttype: ''},
         },
     });
