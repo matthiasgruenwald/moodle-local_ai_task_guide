@@ -24,7 +24,9 @@
 
 namespace local_ai_task_guide;
 
+use context_module;
 use core\persistent;
+use local_ai_task_guide\local\anhangablage;
 
 /**
  * Conversation: one Aufgabenbot conversation per student and activity.
@@ -33,6 +35,10 @@ use core\persistent;
  * (block_ai_chat) — siehe PRD Implementation Decisions ("The Aufgabenbot has its
  * own multimodal conversation store") und CONTEXT.md "Aufgabenbot". V1 ist
  * textbasiert: genau eine Conversation pro (cmid, userid), kein Threading.
+ *
+ * Der Speicher ist zugleich das Gesprächsspeicher-Interface (Issue #150):
+ * {@see append_message()} ist der einzige Schreibzugang und erzwingt die
+ * Anhangablage-Invariante, {@see history()} der Lesezugang für den AI-Pfad.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -87,5 +93,72 @@ class conversation extends persistent {
         $conversation->create();
 
         return $conversation;
+    }
+
+    /**
+     * Append a message to this conversation and return the persisted record.
+     *
+     * The single write entry point of the Gesprächsspeicher (Issue #150). Enforces
+     * the Anhangablage invariant (Issue #114): a new attachment's bytes always go
+     * to the Anhangablage (Moodle File API), never the message TEXT column — the
+     * column stays empty, the original kind is kept, and the bytes are stored
+     * against the new message id in the activity context, at most one file per
+     * message ({@see anhangablage::store()} replaces any existing file).
+     *
+     * @param string $sender The sender (message::SENDER_STUDENT or message::SENDER_BOT).
+     * @param string $text The message text.
+     * @param string $attachment Optional attachment as a `data:<mimetype>;base64,...` URI, or '' for none.
+     * @param string $attachmenttype Optional attachment type (message::ATTACHMENTTYPE_IMAGE or
+     *                               message::ATTACHMENTTYPE_PDF), or '' for none.
+     * @return message The persisted message.
+     */
+    public function append_message(
+        string $sender,
+        string $text,
+        string $attachment = '',
+        string $attachmenttype = ''
+    ): message {
+        $message = new message(0, (object) [
+            'conversationid' => $this->get('id'),
+            'sender' => $sender,
+            'message' => $text,
+            'attachment' => '',
+            'attachmenttype' => $attachmenttype,
+        ]);
+        $message->create();
+
+        if ($attachment !== '') {
+            $context = context_module::instance((int) $this->get('cmid'));
+            anhangablage::store($attachment, $context, (int) $message->get('id'));
+        }
+
+        return $message;
+    }
+
+    /**
+     * Return this conversation's newest messages for the AI request.
+     *
+     * The read entry point of the Gesprächsspeicher (Issue #150): the newest
+     * messages capped at the given context length, oldest first, already mapped
+     * to the sender roles local_ai_manager expects ('user'/'assistant') — the
+     * send path consumes the result as-is, no mapping left in the webservice.
+     *
+     * @param int $contextlength Maximum number of messages to keep; a value <= 0 yields an empty history.
+     * @return array[] The capped history as [['sender' => 'user'|'assistant', 'message' => ...], ...], oldest first.
+     */
+    public function history(int $contextlength): array {
+        if ($contextlength <= 0) {
+            return [];
+        }
+
+        $history = array_map(
+            fn(message $msg) => [
+                'sender' => $msg->get('sender') === message::SENDER_BOT ? 'assistant' : 'user',
+                'message' => $msg->get('message'),
+            ],
+            message::get_for_conversation((int) $this->get('id'))
+        );
+
+        return array_slice($history, -$contextlength);
     }
 }

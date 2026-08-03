@@ -58,17 +58,6 @@ use local_ai_task_guide\aufgabenprofil;
  */
 class prompt_builder {
     /**
-     * Keep only the newest messages for the AI request.
-     *
-     * @param array $history Prior messages, oldest first.
-     * @param int $contextlength Maximum number of prior messages to keep.
-     * @return array The limited history, still oldest first.
-     */
-    public static function limit_history(array $history, int $contextlength): array {
-        return $contextlength > 0 ? array_slice($history, -$contextlength) : [];
-    }
-
-    /**
      * Build the system prompt for the Aufgabenbot conversation context.
      *
      * The result is meant to be sent as the leading 'system' entry of the

@@ -35,7 +35,6 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_extractor;
-use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\attachment_policy;
 use local_ai_task_guide\local\prompt_builder;
 use local_ai_task_guide\message;
@@ -180,16 +179,9 @@ class send_message extends external_api {
         attachment_policy::validate($attachment, $attachmenttype, $profile);
 
         $conversation = conversation::get_or_create_for_cmid_and_user($cm->id, (int) $USER->id);
-        $history = array_map(
-            fn(message $msg) => [
-                'sender' => $msg->get('sender') === message::SENDER_BOT ? 'assistant' : 'user',
-                'message' => $msg->get('message'),
-            ],
-            message::get_for_conversation((int) $conversation->get('id'))
-        );
-        $history = prompt_builder::limit_history($history, $contextlength);
+        $history = $conversation->history($contextlength);
 
-        $studentmessage = self::store_message($conversation, message::SENDER_STUDENT, $message, $attachment, $attachmenttype);
+        $studentmessage = $conversation->append_message(message::SENDER_STUDENT, $message, $attachment, $attachmenttype);
 
         $activitycontext = activity_context_extractor::extract($cm);
         $image = attachment_policy::resolve_image_for_reply($attachment, $activitycontext);
@@ -202,7 +194,7 @@ class send_message extends external_api {
             throw new moodle_exception('aufgabenbot_error_generic', 'local_ai_task_guide', '', null, $result->get_errormessage());
         }
 
-        $botmessage = self::store_message($conversation, message::SENDER_BOT, $result->get_content());
+        $botmessage = $conversation->append_message(message::SENDER_BOT, $result->get_content());
 
         return [
             'studentmessage' => $studentmessage->export(),
@@ -288,43 +280,6 @@ class send_message extends external_api {
         return $aimanager->perform_request($combinedprompt, 'local_ai_task_guide', $contextid, [
             'image' => $imagedatauri,
         ]);
-    }
-
-    /**
-     * Persist a message to the conversation store.
-     *
-     * @param conversation $conversation The conversation to append to.
-     * @param string $sender The sender (message::SENDER_STUDENT or message::SENDER_BOT).
-     * @param string $text The message text.
-     * @param string $attachment Optional attachment data URI, or '' for none.
-     * @param string $attachmenttype Optional attachment type, or '' for none.
-     * @return message The persisted message.
-     */
-    private static function store_message(
-        conversation $conversation,
-        string $sender,
-        string $text,
-        string $attachment = '',
-        string $attachmenttype = ''
-    ): message {
-        // New attachments go to the Anhangablage (Moodle File API), not the message
-        // TEXT column (Issue #114): the column stays empty, the original kind is kept,
-        // and the bytes are stored against the new message id in the activity context.
-        $message = new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => $sender,
-            'message' => $text,
-            'attachment' => '',
-            'attachmenttype' => $attachmenttype,
-        ]);
-        $message->create();
-
-        if ($attachment !== '') {
-            $context = context_module::instance((int) $conversation->get('cmid'));
-            anhangablage::store($attachment, $context, (int) $message->get('id'));
-        }
-
-        return $message;
     }
 
     /**

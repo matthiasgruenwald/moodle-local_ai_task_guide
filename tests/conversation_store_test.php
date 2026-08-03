@@ -28,6 +28,9 @@
 
 namespace local_ai_task_guide;
 
+use context_module;
+use local_ai_task_guide\local\anhangablage;
+
 
 /**
  * Tests for {@see conversation} and {@see message}.
@@ -311,5 +314,160 @@ final class conversation_store_test extends \advanced_testcase {
 
         $this->assertFalse($message->is_valid());
         $this->assertArrayHasKey('attachmenttype', $message->get_errors());
+    }
+
+    /**
+     * Create a course with a page activity and return its cmid — the real module
+     * context the Anhangablage needs to store files (Issue #150 entry-point tests).
+     *
+     * @return int The course module id.
+     */
+    private function create_activity(): int {
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+
+        return (int) $page->cmid;
+    }
+
+    /**
+     * A minimal PNG data URI used as the attachment payload.
+     *
+     * @return string
+     */
+    private function image_data_uri(): string {
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
+    }
+
+    /**
+     * Count the Anhangablage files stored for a message in its activity context.
+     *
+     * @param int $cmid The course module id.
+     * @param int $messageid The message id (file item id).
+     * @return int The number of stored files.
+     */
+    private function count_files_for_message(int $cmid, int $messageid): int {
+        $context = context_module::instance($cmid);
+
+        return count(get_file_storage()->get_area_files(
+            $context->id,
+            anhangablage::COMPONENT,
+            anhangablage::FILEAREA,
+            $messageid,
+            'id',
+            false
+        ));
+    }
+
+    /**
+     * Issue #150 Anfügen: appending a plain text message persists it and returns
+     * the stored record, with both attachment fields empty.
+     */
+    public function test_append_message_persists_a_text_message(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $stored = $conversation->append_message(message::SENDER_STUDENT, 'Wie löse ich Aufgabe 2?');
+
+        $this->assertTrue($stored->get('id') > 0);
+        $this->assertSame(message::SENDER_STUDENT, $stored->get('sender'));
+        $this->assertSame('Wie löse ich Aufgabe 2?', $stored->get('message'));
+        $this->assertSame('', $stored->get('attachment'));
+        $this->assertSame('', $stored->get('attachmenttype'));
+
+        $messages = message::get_for_conversation((int) $conversation->get('id'));
+        $this->assertCount(1, $messages);
+        $this->assertSame($stored->get('id'), $messages[0]->get('id'));
+    }
+
+    /**
+     * Issue #150 Anfügen: an attachment is stored in the Anhangablage while the
+     * TEXT column stays empty and the original kind is kept — the invariant is
+     * enforced by the entry point itself, not by the caller.
+     */
+    public function test_append_message_with_attachment_enforces_the_anhangablage_invariant(): void {
+        $cmid = $this->create_activity();
+        $conversation = conversation::get_or_create_for_cmid_and_user($cmid, 5);
+        $datauri = $this->image_data_uri();
+
+        $stored = $conversation->append_message(
+            message::SENDER_STUDENT,
+            'Was zeigt dieses Bild?',
+            $datauri,
+            message::ATTACHMENTTYPE_IMAGE
+        );
+
+        $this->assertSame('', $stored->get('attachment'));
+        $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored->get('attachmenttype'));
+        $this->assertSame(1, $this->count_files_for_message($cmid, (int) $stored->get('id')));
+        $this->assertSame($datauri, anhangablage::data_uri_for_message($stored));
+    }
+
+    /**
+     * Issue #150 Anfügen: at most one file per message — appending a message with
+     * an attachment never accumulates files, exactly one is stored.
+     */
+    public function test_append_message_stores_at_most_one_file(): void {
+        $cmid = $this->create_activity();
+        $conversation = conversation::get_or_create_for_cmid_and_user($cmid, 5);
+
+        $withattachment = $conversation->append_message(
+            message::SENDER_STUDENT,
+            'Mit Anhang.',
+            $this->image_data_uri(),
+            message::ATTACHMENTTYPE_IMAGE
+        );
+        $withoutattachment = $conversation->append_message(message::SENDER_STUDENT, 'Ohne Anhang.');
+
+        $this->assertSame(1, $this->count_files_for_message($cmid, (int) $withattachment->get('id')));
+        $this->assertSame(0, $this->count_files_for_message($cmid, (int) $withoutattachment->get('id')));
+    }
+
+    /**
+     * Issue #150 Verlauf: the history is capped at the context length, keeps the
+     * newest messages oldest first, and is already mapped to the sender roles the
+     * AI manager expects ('user'/'assistant').
+     */
+    public function test_history_is_capped_and_pre_mapped_to_ai_sender_roles(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+        $conversation->append_message(message::SENDER_STUDENT, 'alt');
+        $conversation->append_message(message::SENDER_BOT, 'alte Antwort');
+        $conversation->append_message(message::SENDER_STUDENT, 'neu');
+        $conversation->append_message(message::SENDER_BOT, 'neue Antwort');
+
+        $history = $conversation->history(2);
+
+        $this->assertSame([
+            ['sender' => 'user', 'message' => 'neu'],
+            ['sender' => 'assistant', 'message' => 'neue Antwort'],
+        ], $history);
+    }
+
+    /**
+     * Issue #150 Verlauf: a cap larger than the conversation returns the whole
+     * history, oldest first and pre-mapped.
+     */
+    public function test_history_with_a_large_cap_returns_everything_oldest_first(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+        $conversation->append_message(message::SENDER_STUDENT, 'Erste Frage.');
+        $conversation->append_message(message::SENDER_BOT, 'Erste Antwort.');
+        $conversation->append_message(message::SENDER_STUDENT, 'Zweite Frage.');
+
+        $history = $conversation->history(8);
+
+        $this->assertSame([
+            ['sender' => 'user', 'message' => 'Erste Frage.'],
+            ['sender' => 'assistant', 'message' => 'Erste Antwort.'],
+            ['sender' => 'user', 'message' => 'Zweite Frage.'],
+        ], $history);
+    }
+
+    /**
+     * Issue #150 Verlauf: a conversation without any messages yields an empty history.
+     */
+    public function test_history_of_an_empty_conversation_is_empty(): void {
+        $conversation = conversation::get_or_create_for_cmid_and_user(101, 5);
+
+        $this->assertSame([], $conversation->history(8));
     }
 }

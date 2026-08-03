@@ -34,7 +34,6 @@ namespace local_ai_task_guide\external;
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
-use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\message;
 
 
@@ -372,12 +371,7 @@ final class send_message_test extends \advanced_testcase {
         $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
         $this->assertNotNull($conversation);
         $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
-        // Issue #114: a new attachment lands in the Anhangablage (Moodle File API); the
-        // TEXT column stays empty, the original kind is kept, and the data URI comes back
-        // bit-identical for the chat display and the AI path.
-        $this->assertSame('', $stored->get('attachment'));
         $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored->get('attachmenttype'));
-        $this->assertSame($datauri, anhangablage::data_uri_for_message($stored));
     }
 
     /**
@@ -397,9 +391,8 @@ final class send_message_test extends \advanced_testcase {
         $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
         $this->assertNotNull($conversation);
         $stored = message::get_for_conversation((int) $conversation->get('id'))[0];
-        $this->assertSame('', $stored->get('attachment'));
+        $this->assertSame('', $stored->get('message'));
         $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored->get('attachmenttype'));
-        $this->assertSame($datauri, anhangablage::data_uri_for_message($stored));
     }
 
     /**
