@@ -91,19 +91,18 @@ final class plenumsphase_test extends \advanced_testcase {
     }
 
     /**
-     * Locking with a duration stores an expiry timestamp in the future.
+     * Locking with a duration stores an expiry timestamp derived deterministically
+     * from the injected clock (issue #147): exactly clock + minutes, no wall-clock
+     * reading.
      */
     public function test_lock_with_duration_stores_expiry_timestamp(): void {
+        $clock = $this->mock_clock_with_frozen();
         $profile = $this->active_profile(103);
 
-        $before = time();
         $profile->lock(15);
-        $after = time();
 
         $this->assertTrue($profile->is_locked());
-        $lockeduntil = (int) $profile->get('lockeduntil');
-        $this->assertGreaterThanOrEqual($before + 15 * 60, $lockeduntil);
-        $this->assertLessThanOrEqual($after + 15 * 60, $lockeduntil);
+        $this->assertSame($clock->time() + 15 * MINSECS, (int) $profile->get('lockeduntil'));
     }
 
     /**
@@ -138,16 +137,18 @@ final class plenumsphase_test extends \advanced_testcase {
 
     /**
      * Auto-unlock is evaluated by the pure read predicate (issue #140): once the
-     * configured expiry lies in the past, is_locked() reports unlocked — but it
-     * must NOT persist anything, so repeated reads are side-effect free.
+     * injected clock passes the configured expiry, is_locked() reports unlocked —
+     * but it must NOT persist anything, so repeated reads are side-effect free.
+     * The elapsed time is simulated deterministically on the injected clock
+     * (issue #147), not by rewriting the stored expiry.
      */
     public function test_is_locked_reports_unlocked_after_expiry_without_persisting(): void {
+        $clock = $this->mock_clock_with_frozen();
         $profile = $this->active_profile(106);
         $profile->lock(10);
 
-        // Simulate "10 minutes have passed" by rewriting the expiry into the past.
-        $profile->set('lockeduntil', time() - 1);
-        $profile->save();
+        // Simulate "10 minutes have passed" by bumping the injected clock.
+        $clock->bump(10 * MINSECS + 1);
 
         $this->assertFalse($profile->is_locked());
         $this->assertFalse($profile->is_locked());
@@ -159,17 +160,33 @@ final class plenumsphase_test extends \advanced_testcase {
     }
 
     /**
+     * The auto-unlock boundary is deterministic on the injected clock (issue #147):
+     * one second before the expiry the lock still holds, at the expiry it falls.
+     */
+    public function test_lock_expiry_boundary_follows_the_injected_clock(): void {
+        $clock = $this->mock_clock_with_frozen();
+        $profile = $this->active_profile(111);
+        $profile->lock(10);
+
+        $clock->set_to((int) $profile->get('lockeduntil') - 1);
+        $this->assertTrue($profile->is_locked());
+
+        $clock->bump(1);
+        $this->assertFalse($profile->is_locked());
+    }
+
+    /**
      * The explicit clean-up operation (issue #140) persists the auto-unlock once
-     * the configured expiry lies in the past — this is what the write paths call
-     * so the Datenbestand stays consistent without a background process.
+     * the injected clock passes the configured expiry — this is what the write
+     * paths call so the Datenbestand stays consistent without a background process.
      */
     public function test_sweep_expired_lock_persists_unlock_after_expiry(): void {
+        $clock = $this->mock_clock_with_frozen();
         $profile = $this->active_profile(107);
         $profile->lock(10);
 
-        // Simulate "10 minutes have passed" by rewriting the expiry into the past.
-        $profile->set('lockeduntil', time() - 1);
-        $profile->save();
+        // Simulate "10 minutes have passed" by bumping the injected clock.
+        $clock->bump(10 * MINSECS + 1);
 
         $profile->sweep_expired_lock();
 
@@ -214,5 +231,22 @@ final class plenumsphase_test extends \advanced_testcase {
 
         $this->assertTrue($profile->is_locked());
         $this->assertTrue($profile->is_locked());
+    }
+
+    /**
+     * The lock expiry reads the injected Moodle clock (issue #147): the profile
+     * carries the clock DI seam and no bare wall-clock time() call remains.
+     */
+    public function test_lock_expiry_reads_the_injected_moodle_clock(): void {
+        global $CFG;
+
+        $content = file_get_contents($CFG->dirroot . '/local/ai_task_guide/classes/aufgabenprofil.php');
+
+        $this->assertStringContainsString('\core\di::get(\core\clock::class)', $content);
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?<![->\w])time\(\)/',
+            $content,
+            'aufgabenprofil.php must not call the wall-clock time() directly'
+        );
     }
 }

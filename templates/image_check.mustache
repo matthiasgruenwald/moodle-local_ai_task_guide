@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_ai_task_guide/image_check
+
+    Bildverstaendnis-Check panel of the Aufgabenprofil editor (issue #11, V1.x;
+    template render per issue #147). Run button plus empty result region, and —
+    when a stored check exists — its display-formatted diagnosis, the suggestion
+    checkboxes with the apply button and the stale warning. Fresh check results
+    are rendered into the result region by the image_check AMD module through
+    local_ai_task_guide/image_check_result.
+
+    Context variables required:
+    * cmid           - int    - the course module id
+    * title          - string - section heading
+    * runlabel       - string - run button label
+    * hascheck       - bool   - whether a stored check exists
+    * diagnosishtml  - string - display-formatted diagnosis HTML (hascheck only)
+    * hassuggestions - bool   - whether the stored check has suggestions
+    * suggestions    - array  - each: {text: string, id: string} (hascheck only)
+    * isstale        - bool   - whether the stored check is stale
+    * stalewarning   - string - stale warning text (isstale only)
+
+    Example context (json):
+    {
+        "cmid": 123,
+        "title": "Bildverstaendnis-Check",
+        "runlabel": "Bildverstaendnis-Check starten",
+        "hascheck": true,
+        "diagnosishtml": "<p>Die Aufgabe zeigt ein Diagramm.</p>",
+        "hassuggestions": true,
+        "suggestions": [
+            {"text": "Bild beschreiben", "id": "imagecheck-suggestion-0"}
+        ],
+        "isstale": false,
+        "stalewarning": ""
+    }
+}}
+<h3>{{title}}</h3>
+<div class="local-ai-task-guide-imagecheck" data-region="imagecheck" data-cmid="{{cmid}}">
+    <button type="button" class="btn btn-secondary" data-action="imagecheck-run">{{runlabel}}</button>
+    <div class="imagecheck-result mt-2" data-region="imagecheck-result"></div>
+    {{#hascheck}}
+    <div class="imagecheck-diagnosis alert alert-info mt-2">{{{diagnosishtml}}}</div>
+    {{> local_ai_task_guide/image_check_suggestions }}
+    {{#isstale}}
+    <div class="alert alert-warning mt-2">{{stalewarning}}</div>
+    {{/isstale}}
+    {{/hascheck}}
+</div>

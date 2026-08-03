@@ -31,7 +31,9 @@ namespace local_ai_task_guide;
  * boundary in the user's timezone) and knows the limit default including its
  * fallback constant (issue #143, spec #138 Slice D). The Aufgabenbot widget,
  * the start-state webservice and the daily-usage webservice consume this model
- * so all three always report the same numbers.
+ * so all three always report the same numbers. The midnight boundary reads the
+ * injected Moodle clock ({@see \core\clock}), so the counting is deterministic
+ * in tests (issue #147).
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -57,7 +59,7 @@ final class message_limit {
     public static function get_usage(int $userid): array {
         global $DB;
 
-        $midnight = usergetmidnight(time());
+        $midnight = usergetmidnight(\core\di::get(\core\clock::class)->time());
 
         return [
             'used' => (int) $DB->count_records_sql(

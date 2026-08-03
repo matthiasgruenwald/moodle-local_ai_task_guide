@@ -259,9 +259,10 @@ class aufgabenprofil extends persistent {
      */
     public function lock(int $autounlockminutes = 0): self {
         $minutes = min(self::MAX_AUTOUNLOCK_MINUTES, max(0, $autounlockminutes));
+        $now = \core\di::get(\core\clock::class)->time();
 
         $this->set('locked', true);
-        $this->set('lockeduntil', $minutes > 0 ? time() + $minutes * MINSECS : 0);
+        $this->set('lockeduntil', $minutes > 0 ? $now + $minutes * MINSECS : 0);
         $this->save();
 
         return $this;
@@ -292,7 +293,9 @@ class aufgabenprofil extends persistent {
      * the identical effective state. Persisting an elapsed auto-unlock is the
      * explicit {@see sweep_expired_lock()} operation, called from the write
      * paths. "Auto-Entsperrung greift zuverlaessig nach Ablauf der
-     * konfigurierten Zeit" (issue #7 acceptance criteria).
+     * konfigurierten Zeit" (issue #7 acceptance criteria). The comparison
+     * reads the injected Moodle clock ({@see \core\clock}), so the expiry is
+     * deterministic in tests (issue #147).
      *
      * @return bool True if students are currently locked out of the Aufgabenbot.
      */
@@ -302,8 +305,9 @@ class aufgabenprofil extends persistent {
         }
 
         $lockeduntil = (int) $this->get('lockeduntil');
+        $now = \core\di::get(\core\clock::class)->time();
 
-        return !($lockeduntil > 0 && time() >= $lockeduntil);
+        return !($lockeduntil > 0 && $now >= $lockeduntil);
     }
 
     /**

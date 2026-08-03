@@ -192,6 +192,28 @@ final class aufgabenprofil_form_test extends \advanced_testcase {
     }
 
     /**
+     * The Aufgabenprompt field carries the explicit marker the
+     * Bildverständnis-Check uses to find it (issue #147) — the frontend no
+     * longer relies on the magic [name="prompt"] selector.
+     */
+    public function test_prompt_field_carries_the_explicit_image_check_marker(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id]);
+
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $page->cmid]);
+
+        $url = new \moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $page->cmid]);
+        $form = new aufgabenprofil_form($url, ['persistent' => $profile]);
+
+        ob_start();
+        $form->display();
+        $html = ob_get_clean();
+
+        $this->assertStringContainsString('data-region="imagecheck-prompt-target"', $html);
+    }
+
+    /**
      * Legacy free-text avatar values are shown as the safe built-in fallback.
      */
     public function test_legacy_avatar_value_loads_as_fallback_selection(): void {

@@ -58,6 +58,26 @@ class send_message extends external_api {
     public const DEFAULT_CONTEXT_LENGTH = 8;
 
     /**
+     * Upper bound for the teacher-chosen context length (issue #147): no
+     * pathologically large history is sent to the AI (spec #138 story 13).
+     */
+    public const MAX_CONTEXT_LENGTH = 20;
+
+    /**
+     * Cap a teacher-supplied context length into the allowed window (issue #147).
+     *
+     * The lower bound stays 1 (a context-free request makes no sense), the upper
+     * bound is {@see MAX_CONTEXT_LENGTH} — pathological values are cut silently,
+     * mirroring how the lower bound was already enforced before the cap existed.
+     *
+     * @param int $contextlength The teacher-supplied context length.
+     * @return int The capped context length within [1, MAX_CONTEXT_LENGTH].
+     */
+    public static function cap_context_length(int $contextlength): int {
+        return min(self::MAX_CONTEXT_LENGTH, max(1, $contextlength));
+    }
+
+    /**
      * Describes the input parameters.
      *
      * @return external_function_parameters the parameters that the function accepts
@@ -86,7 +106,9 @@ class send_message extends external_api {
      * (students hold `use`; teachers with `manageprofile`/`viewstudentchats` may
      * also chat with the bot in their own role, issue #22), the Aufgabenbot
      * visibility gate (active profile + Moodle visibility/availability —
-     * "keine zweite Zugangsschiene"), and non-empty/length-bounded input.
+     * "keine zweite Zugangsschiene"), non-empty/length-bounded input, and — for
+     * teachers — the context length capped into [1, {@see MAX_CONTEXT_LENGTH}]
+     * (issue #147).
      *
      * @param int $cmid The course module id of the activity.
      * @param string $message The text message to send.
@@ -130,7 +152,7 @@ class send_message extends external_api {
         self::validate_context($context);
 
         $contextlength = has_capability('local/ai_task_guide:manageprofile', $context)
-            ? max(1, $contextlength)
+            ? self::cap_context_length($contextlength)
             : self::DEFAULT_CONTEXT_LENGTH;
 
         if (!aufgabenbot::can_use($context)) {

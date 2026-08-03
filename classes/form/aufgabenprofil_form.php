@@ -65,7 +65,10 @@ class aufgabenprofil_form extends \core\form\persistent {
             'textarea',
             'prompt',
             get_string('profile_prompt', 'local_ai_task_guide'),
-            ['rows' => 12, 'cols' => 60]
+            // The explicit data-region marker lets the Bildverstaendnis-Check apply
+            // its suggestions to this field without a magic [name="prompt"] selector
+            // (issue #147).
+            ['rows' => 12, 'cols' => 60, 'data-region' => 'imagecheck-prompt-target']
         );
         $mform->setType('prompt', PARAM_RAW);
         $mform->addHelpButton('prompt', 'profile_prompt', 'local_ai_task_guide');

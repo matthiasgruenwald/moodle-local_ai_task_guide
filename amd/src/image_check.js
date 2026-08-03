@@ -16,6 +16,11 @@
 /**
  * Bildverstaendnis-Check: trigger AI diagnosis and apply suggestions (Issue #11, V1.x).
  *
+ * The fresh-run result renders through the local_ai_task_guide/image_check_result
+ * template (issue #147) instead of imperative element construction; the
+ * suggestions are applied to the Aufgabenprompt field via its explicit
+ * data-region marker owned by the Aufgabenprofil form.
+ *
  * @module     local_ai_task_guide/image_check
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -24,6 +29,7 @@
 import {call as fetchMany} from 'core/ajax';
 import {exception as displayException} from 'core/notification';
 import {get_string as getString} from 'core/str';
+import Templates from 'core/templates';
 
 const SELECTORS = {
     ROOT: '[data-region="imagecheck"]',
@@ -31,12 +37,14 @@ const SELECTORS = {
     RESULT: '[data-region="imagecheck-result"]',
     SUGGESTION: '[data-region="imagecheck-suggestion"]',
     APPLY: '[data-action="imagecheck-apply"]',
+    PROMPT_FIELD: '[data-region="imagecheck-prompt-target"]',
 };
+
+const RESULT_TEMPLATE = 'local_ai_task_guide/image_check_result';
 
 const runCheck = async(cmid, resultEl, runBtn) => {
     const loadingText = await getString('imagecheck_loading', 'local_ai_task_guide');
     runBtn.disabled = true;
-    resultEl.innerHTML = '';
     resultEl.textContent = loadingText;
 
     try {
@@ -45,44 +53,14 @@ const runCheck = async(cmid, resultEl, runBtn) => {
             args: {cmid},
         }]);
 
-        resultEl.innerHTML = '';
-
-        const diagDiv = document.createElement('div');
-        diagDiv.className = 'alert alert-info';
-        diagDiv.textContent = result.diagnosis;
-        resultEl.appendChild(diagDiv);
-
-        if (result.suggestions.length > 0) {
-            const suggTitle = document.createElement('p');
-            suggTitle.className = 'fw-bold';
-            suggTitle.textContent = await getString('imagecheck_suggestions', 'local_ai_task_guide');
-            resultEl.appendChild(suggTitle);
-
-            result.suggestions.forEach((suggestion) => {
-                const wrapper = document.createElement('div');
-                wrapper.className = 'form-check';
-                const input = document.createElement('input');
-                input.type = 'checkbox';
-                input.className = 'form-check-input';
-                input.dataset.region = 'imagecheck-suggestion';
-                input.value = suggestion;
-                const label = document.createElement('label');
-                label.className = 'form-check-label';
-                label.textContent = suggestion;
-                wrapper.appendChild(input);
-                wrapper.appendChild(label);
-                resultEl.appendChild(wrapper);
-            });
-
-            const applyBtn = document.createElement('button');
-            applyBtn.type = 'button';
-            applyBtn.className = 'btn btn-primary mt-2';
-            applyBtn.dataset.action = 'imagecheck-apply';
-            applyBtn.textContent = await getString('imagecheck_apply', 'local_ai_task_guide');
-            resultEl.appendChild(applyBtn);
-        }
+        const {html, js} = await Templates.renderForPromise(RESULT_TEMPLATE, {
+            diagnosis: result.diagnosis,
+            hassuggestions: result.suggestions.length > 0,
+            suggestions: result.suggestions.map((text) => ({text})),
+        });
+        Templates.replaceNodeContents(resultEl, html, js);
     } catch (e) {
-        resultEl.innerHTML = '';
+        resultEl.textContent = '';
         displayException(e);
     } finally {
         runBtn.disabled = false;
@@ -95,7 +73,7 @@ const applySuggestions = (root) => {
         return;
     }
 
-    const promptField = document.querySelector('[name="prompt"]');
+    const promptField = document.querySelector(SELECTORS.PROMPT_FIELD);
     if (!promptField) {
         return;
     }

@@ -118,12 +118,14 @@ final class message_limit_test extends \advanced_testcase {
     /**
      * The model counts only today's student messages of the given user: yesterday's
      * messages (midnight boundary in the user's timezone) and bot messages are excluded.
+     * The boundary is computed deterministically from the injected clock (issue #147).
      */
     public function test_counts_only_todays_student_messages_of_the_given_user(): void {
+        $clock = $this->mock_clock_with_frozen();
         $cmid = $this->create_activity();
         $student = $this->enrol_and_login_student($cmid);
 
-        $midnight = usergetmidnight(time());
+        $midnight = usergetmidnight($clock->time());
         // Two messages today.
         $this->insert_message($cmid, (int) $student->id, message::SENDER_STUDENT, $midnight + 10);
         $this->insert_message($cmid, (int) $student->id, message::SENDER_STUDENT, $midnight + 20);
@@ -144,6 +146,7 @@ final class message_limit_test extends \advanced_testcase {
     public function test_counts_only_the_given_users_messages(): void {
         global $DB;
 
+        $clock = $this->mock_clock_with_frozen();
         $cmid = $this->create_activity();
         $student = $this->enrol_and_login_student($cmid);
 
@@ -151,7 +154,7 @@ final class message_limit_test extends \advanced_testcase {
         $courseid = $DB->get_field('course_modules', 'course', ['id' => $cmid], MUST_EXIST);
         $this->getDataGenerator()->enrol_user($other->id, $courseid, 'student');
 
-        $midnight = usergetmidnight(time());
+        $midnight = usergetmidnight($clock->time());
         $this->insert_message($cmid, (int) $student->id, message::SENDER_STUDENT, $midnight + 10);
         $this->insert_message($cmid, (int) $other->id, message::SENDER_STUDENT, $midnight + 10);
         $this->insert_message($cmid, (int) $other->id, message::SENDER_STUDENT, $midnight + 20);
@@ -159,6 +162,27 @@ final class message_limit_test extends \advanced_testcase {
         $usage = message_limit::get_usage((int) $student->id);
 
         $this->assertSame(1, $usage['used']);
+    }
+
+    /**
+     * Counting reads the injected clock, not the wall clock (issue #147): with the
+     * clock frozen on a fixed day far from the actual run date, a message backdated
+     * to the injected clock's day counts, while a message stamped with the real
+     * wall-clock "now" (before the injected clock's midnight) does not.
+     */
+    public function test_counting_reads_the_injected_clock_not_the_wall_clock(): void {
+        // Frozen on a fixed future day that can never coincide with this suite's wall clock.
+        $clock = $this->mock_clock_with_frozen(mktime(12, 0, 0, 1, 15, 2027));
+        $cmid = $this->create_activity();
+        $student = $this->enrol_and_login_student($cmid);
+
+        $midnight = usergetmidnight($clock->time());
+        // A message on the injected clock's day counts...
+        $this->insert_message($cmid, (int) $student->id, message::SENDER_STUDENT, $midnight + 10);
+        // ...while a message stamped with the actual wall-clock "now" (an earlier day) does not.
+        $this->insert_message($cmid, (int) $student->id, message::SENDER_STUDENT, time());
+
+        $this->assertSame(1, message_limit::get_usage((int) $student->id)['used']);
     }
 
     /**
@@ -248,11 +272,12 @@ final class message_limit_test extends \advanced_testcase {
     public function test_all_consumers_report_identical_usage_for_the_same_user(): void {
         global $PAGE;
 
+        $clock = $this->mock_clock_with_frozen();
         $cmid = $this->create_activity();
         $student = $this->enrol_and_login_student($cmid);
         set_config('daily_limit', 25, 'local_ai_task_guide');
 
-        $midnight = usergetmidnight(time());
+        $midnight = usergetmidnight($clock->time());
         $this->insert_message($cmid, (int) $student->id, message::SENDER_STUDENT, $midnight + 10);
         $this->insert_message($cmid, (int) $student->id, message::SENDER_STUDENT, $midnight + 20);
         $this->insert_message($cmid, (int) $student->id, message::SENDER_STUDENT, $midnight - 60);
@@ -278,5 +303,22 @@ final class message_limit_test extends \advanced_testcase {
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
         $this->assertSame($model['used'], $data->dailyused);
         $this->assertSame($model['limit'], $data->dailylimit);
+    }
+
+    /**
+     * The midnight boundary reads the injected Moodle clock (issue #147): the
+     * model carries the clock DI seam and no bare wall-clock time() call remains.
+     */
+    public function test_midnight_boundary_reads_the_injected_moodle_clock(): void {
+        global $CFG;
+
+        $content = file_get_contents($CFG->dirroot . '/local/ai_task_guide/classes/message_limit.php');
+
+        $this->assertStringContainsString('\core\di::get(\core\clock::class)', $content);
+        $this->assertDoesNotMatchRegularExpression(
+            '/(?<![->\w])time\(\)/',
+            $content,
+            'message_limit.php must not call the wall-clock time() directly'
+        );
     }
 }
