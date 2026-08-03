@@ -26,26 +26,13 @@
  */
 
 import {BaseComponent} from 'core/reactive';
-
-/** Maps the four view modes to their body classes (mirror of the legacy aufgabenbot module). */
-const VIEW_MODE_BODY_CLASSES = {
-    window: 'local-ai-task-guide-aufgabenbot-window',
-    openfull: 'local-ai-task-guide-aufgabenbot-openfull',
-    dockright: 'local-ai-task-guide-aufgabenbot-dockright',
-    dockleft: 'local-ai-task-guide-aufgabenbot-dockleft',
-};
-
-/** Dock modes hide their own dropdown entry while active. */
-const DOCK_MODES = ['dockright', 'dockleft'];
+import {DOCK_MODES, SELECTORS, VIEW_MODE_BODY_CLASSES} from 'local_ai_task_guide/constants';
 
 export default class extends BaseComponent {
 
     create() {
         this.name = 'aufgabenbot_viewmode';
-        this.selectors = {
-            PANEL: '[data-region="aufgabenbot-panel"]',
-            VIEW: '[data-action="aufgabenbot-view"]',
-        };
+        this.selectors = SELECTORS;
     }
 
     getWatchers() {

@@ -28,6 +28,7 @@ import {
     teacherSetLocked,
     ensureUnlocked,
     waitForAufgabenbotReady,
+    waitForPlenumsphaseReady,
 } from '../helpers/moodle';
 
 const CMID = activityIds()[0];
@@ -662,6 +663,36 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
                 return false;
             });
             expect(isBodySibling).toBe(false);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('Plenumsphase-Shortcut oeffnet und schliesst das Panel (Issue #144)', async ({browser}) => {
+        const context = await newRoleContext(browser, 'teacher');
+        const page = await context.newPage();
+        try {
+            await openActivity(page, CMID);
+            const toggle = page.locator(SEL.plenumsToggle).first();
+            test.skip(
+                await toggle.count() === 0,
+                'Plenumsphase-Shortcut ist auf dieser Seite nicht sichtbar'
+            );
+            await waitForPlenumsphaseReady(page);
+
+            const panel = page.locator(SEL.plenumsPanel).first();
+            await expect(panel).toBeHidden();
+            await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+            // Erster Klick oeffnet, zweiter schliesst — ohne das Lock-Formular
+            // abzuschicken (keine Zustandsaenderung, kein AI-Call).
+            await toggle.click();
+            await expect(panel).toBeVisible();
+            await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+            await toggle.click();
+            await expect(panel).toBeHidden();
+            await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         } finally {
             await context.close();
         }

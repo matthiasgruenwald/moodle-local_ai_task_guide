@@ -24,7 +24,6 @@
 
 namespace local_ai_task_guide\local;
 
-use context_module;
 use core_course\hook\after_form_definition;
 use core_course\hook\after_form_definition_after_data;
 use core_course\hook\after_form_submission;
@@ -71,7 +70,6 @@ class hook_callbacks {
 
             $entscheid = seitenentscheid::for_page($cm, (int) $USER->id);
 
-            $context = context_module::instance($cm->id);
             $renderer = $PAGE->get_renderer('local_ai_task_guide');
             $html = '';
 

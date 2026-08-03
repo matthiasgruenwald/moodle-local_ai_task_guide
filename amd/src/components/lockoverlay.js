@@ -31,15 +31,13 @@
  */
 
 import {BaseComponent} from 'core/reactive';
+import {SELECTORS} from 'local_ai_task_guide/constants';
 
 export default class extends BaseComponent {
 
     create() {
         this.name = 'aufgabenbot_lockoverlay';
-        this.selectors = {
-            PANEL: '[data-region="aufgabenbot-panel"]',
-            LOCK_OVERLAY: '[data-region="aufgabenbot-lock-overlay"]',
-        };
+        this.selectors = SELECTORS;
     }
 
     getWatchers() {

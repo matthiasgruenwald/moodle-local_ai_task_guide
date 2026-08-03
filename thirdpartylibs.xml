@@ -11,16 +11,4 @@
       <copyright>Mozilla and individual contributors</copyright>
     </copyrights>
   </library>
-  <library>
-    <location>amd/src/vendor/marked.esm.js</location>
-    <name>marked</name>
-    <description>Markdown parser used to render bot messages in the Aufgabenchat widget.</description>
-    <version>18.0.7</version>
-    <license>MIT</license>
-    <repository>https://github.com/markedjs/marked</repository>
-    <copyrights>
-      <copyright>MarkedJS and individual contributors</copyright>
-      <copyright>Christopher Jeffrey</copyright>
-    </copyrights>
-  </library>
 </libraries>

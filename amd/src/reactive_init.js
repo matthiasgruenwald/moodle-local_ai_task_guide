@@ -32,43 +32,33 @@ import LockOverlay from 'local_ai_task_guide/components/lockoverlay';
 import Usageinfo from 'local_ai_task_guide/components/usageinfo';
 import Viewmode from 'local_ai_task_guide/components/viewmode';
 import mutations from 'local_ai_task_guide/mutations';
-
-const EVENT_NAME = 'local_ai_task_guide/stateUpdated';
-
-const VIEW_MODE_BODY_CLASSES = {
-    window: 'local-ai-task-guide-aufgabenbot-window',
-    openfull: 'local-ai-task-guide-aufgabenbot-openfull',
-    dockright: 'local-ai-task-guide-aufgabenbot-dockright',
-    dockleft: 'local-ai-task-guide-aufgabenbot-dockleft',
-};
+import {EVENT_NAME, SELECTORS, VIEW_MODE_BODY_CLASSES} from 'local_ai_task_guide/constants';
+import {togglePanelVisibility} from 'local_ai_task_guide/panel_toggle';
 
 const eventDispatch = (detail, container) => {
     return dispatchEvent(EVENT_NAME, detail, container);
 };
 
 /**
- * Toggle the visibility of the chat panel (launcher open/close).
+ * Toggle the visibility of the chat panel (launcher open/close) via the shared
+ * panel-toggle mechanism, plus the widget's body classes and input focus.
  *
  * @param {Element} root The widget root element.
  */
 const togglePanel = (root) => {
-    const launcher = root.querySelector('[data-action="aufgabenbot-toggle"]');
-    const panel = root.querySelector('[data-region="aufgabenbot-panel"]');
-    const isHidden = panel.hasAttribute('hidden');
+    const launcher = root.querySelector(SELECTORS.TOGGLE);
+    const panel = root.querySelector(SELECTORS.PANEL);
+    const nowOpen = togglePanelVisibility(launcher, panel);
 
-    if (isHidden) {
-        panel.removeAttribute('hidden');
-        launcher.setAttribute('aria-expanded', 'true');
+    if (nowOpen) {
         document.body.classList.add('local-ai-task-guide-aufgabenbot-open');
         Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
-        document.body.classList.add(VIEW_MODE_BODY_CLASSES[root.dataset.viewMode] || VIEW_MODE_BODY_CLASSES.window);
-        const input = root.querySelector('[data-region="aufgabenbot-input"]');
+        document.body.classList.add(VIEW_MODE_BODY_CLASSES[root.dataset.viewMode]);
+        const input = root.querySelector(SELECTORS.INPUT);
         if (input) {
             input.focus();
         }
     } else {
-        panel.setAttribute('hidden', '');
-        launcher.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('local-ai-task-guide-aufgabenbot-open');
         Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
     }
@@ -80,18 +70,17 @@ const togglePanel = (root) => {
  * @param {number} cmid The course module id of the activity.
  */
 export const init = async(cmid) => {
-    const root = document.querySelector(`[data-region="aufgabenbot"][data-cmid="${cmid}"]`);
+    const root = document.querySelector(`${SELECTORS.ROOT}[data-cmid="${cmid}"]`);
     if (!root || root.dataset.reactiveInitialised === '1') {
         return;
     }
     root.dataset.reactiveInitialised = '1';
 
     document.body.classList.add('local-ai-task-guide-aufgabenbot-active');
-    window.localStorage.removeItem('local_ai_task_guide_aufgabenbot_view_mode');
     root.dataset.viewMode = 'window';
 
-    const launcher = root.querySelector('[data-action="aufgabenbot-toggle"]');
-    const closeButton = root.querySelector('[data-action="aufgabenbot-close"]');
+    const launcher = root.querySelector(SELECTORS.TOGGLE);
+    const closeButton = root.querySelector(SELECTORS.CLOSE);
     if (launcher) {
         launcher.addEventListener('click', () => togglePanel(root));
     }
@@ -124,7 +113,7 @@ export const init = async(cmid) => {
                 dailylimit: state.dailylimit,
                 dailyused: state.dailyused,
                 contextlength: state.contextlength,
-                viewmode: root.dataset.viewMode || 'window',
+                viewmode: root.dataset.viewMode,
             },
             messages: state.messages,
             sending: {active: false, lastMessage: ''},

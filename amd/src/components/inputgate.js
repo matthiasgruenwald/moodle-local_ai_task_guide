@@ -27,16 +27,13 @@
  */
 
 import {BaseComponent} from 'core/reactive';
+import {SELECTORS} from 'local_ai_task_guide/constants';
 
 export default class extends BaseComponent {
 
     create() {
         this.name = 'aufgabenbot_inputgate';
-        this.selectors = {
-            INPUT: '[data-region="aufgabenbot-input"]',
-            SEND: '[data-action="aufgabenbot-send"]',
-            UPLOAD_BUTTON: '[data-action="aufgabenbot-upload"]',
-        };
+        this.selectors = SELECTORS;
     }
 
     getWatchers() {

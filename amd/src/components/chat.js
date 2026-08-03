@@ -26,6 +26,7 @@
 import {BaseComponent} from 'core/reactive';
 import {get_string as getString} from 'core/str';
 import {renderMessage} from 'local_ai_task_guide/components/message';
+import {SELECTORS} from 'local_ai_task_guide/constants';
 
 /** Maps attachment types to their localized display label string identifiers. */
 const ATTACHMENT_LABEL_STRINGKEYS = {
@@ -37,20 +38,8 @@ export default class extends BaseComponent {
 
     create(descriptor) {
         this.name = 'aufgabenbot_chat';
-        this.selectors = {
-            MESSAGES: '[data-region="aufgabenbot-messages"]',
-            LOADING: '[data-region="aufgabenbot-loading"]',
-            FORM: '[data-region="aufgabenbot-form"]',
-            INPUT: '[data-region="aufgabenbot-input"]',
-            CONTEXT_LENGTH: '[data-region="aufgabenbot-context-length"]',
-            UPLOAD_BUTTON: '[data-action="aufgabenbot-upload"]',
-            UPLOAD_INPUT: '[data-region="aufgabenbot-upload-input"]',
-            ATTACHMENT_PREVIEW: '[data-region="aufgabenbot-attachment-preview"]',
-            ATTACHMENT_THUMB: '[data-region="aufgabenbot-attachment-thumb"]',
-            ATTACHMENT_LABEL: '[data-region="aufgabenbot-attachment-label"]',
-            ATTACHMENT_REMOVE: '[data-action="aufgabenbot-attachment-remove"]',
-        };
-        this.copytitle = descriptor.element.closest('[data-region="aufgabenbot"]')?.dataset.copyTitle ?? '';
+        this.selectors = SELECTORS;
+        this.copytitle = descriptor.element.closest(SELECTORS.ROOT)?.dataset.copyTitle ?? '';
     }
 
     getWatchers() {

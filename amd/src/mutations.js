@@ -31,6 +31,7 @@
 import {call as fetchMany} from 'core/ajax';
 import {addNotification} from 'core/notification';
 import {get_string as getString} from 'core/str';
+import {VIEW_MODES} from 'local_ai_task_guide/constants';
 
 /**
  * Errorcode {@see send_message::execute()} throws while the Plenumsphase locks the
@@ -54,9 +55,6 @@ const lockPollCmids = new Set();
 
 /** Upload-Modus value allowing PDF attachments, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
 const UPLOADMODE_FILES = 'files';
-
-/** View modes intentionally scoped to this widget (mirror of the legacy aufgabenbot module). */
-const VIEW_MODES = ['window', 'openfull', 'dockright', 'dockleft'];
 
 /** Attachment type values, mirroring {@see \local_ai_task_guide\message}. */
 const ATTACHMENTTYPE_IMAGE = 'image';
@@ -267,8 +265,8 @@ const mutations = {
      */
     sendMessage: async function(stateManager, message) {
         const state = stateManager.state;
-        const attachment = state.attachment.datauri ?? '';
-        const attachmenttype = state.attachment.attachmenttype ?? '';
+        const attachment = state.attachment.datauri;
+        const attachmenttype = state.attachment.attachmenttype;
 
         stateManager.setReadOnly(false);
         state.messages.add({
@@ -331,7 +329,7 @@ const mutations = {
     incrementUsage: function(stateManager) {
         const state = stateManager.state;
         stateManager.setReadOnly(false);
-        state.config.dailyused = (state.config.dailyused ?? 0) + 1;
+        state.config.dailyused = state.config.dailyused + 1;
         stateManager.setReadOnly(true);
     },
 
@@ -345,7 +343,7 @@ const mutations = {
      */
     setViewMode: function(stateManager, mode) {
         const state = stateManager.state;
-        const viewmode = VIEW_MODES.includes(mode) ? mode : 'window';
+        const viewmode = VIEW_MODES.includes(mode) ? mode : VIEW_MODES[0];
         if (state.config.viewmode === viewmode) {
             return;
         }
@@ -451,8 +449,8 @@ const mutations = {
             } catch {
                 return;
             }
-            const lockeduntil = status.lockeduntil ?? 0;
-            if (status.locked === state.config.locked && lockeduntil === (state.config.lockeduntil ?? 0)) {
+            const lockeduntil = status.lockeduntil;
+            if (status.locked === state.config.locked && lockeduntil === state.config.lockeduntil) {
                 return;
             }
             stateManager.setReadOnly(false);

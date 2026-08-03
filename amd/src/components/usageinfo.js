@@ -29,14 +29,13 @@
 
 import {BaseComponent} from 'core/reactive';
 import {get_string as getString} from 'core/str';
+import {SELECTORS} from 'local_ai_task_guide/constants';
 
 export default class extends BaseComponent {
 
     create() {
         this.name = 'aufgabenbot_usageinfo';
-        this.selectors = {
-            USAGE_INFO: '[data-region="aufgabenbot-usage-info"]',
-        };
+        this.selectors = SELECTORS;
     }
 
     getWatchers() {

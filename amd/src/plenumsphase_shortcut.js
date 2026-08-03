@@ -16,36 +16,20 @@
 /**
  * Plenumsphase activity-page shortcut: toggles the collapsible panel
  * (issue #46 HITL finding) — mirrors aufgabenbot.js's togglePanel for the
- * Aufgabenbot-Avatar's launcher/panel pattern.
+ * Aufgabenbot-Avatar's launcher/panel pattern. The hidden/aria-expanded core
+ * is the shared panel-toggle mechanism (Issue #144).
  *
  * @module     local_ai_task_guide/plenumsphase_shortcut
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {togglePanelVisibility} from 'local_ai_task_guide/panel_toggle';
+
 const SELECTORS = {
     ROOT: '[data-region="plenumsphase-shortcut"]',
     TOGGLE: '[data-action="plenumsphase-shortcut-toggle"]',
     PANEL: '[data-region="plenumsphase-shortcut-panel"]',
-};
-
-/**
- * Toggle the visibility of the Plenumsphase panel.
- *
- * @param {Element} root The widget root element.
- */
-const togglePanel = (root) => {
-    const toggle = root.querySelector(SELECTORS.TOGGLE);
-    const panel = root.querySelector(SELECTORS.PANEL);
-    const isHidden = panel.hasAttribute('hidden');
-
-    if (isHidden) {
-        panel.removeAttribute('hidden');
-        toggle.setAttribute('aria-expanded', 'true');
-    } else {
-        panel.setAttribute('hidden', '');
-        toggle.setAttribute('aria-expanded', 'false');
-    }
 };
 
 /**
@@ -55,7 +39,8 @@ const togglePanel = (root) => {
  */
 const initWidget = (root) => {
     const toggle = root.querySelector(SELECTORS.TOGGLE);
-    toggle.addEventListener('click', () => togglePanel(root));
+    const panel = root.querySelector(SELECTORS.PANEL);
+    toggle.addEventListener('click', () => togglePanelVisibility(toggle, panel));
 };
 
 /**
