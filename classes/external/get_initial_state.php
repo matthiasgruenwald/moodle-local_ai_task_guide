@@ -33,7 +33,6 @@ use core_external\external_value;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
-use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 use moodle_exception;
@@ -134,10 +133,10 @@ class get_initial_state extends external_api {
     /**
      * Export the current user's persisted messages for the activity, oldest first.
      *
-     * Bot messages are rendered through {@see message::format_for_display()} and
-     * attachments resolved through {@see anhangablage::data_uri_for_message()}, the
-     * same two helpers the live projection and {@see send_message} use, so the
-     * reloaded history looks identical to freshly received messages.
+     * Each message goes through the canonical exporter {@see message::export()}
+     * (issue #142): bot text rendered through the display formatting, attachments
+     * resolved through the Anhangablage — so the reloaded history looks identical
+     * to freshly received messages from {@see send_message}.
      *
      * @param int $cmid The course module id of the activity.
      * @param int $userid The current Moodle user id.
@@ -150,38 +149,10 @@ class get_initial_state extends external_api {
             return [];
         }
 
-        return array_map(function (message $message) use ($context): array {
-            $sender = (string) $message->get('sender');
-            $text = (string) $message->get('message');
-            if ($sender === message::SENDER_BOT) {
-                $text = message::format_for_display($text, $context);
-            }
-
-            return [
-                'id' => (int) $message->get('id'),
-                'sender' => $sender,
-                'message' => $text,
-                'attachment' => anhangablage::data_uri_for_message($message),
-                'attachmenttype' => (string) $message->get('attachmenttype'),
-                'timecreated' => (int) $message->get('timecreated'),
-            ];
-        }, message::get_for_conversation((int) $conversation->get('id')));
-    }
-
-    /**
-     * Describes the structure of a single message in the response.
-     *
-     * @return external_single_structure the message structure
-     */
-    private static function message_structure(): external_single_structure {
-        return new external_single_structure([
-            'id' => new external_value(PARAM_INT, 'Message id'),
-            'sender' => new external_value(PARAM_ALPHA, 'Sender: student or bot'),
-            'message' => new external_value(PARAM_RAW, 'Message text'),
-            'attachment' => new external_value(PARAM_RAW, 'Attachment as a data URI, or empty string for none'),
-            'attachmenttype' => new external_value(PARAM_ALPHA, 'Attachment type (image or pdf), or empty string for none'),
-            'timecreated' => new external_value(PARAM_INT, 'Unix timestamp the message was created at'),
-        ]);
+        return array_map(
+            fn(message $message): array => $message->export($context),
+            message::get_for_conversation((int) $conversation->get('id'))
+        );
     }
 
     /**
@@ -200,7 +171,7 @@ class get_initial_state extends external_api {
             'dailyused' => new external_value(PARAM_INT, 'Number of student messages sent today'),
             'dailylimit' => new external_value(PARAM_INT, 'Configured daily message limit'),
             'contextlength' => new external_value(PARAM_INT, 'Default number of prior messages sent as context'),
-            'messages' => new external_multiple_structure(self::message_structure(), 'Existing conversation messages'),
+            'messages' => new external_multiple_structure(message::export_structure(), 'Existing conversation messages'),
         ]);
     }
 }

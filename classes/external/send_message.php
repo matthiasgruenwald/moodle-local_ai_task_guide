@@ -193,8 +193,8 @@ class send_message extends external_api {
         $botmessage = self::store_message($conversation, message::SENDER_BOT, $result->get_content());
 
         return [
-            'studentmessage' => self::message_to_external($studentmessage),
-            'botmessage' => self::message_to_external($botmessage, $context),
+            'studentmessage' => $studentmessage->export(),
+            'botmessage' => $botmessage->export($context),
         ];
     }
 
@@ -316,52 +316,14 @@ class send_message extends external_api {
     }
 
     /**
-     * Convert a message persistent into the external function return shape.
-     *
-     * @param message $message The message to convert.
-     * @return array The external structure representation.
-     */
-    private static function message_to_external(message $message, ?context_module $context = null): array {
-        $text = (string) $message->get('message');
-        if ($message->get('sender') === message::SENDER_BOT && $context !== null) {
-            $text = message::format_for_display($text, $context);
-        }
-
-        return [
-            'id' => (int) $message->get('id'),
-            'sender' => $message->get('sender'),
-            'message' => $text,
-            'attachment' => anhangablage::data_uri_for_message($message),
-            'attachmenttype' => (string) $message->get('attachmenttype'),
-            'timecreated' => (int) $message->get('timecreated'),
-        ];
-    }
-
-    /**
-     * Describes the structure of a single message in the response.
-     *
-     * @return external_single_structure the message structure
-     */
-    private static function message_structure(): external_single_structure {
-        return new external_single_structure([
-            'id' => new external_value(PARAM_INT, 'Message id'),
-            'sender' => new external_value(PARAM_ALPHA, 'Sender: student or bot'),
-            'message' => new external_value(PARAM_RAW, 'Message text'),
-            'attachment' => new external_value(PARAM_RAW, 'Attachment as a data URI, or empty string for none'),
-            'attachmenttype' => new external_value(PARAM_ALPHA, 'Attachment type (image or pdf), or empty string for none'),
-            'timecreated' => new external_value(PARAM_INT, 'Unix timestamp the message was created at'),
-        ]);
-    }
-
-    /**
      * Describes the return structure.
      *
      * @return external_single_structure the structure containing both stored messages
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
-            'studentmessage' => self::message_structure(),
-            'botmessage' => self::message_structure(),
+            'studentmessage' => message::export_structure(),
+            'botmessage' => message::export_structure(),
         ]);
     }
 }

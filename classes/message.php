@@ -24,8 +24,12 @@
 
 namespace local_ai_task_guide;
 
+use context_module;
 use core\persistent;
+use core_external\external_single_structure;
+use core_external\external_value;
 use lang_string;
+use local_ai_task_guide\local\anhangablage;
 
 /**
  * Message: one text message in an Aufgabenbot conversation, sent by student or bot.
@@ -183,6 +187,56 @@ class message extends persistent {
      */
     public static function get_for_conversation(int $conversationid): array {
         return self::get_records(['conversationid' => $conversationid], 'timecreated', 'ASC');
+    }
+
+    /**
+     * Describe the canonical external return structure of a single message.
+     *
+     * The one definition of how an Aufgabenchat message looks for the outside
+     * world (issue #142, spec #138 Slice C): every webservice that returns
+     * messages references this structure instead of declaring its own copy.
+     *
+     * @return external_single_structure The message structure shared by all consumers.
+     */
+    public static function export_structure(): external_single_structure {
+        return new external_single_structure([
+            'id' => new external_value(PARAM_INT, 'Message id'),
+            'sender' => new external_value(PARAM_ALPHA, 'Sender: student or bot'),
+            'message' => new external_value(PARAM_RAW, 'Message text'),
+            'attachment' => new external_value(PARAM_RAW, 'Attachment as a data URI, or empty string for none'),
+            'attachmenttype' => new external_value(PARAM_ALPHA, 'Attachment type (image or pdf), or empty string for none'),
+            'timecreated' => new external_value(PARAM_INT, 'Unix timestamp the message was created at'),
+        ]);
+    }
+
+    /**
+     * Export this message into the canonical external return shape.
+     *
+     * The single conversion that pairs with {@see export_structure()} (issue #142,
+     * spec #138 Slice C). Bot text is rendered through the existing display
+     * formatting ({@see format_for_display()}), the attachment resolved through
+     * the existing Anhangablage resolution ({@see anhangablage::data_uri_for_message()}).
+     * Student text stays raw — the projection escapes it on output (XSS protection).
+     *
+     * @param context_module|null $context The activity module context; bot text is only
+     *                                     formatted for display when a context is given.
+     * @return array{id: int, sender: string, message: string, attachment: string,
+     *               attachmenttype: string, timecreated: int} The canonical message shape.
+     */
+    public function export(?context_module $context = null): array {
+        $text = (string) $this->get('message');
+        if ($this->get('sender') === self::SENDER_BOT && $context !== null) {
+            $text = self::format_for_display($text, $context);
+        }
+
+        return [
+            'id' => (int) $this->get('id'),
+            'sender' => (string) $this->get('sender'),
+            'message' => $text,
+            'attachment' => anhangablage::data_uri_for_message($this),
+            'attachmenttype' => (string) $this->get('attachmenttype'),
+            'timecreated' => (int) $this->get('timecreated'),
+        ];
     }
 
     /**

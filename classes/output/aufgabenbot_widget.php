@@ -27,7 +27,6 @@ namespace local_ai_task_guide\output;
 use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
-use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 use renderable;
@@ -148,6 +147,11 @@ class aufgabenbot_widget implements renderable, templatable {
     /**
      * Export persisted messages for the current user's conversation, oldest first.
      *
+     * The conversion comes from the canonical exporter {@see message::export()}
+     * (issue #142); mapping it into the widget's own template data shape
+     * (hasattachment/isstudent/isbot projection flags) stays the widget's
+     * responsibility at its own boundary.
+     *
      * @param int $userid The current Moodle user id.
      * @return stdClass[] Message template data.
      */
@@ -160,18 +164,16 @@ class aufgabenbot_widget implements renderable, templatable {
         $context = context_module::instance($this->cmid);
 
         return array_map(function (message $message) use ($context): stdClass {
-            $sender = (string) $message->get('sender');
+            $exported = $message->export($context);
 
             $data = new stdClass();
-            $data->id = (int) $message->get('id');
-            $data->sender = $sender;
-            $data->message = $sender === message::SENDER_BOT
-                ? message::format_for_display((string) $message->get('message'), $context)
-                : (string) $message->get('message');
-            $data->attachment = anhangablage::data_uri_for_message($message);
-            $data->hasattachment = $data->attachment !== '';
-            $data->isstudent = $sender === message::SENDER_STUDENT;
-            $data->isbot = $sender === message::SENDER_BOT;
+            $data->id = $exported['id'];
+            $data->sender = $exported['sender'];
+            $data->message = $exported['message'];
+            $data->attachment = $exported['attachment'];
+            $data->hasattachment = $exported['attachment'] !== '';
+            $data->isstudent = $exported['sender'] === message::SENDER_STUDENT;
+            $data->isbot = $exported['sender'] === message::SENDER_BOT;
 
             return $data;
         }, message::get_for_conversation((int) $conversation->get('id')));
