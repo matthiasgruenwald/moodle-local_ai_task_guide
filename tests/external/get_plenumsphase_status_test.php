@@ -144,8 +144,12 @@ final class get_plenumsphase_status_test extends \advanced_testcase {
      * Once a timed Plenumsphase's auto-unlock timestamp lies in the past, the status
      * reports `locked = false` again — this is what lets the widget reload the page
      * once the Plenumsphase ends, without the student taking any action.
+     *
+     * Issue #140: the poll is a genuine read webservice — it reports the effective
+     * state via the pure is_locked() check but must NOT persist the elapsed
+     * auto-unlock (that clean-up belongs to the write paths).
      */
-    public function test_returns_unlocked_status_after_autounlock_expires(): void {
+    public function test_reports_unlocked_after_autounlock_expires_without_persisting(): void {
         [$course, $cmid] = $this->create_course_with_activity();
         $profile = $this->activate_profile_for($cmid);
         $profile->lock(1);
@@ -156,8 +160,10 @@ final class get_plenumsphase_status_test extends \advanced_testcase {
         $result = get_plenumsphase_status::execute($cmid);
 
         $this->assertFalse($result['locked']);
-        // The elapsed auto-unlock is persisted lazily by is_locked(), resetting the timestamp.
-        $this->assertSame(0, $result['lockeduntil']);
+        // Read-only: the stored lock row must NOT have been cleared by this call.
+        $reloaded = new aufgabenprofil($profile->get('id'));
+        $this->assertTrue((bool) $reloaded->get('locked'));
+        $this->assertSame((int) $reloaded->get('lockeduntil'), $result['lockeduntil']);
     }
 
     /**

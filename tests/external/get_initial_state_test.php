@@ -286,8 +286,11 @@ final class get_initial_state_test extends \advanced_testcase {
         $result = get_initial_state::execute($cmid);
 
         $this->assertFalse($result['locked']);
-        // Read-only: the stored lock flag must NOT have been cleared by this call.
+        // Read-only: the stored lock flag must NOT have been cleared by this call,
+        // and lockeduntil reports the raw stored value — identical to what the
+        // shared pure is_locked() check in get_plenumsphase_status reports.
         $this->assertTrue((bool) $profile->get('locked'));
+        $this->assertSame((int) $profile->get('lockeduntil'), $result['lockeduntil']);
     }
 
     /**

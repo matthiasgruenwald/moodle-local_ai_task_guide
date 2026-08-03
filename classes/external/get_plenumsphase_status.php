@@ -78,8 +78,9 @@ class get_plenumsphase_status extends external_api {
 
         $profile = aufgabenprofil::get_for_cmid($cmid);
 
-        // The is_locked() call lazily persists an elapsed auto-unlock, so read
-        // lockeduntil afterwards to report the post-side-effect state (as get_initial_state does).
+        // Shared pure lock check (issue #140): aufgabenprofil::is_locked() is a
+        // side-effect-free read predicate, so this poll is a genuine 'read'
+        // webservice, reporting the same effective state as get_initial_state.
         $locked = $profile !== null && $profile->is_locked();
         $lockeduntil = $profile !== null ? (int) $profile->get('lockeduntil') : 0;
 

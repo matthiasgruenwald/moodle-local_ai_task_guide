@@ -20,8 +20,9 @@
  * Covers issue #7 acceptance criteria: Lehrkraft kann sperren/entsperren,
  * optionale automatische Entsperrung nach konfigurierbarer Minutenzahl mit
  * jederzeit moeglicher manueller Entsperrung vorher, und zuverlaessiges
- * Greifen der Auto-Entsperrung nach Ablauf (lazy check on every read, see
- * is_locked()).
+ * Greifen der Auto-Entsperrung nach Ablauf — is_locked() ist ein pures
+ * Lese-Praedikat (issue #140), das Persistieren abgelaufener Sperren ist die
+ * explizite Operation sweep_expired_lock() in den Schreibpfaden.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -136,18 +137,41 @@ final class plenumsphase_test extends \advanced_testcase {
     }
 
     /**
-     * Auto-unlock is lazily evaluated: once the configured expiry lies in the
-     * past, is_locked() reports unlocked and persists the cleared state — so
-     * the next check (and every subsequent one) is reliably correct without
-     * needing a background process.
+     * Auto-unlock is evaluated by the pure read predicate (issue #140): once the
+     * configured expiry lies in the past, is_locked() reports unlocked — but it
+     * must NOT persist anything, so repeated reads are side-effect free.
      */
-    public function test_is_locked_lazily_auto_unlocks_after_expiry(): void {
+    public function test_is_locked_reports_unlocked_after_expiry_without_persisting(): void {
         $profile = $this->active_profile(106);
         $profile->lock(10);
 
         // Simulate "10 minutes have passed" by rewriting the expiry into the past.
         $profile->set('lockeduntil', time() - 1);
         $profile->save();
+
+        $this->assertFalse($profile->is_locked());
+        $this->assertFalse($profile->is_locked());
+
+        // Pure read: the stored lock state must remain untouched.
+        $reloaded = new aufgabenprofil($profile->get('id'));
+        $this->assertTrue((bool) $reloaded->get('locked'));
+        $this->assertGreaterThan(0, (int) $reloaded->get('lockeduntil'));
+    }
+
+    /**
+     * The explicit clean-up operation (issue #140) persists the auto-unlock once
+     * the configured expiry lies in the past — this is what the write paths call
+     * so the Datenbestand stays consistent without a background process.
+     */
+    public function test_sweep_expired_lock_persists_unlock_after_expiry(): void {
+        $profile = $this->active_profile(107);
+        $profile->lock(10);
+
+        // Simulate "10 minutes have passed" by rewriting the expiry into the past.
+        $profile->set('lockeduntil', time() - 1);
+        $profile->save();
+
+        $profile->sweep_expired_lock();
 
         $this->assertFalse($profile->is_locked());
         $this->assertSame(0, (int) $profile->get('lockeduntil'));
@@ -159,10 +183,33 @@ final class plenumsphase_test extends \advanced_testcase {
     }
 
     /**
+     * The sweep is a no-op while a lock is still effective: an unbounded lock and
+     * a timed lock before its expiry both survive the clean-up untouched.
+     */
+    public function test_sweep_expired_lock_leaves_effective_locks_untouched(): void {
+        $unbounded = $this->active_profile(108);
+        $unbounded->lock();
+
+        $unbounded->sweep_expired_lock();
+
+        $this->assertTrue($unbounded->is_locked());
+        $this->assertTrue((bool) (new aufgabenprofil($unbounded->get('id')))->get('locked'));
+
+        $timed = $this->active_profile(109);
+        $timed->lock(30);
+        $lockeduntil = (int) $timed->get('lockeduntil');
+
+        $timed->sweep_expired_lock();
+
+        $this->assertTrue($timed->is_locked());
+        $this->assertSame($lockeduntil, (int) (new aufgabenprofil($timed->get('id')))->get('lockeduntil'));
+    }
+
+    /**
      * A lock with no expiry (unbegrenzt) never auto-unlocks on its own.
      */
     public function test_unbounded_lock_does_not_auto_unlock(): void {
-        $profile = $this->active_profile(107);
+        $profile = $this->active_profile(110);
         $profile->lock();
 
         $this->assertTrue($profile->is_locked());

@@ -248,10 +248,11 @@ class aufgabenprofil extends persistent {
      * Lock the Aufgabenbot for students (Plenumsphase), optionally with an auto-unlock timer.
      *
      * 1:1 aus moo-gpt uebernommen (lock-manager.js): Sperrt sofort und merkt sich
-     * optional einen Ablaufzeitpunkt, gegen den is_locked() bei jedem Zugriff
-     * lazily prueft — kein Hintergrundprozess noetig (PRD: "kein Verlangsamen,
-     * sondern 1:1-Uebernahme bestehenden Verhaltens"). Re-locking (z. B. um die
-     * Dauer zu verlaengern) ersetzt einen vorherigen Ablaufzeitpunkt komplett.
+     * optional einen Ablaufzeitpunkt, gegen den is_locked() als pures Lese-Praedikat
+     * prueft und sweep_expired_lock() in den Schreibpfaden persistiert — kein
+     * Hintergrundprozess noetig (PRD: "kein Verlangsamen, sondern 1:1-Uebernahme
+     * bestehenden Verhaltens"). Re-locking (z. B. um die Dauer zu verlaengern)
+     * ersetzt einen vorherigen Ablaufzeitpunkt komplett.
      *
      * @param int $autounlockminutes Minutes until auto-unlock, or 0 for an unbounded lock.
      * @return $this
@@ -285,10 +286,12 @@ class aufgabenprofil extends persistent {
     /**
      * Whether the Plenumsphase is currently active for this Aufgabenprofil.
      *
-     * Lazily evaluates the configured auto-unlock: once the expiry timestamp
-     * lies in the past, the lock is cleared and persisted right here, so every
-     * subsequent check (page load, send_message, …) is reliably correct without
-     * a scheduled task — "Auto-Entsperrung greift zuverlaessig nach Ablauf der
+     * Pure read predicate (issue #140): evaluates the configured auto-unlock
+     * against the current time WITHOUT persisting anything, so every read path
+     * (start state, status poll, render paths) is side-effect free and reports
+     * the identical effective state. Persisting an elapsed auto-unlock is the
+     * explicit {@see sweep_expired_lock()} operation, called from the write
+     * paths. "Auto-Entsperrung greift zuverlaessig nach Ablauf der
      * konfigurierten Zeit" (issue #7 acceptance criteria).
      *
      * @return bool True if students are currently locked out of the Aufgabenbot.
@@ -299,13 +302,28 @@ class aufgabenprofil extends persistent {
         }
 
         $lockeduntil = (int) $this->get('lockeduntil');
-        if ($lockeduntil > 0 && time() >= $lockeduntil) {
-            $this->unlock();
 
-            return false;
+        return !($lockeduntil > 0 && time() >= $lockeduntil);
+    }
+
+    /**
+     * Persist the auto-unlock once its configured expiry has elapsed.
+     *
+     * Explicit clean-up operation (issue #140): is_locked() is a pure read, so
+     * an elapsed auto-unlock lingers in the DB until a write path calls this.
+     * Called from the existing write paths — {@see \local_ai_task_guide\external\send_message}
+     * and the `plenumsphase.php` lock/unlock controller — so the Datenbestand
+     * stays consistent without a scheduled task. A no-op while a lock is still
+     * effective (unbounded or before its expiry) or nothing is locked.
+     *
+     * @return $this
+     */
+    public function sweep_expired_lock(): self {
+        if ((bool) $this->get('locked') && !$this->is_locked()) {
+            $this->unlock();
         }
 
-        return true;
+        return $this;
     }
 
     /**

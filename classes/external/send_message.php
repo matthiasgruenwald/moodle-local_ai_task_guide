@@ -148,10 +148,13 @@ class send_message extends external_api {
             throw new moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');
         }
 
+        // Plenumsphase (issue #7, #140): the actual security boundary — "Schüler
+        // können während Sperre nicht senden/lesen". The widget's lock overlay is
+        // UX on top of this; this check is what makes it real. The send path is a
+        // write path, so it first persists an elapsed auto-unlock (the pure
+        // is_locked() read no longer does that itself).
+        $profile->sweep_expired_lock();
         if ($profile->is_locked()) {
-            // Plenumsphase (issue #7): the actual security boundary — "Schüler
-            // können während Sperre nicht senden/lesen". The widget's lock
-            // overlay is UX on top of this; this check is what makes it real.
             throw new moodle_exception('aufgabenbot_error_locked', 'local_ai_task_guide');
         }
 

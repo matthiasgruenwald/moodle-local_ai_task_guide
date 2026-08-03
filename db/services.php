@@ -40,9 +40,7 @@ $functions = [
         'classname' => 'local_ai_task_guide\external\get_plenumsphase_status',
         'methodname' => 'execute',
         'description' => 'Check whether the Plenumsphase currently locks the Aufgabenbot of an activity for students.',
-        // Use 'write' (not 'read'): is_locked() may persist an auto-unlock once the
-        // configured duration has elapsed (aufgabenprofil::is_locked()).
-        'type' => 'write',
+        'type' => 'read',
         'ajax' => true,
         'capabilities' => 'local/ai_task_guide:use',
     ],
@@ -75,8 +73,8 @@ $functions = [
         'methodname' => 'execute',
         'description' => 'Return the Aufgabenchat widget\'s full start state: identity, lock status, '
             . 'upload mode, daily limit, context-length default and the existing messages.',
-        // Read-only: the effective Plenumsphase lock state is computed without the
-        // side-effecting aufgabenprofil::is_locked(), so nothing is persisted here.
+        // Read-only: the effective Plenumsphase lock state comes from the pure
+        // aufgabenprofil::is_locked() predicate (issue #140), nothing is persisted.
         'type' => 'read',
         'ajax' => true,
         'capabilities' => 'local/ai_task_guide:use',

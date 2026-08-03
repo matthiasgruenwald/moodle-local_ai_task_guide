@@ -266,6 +266,39 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
+     * Once a timed lock's auto-unlock has elapsed, the send path (a write path)
+     * persists the clean-up via the explicit sweep operation (issue #140): the
+     * message is let through AND the stored lock row is cleared — auto-unlock
+     * keeps working reliably without a background process.
+     */
+    public function test_expired_lock_is_swept_and_message_accepted_on_send(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $profile = $this->activate_profile_for($cmid);
+        $profile->lock(1);
+        $profile->set('lockeduntil', time() - 1);
+        $profile->save();
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        // Past the lock gate, the request reaches the AI round trip and fails there
+        // (local_ai_manager isn't configured in this test) — any exception other
+        // than the "locked" one proves the lock gate let the request through.
+        try {
+            send_message::execute($cmid, 'Hallo Aufgabenbot!');
+            $this->fail('Expected an exception from the (unconfigured) AI round trip.');
+        } catch (\moodle_exception $e) {
+            $this->assertNotSame(get_string('aufgabenbot_error_locked', 'local_ai_task_guide'), $e->getMessage());
+        }
+
+        // The write path persisted the elapsed auto-unlock.
+        $reloaded = new aufgabenprofil($profile->get('id'));
+        $this->assertFalse((bool) $reloaded->get('locked'));
+        $this->assertSame(0, (int) $reloaded->get('lockeduntil'));
+    }
+
+    /**
      * A hidden activity keeps the bot unusable, even with an active profile and capability —
      * no second access channel (PRD: "must use Moodle visibility and availability rules").
      *

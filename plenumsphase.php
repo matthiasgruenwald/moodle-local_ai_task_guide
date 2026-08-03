@@ -48,6 +48,10 @@ if (!$profile) {
     throw new moodle_exception('error_noprofile', 'local_ai_task_guide', $returnurl);
 }
 
+// Write path (issue #140): persist an elapsed auto-unlock before toggling, so
+// the Datenbestand stays consistent without a scheduled task.
+$profile->sweep_expired_lock();
+
 if ($action === 'lock') {
     $duration = optional_param('duration', '', PARAM_RAW);
     $minutes = 0;

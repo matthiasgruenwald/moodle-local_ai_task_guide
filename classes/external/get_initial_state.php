@@ -98,13 +98,12 @@ class get_initial_state extends external_api {
         $title = trim((string) $profile->get('title'));
         $hint = trim((string) $profile->get('opener'));
 
-        // Read-only lock state: unlike aufgabenprofil::is_locked() this does NOT
-        // persist an elapsed auto-unlock, so the function stays a genuine 'read'
-        // webservice (get_plenumsphase_status is 'write' precisely because it
-        // calls the side-effecting is_locked()). The lazy persist happens on the
-        // next write-capable call; the reported state is identical either way.
+        // Shared pure lock check (issue #140): aufgabenprofil::is_locked() is a
+        // side-effect-free read predicate, so this function stays a genuine 'read'
+        // webservice. Persisting an elapsed auto-unlock is left to the write paths
+        // (send_message, plenumsphase.php).
+        $locked = $profile->is_locked();
         $lockeduntil = (int) $profile->get('lockeduntil');
-        $locked = (bool) $profile->get('locked') && !($lockeduntil > 0 && time() >= $lockeduntil);
 
         $midnight = usergetmidnight(time());
         $dailylimit = (int) (get_config('local_ai_task_guide', 'daily_limit') ?: 10);
