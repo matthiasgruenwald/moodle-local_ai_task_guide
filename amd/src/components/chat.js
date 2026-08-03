@@ -14,9 +14,11 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Chat component: renders the message list from reactive state and owns the
- * send/upload interaction (Issue #121). User actions dispatch mutations; the
- * resulting state changes are turned into DOM updates by the watchers here.
+ * Chat component: owns the send/upload interaction of the Aufgabenchat
+ * (Issue #121). User actions dispatch mutations; the message projection
+ * (Issue #146, components/message) renders the resulting state changes. The
+ * send guard reads the reactive sending state alone — there is no parallel
+ * send flag outside the state (Issue #146).
  *
  * @module     local_ai_task_guide/components/chat
  * @copyright  2026 Matthias Grünwald
@@ -25,7 +27,6 @@
 
 import {BaseComponent} from 'core/reactive';
 import {get_string as getString} from 'core/str';
-import {renderMessage} from 'local_ai_task_guide/components/message';
 import {SELECTORS} from 'local_ai_task_guide/constants';
 
 /** Maps attachment types to their localized display label string identifiers. */
@@ -36,30 +37,20 @@ const ATTACHMENT_LABEL_STRINGKEYS = {
 
 export default class extends BaseComponent {
 
-    create(descriptor) {
+    create() {
         this.name = 'aufgabenbot_chat';
         this.selectors = SELECTORS;
-        this.copytitle = descriptor.element.closest(SELECTORS.ROOT)?.dataset.copyTitle ?? '';
     }
 
     getWatchers() {
         return [
-            {watch: 'sending:updated', handler: this._updateSending},
-            {watch: 'messages:created', handler: this._addMessage},
+            {watch: 'sending:updated', handler: this._restoreInputOnFailure},
             {watch: 'attachment:updated', handler: this._updateAttachment},
         ];
     }
 
-    async stateReady() {
-        const messages = this.reactive.state.messages;
-        const container = this.getElement(this.selectors.MESSAGES);
-        container.innerHTML = '';
-        for (const message of messages.values()) {
-            await renderMessage(container, message, this.copytitle);
-        }
-        this._scrollToBottom();
+    stateReady() {
         this._wireInteraction();
-        this.element.dataset.reactiveReady = '1';
     }
 
     /**
@@ -128,13 +119,15 @@ export default class extends BaseComponent {
     /**
      * Submit handler: send the trimmed input (plus any pending attachment) through the
      * sendMessage mutation. Enter without Shift reaches this via requestSubmit; an empty
-     * input without attachment is ignored.
+     * input without attachment is ignored. The send guard reads the reactive sending
+     * state alone (Issue #146) — a dispatch runs the mutation's first phase
+     * synchronously, so sending.active is true before the next event is handled.
      *
      * @param {Event} event The submit event.
      */
     _submitForm(event) {
         event.preventDefault();
-        if (this._sendingInProgress) {
+        if (this.reactive.state.sending.active) {
             return;
         }
         const input = this.getElement(this.selectors.INPUT);
@@ -143,7 +136,6 @@ export default class extends BaseComponent {
         if (message === '' && attachment.datauri === '') {
             return;
         }
-        this._sendingInProgress = true;
         input.value = '';
         input.dispatchEvent(new Event('input'));
         this.reactive.dispatch('sendMessage', message);
@@ -157,7 +149,7 @@ export default class extends BaseComponent {
     _inputKeydown(event) {
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
-            if (this._sendingInProgress) {
+            if (this.reactive.state.sending.active) {
                 return;
             }
             this.getElement(this.selectors.FORM).requestSubmit();
@@ -180,47 +172,26 @@ export default class extends BaseComponent {
         input.style.height = Math.min(input.scrollHeight + borderTop + borderBottom, maxHeight) + 'px';
     }
 
-    async _addMessage({element}) {
-        const container = this.getElement(this.selectors.MESSAGES);
-        const loading = container.querySelector(this.selectors.LOADING);
-        await renderMessage(container, element, this.copytitle, loading);
-        this._scrollToBottom();
-    }
-
     /**
-     * Show or remove the transient loading indicator at the bottom of the message list.
-     * Restores the input text when a send failed (lastMessage still set).
+     * Restores the input text when a send failed (sending.lastMessage still
+     * set) — the message projection owns the loading indicator now (Issue
+     * #146); the send guard reads the reactive state, so no local flag is
+     * reset here.
      *
      * @param {object} args The watcher arguments.
      * @param {object} args.element The sending state ({active, lastMessage}).
      */
-    _updateSending({element}) {
-        const container = this.getElement(this.selectors.MESSAGES);
-        const existing = container.querySelector(this.selectors.LOADING);
-        const input = this.getElement(this.selectors.INPUT);
+    _restoreInputOnFailure({element}) {
         if (element.active) {
-            if (!existing) {
-                const li = document.createElement('li');
-                li.className = 'aufgabenbot-message aufgabenbot-message-bot';
-                li.setAttribute('data-region', 'aufgabenbot-loading');
-                li.innerHTML = '<div class="aufgabenbot-message-content">'
-                    + '<span class="aufgabenbot-message-icon" aria-hidden="true">✦</span>'
-                    + '<div class="aufgabenbot-message-body">'
-                    + '<div class="spinner-border spinner-border-sm text-secondary" role="status"></div>'
-                    + '</div></div>';
-                container.appendChild(li);
-            }
-        } else {
-            this._sendingInProgress = false;
-            existing?.remove();
-            if (element.lastMessage !== '') {
-                if (input.value === '') {
-                    input.value = element.lastMessage;
-                    input.dispatchEvent(new Event('input'));
-                }
+            return;
+        }
+        if (element.lastMessage !== '') {
+            const input = this.getElement(this.selectors.INPUT);
+            if (input.value === '') {
+                input.value = element.lastMessage;
+                input.dispatchEvent(new Event('input'));
             }
         }
-        this._scrollToBottom();
     }
 
     /**
@@ -249,10 +220,5 @@ export default class extends BaseComponent {
                 uploadInput.value = '';
             }
         }
-    }
-
-    _scrollToBottom() {
-        const container = this.getElement(this.selectors.MESSAGES);
-        container.scrollTop = container.scrollHeight;
     }
 }

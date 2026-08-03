@@ -24,7 +24,13 @@
     template, so reload and live display agree.
 
     This template owns only one chat-surface message; launcher, header and
-    Aufgabenprofil identity remain with the owning widget template.
+    Aufgabenprofil identity remain with the owning widget template. It is the
+    single owner of the message markup — including the loading variant
+    (loading = true): the state-driven transient loading message of the
+    messages component renders through this template too, so the markup never
+    exists twice (issue #146, after the reference's Temporär-Nachricht
+    pattern). The loading variant is local markup (the former innerHTML
+    loading indicator moved into this template).
 
     GPL provenance: sender distinction, copy control
     (data-action="copytoclipboard" + data-clipboard-target) and safe
@@ -43,6 +49,7 @@
     * isstudent - bool - whether the sender is the student
     * isbot - bool - whether the sender is the Aufgabenbot
     * copytitle - string - accessible label for the message copy button
+    * loading - bool - optional, render the transient loading variant instead of message content
 
     Example context (json):
     {
@@ -65,15 +72,21 @@
     that inflated the bubble height (block-in-flex auto-sizing edge case).
     Sparkle icon for bot messages is analogous to block_ai_chat's ai_chat_icon.
 }}
-<li class="aufgabenbot-message {{#isstudent}}aufgabenbot-message-student{{/isstudent}}{{#isbot}}aufgabenbot-message-bot{{/isbot}}">
+<li class="aufgabenbot-message {{#isstudent}}aufgabenbot-message-student{{/isstudent}}{{#isbot}}aufgabenbot-message-bot{{/isbot}}"{{#loading}} data-region="aufgabenbot-loading"{{/loading}}>
     <div class="aufgabenbot-message-content">
         {{#isbot}}<span class="aufgabenbot-message-icon" aria-hidden="true">✦</span>{{/isbot}}
         <div class="aufgabenbot-message-body">
+            {{#loading}}
+                <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+            {{/loading}}
+            {{^loading}}
             {{#hasattachment}}
                 <img class="aufgabenbot-message-attachment img-fluid rounded" src="{{attachment}}" alt="">
             {{/hasattachment}}
             <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text{{#isbot}} filter_mathjaxloader_equation{{/isbot}}">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+            {{/loading}}
         </div>
+        {{^loading}}
         <a class="aufgabenbot-copy"
            data-action="copytoclipboard"
            data-clipboard-target="#aufgabenbot-message-content-{{id}}"
@@ -81,5 +94,6 @@
            title="{{copytitle}}">
             <i class="fa fa-copy" aria-hidden="true"></i>
         </a>
+        {{/loading}}
     </div>
 </li>
