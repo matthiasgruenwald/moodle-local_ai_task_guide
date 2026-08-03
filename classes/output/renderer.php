@@ -65,10 +65,19 @@ class renderer extends plugin_renderer_base {
     /**
      * Render the Aufgabenchatbot-Dashboard's "Schülerchats" master-detail tab content.
      *
+     * Bot messages are server-rendered pre-formatted HTML (Issue #136) carrying the
+     * `filter_mathjaxloader_equation` container class, but {@see message::format_for_display()}
+     * runs with `'filter' => false`, so the MathJax PHP filter never sees the equations
+     * and never schedules its own typeset call — this method issues the same
+     * `filter_mathjaxloader/loader` typeset call the filter itself would
+     * (filter/mathjaxloader text_filter.php), so \(...\) still renders as math.
+     *
      * @param \stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()},
      *                            already sorted by `$sortby`/`$sortdir`.
      * @param int|null $selectedstudentid The `studentid` URL parameter, or null if absent.
      * @param \moodle_url $baseurl The Schuelerchats tab's base URL (carries `cmid` and `tab`).
+     * @param \context $context The activity's Moodle context (drives bot-message display
+     *                          formatting, Issue #136).
      * @param string $sortby The active sort key, see {@see schuelerchat_overview::SORTBY_*}.
      * @param string $sortdir The active sort direction, see {@see schuelerchat_overview::SORTDIR_*}.
      * @return string The rendered HTML.
@@ -77,10 +86,13 @@ class renderer extends plugin_renderer_base {
         array $groups,
         ?int $selectedstudentid,
         \moodle_url $baseurl,
+        \context $context,
         string $sortby,
         string $sortdir
     ): string {
-        $widget = new dashboard_chats($groups, $selectedstudentid, $baseurl, $sortby, $sortdir);
+        $this->page->requires->js_call_amd('filter_mathjaxloader/loader', 'typeset');
+
+        $widget = new dashboard_chats($groups, $selectedstudentid, $baseurl, $context, $sortby, $sortdir);
 
         return $this->render_from_template('local_ai_task_guide/dashboard_chats', $widget->export_for_template($this));
     }

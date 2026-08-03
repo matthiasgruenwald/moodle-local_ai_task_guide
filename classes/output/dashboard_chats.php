@@ -59,6 +59,11 @@ use stdClass;
  * every link generated here — sort controls, student selection, back link —
  * preserves the active sort across the server reload a click causes.
  *
+ * Issue #136: bot messages are exported through {@see message::format_for_display()}
+ * (the same formatting path as the Aufgabenchat widget) so the dashboard shows
+ * styled text instead of raw Markdown/HTML; student messages stay raw text,
+ * escaped by the template on output.
+ *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -74,6 +79,8 @@ class dashboard_chats implements renderable, templatable {
      *                            active sort across a reload), used to build per-student selection
      *                            links and the back link. Sort control links override `sortby`/
      *                            `sortdir` on top of this.
+     * @param \context $context The activity's Moodle context (drives {@see message::format_for_display()}
+     *                          for bot messages, Issue #136).
      * @param string $sortby The active `schuelerchat_overview::SORTBY_*` sort key.
      * @param string $sortdir The active `schuelerchat_overview::SORTDIR_*` sort direction.
      */
@@ -84,6 +91,8 @@ class dashboard_chats implements renderable, templatable {
         private readonly ?int $selectedstudentid,
         /** @var moodle_url The Schuelerchats tab's base URL. */
         private readonly moodle_url $baseurl,
+        /** @var \context The activity's Moodle context for bot-message display formatting. */
+        private readonly \context $context,
         /** @var string The active sort key. */
         private readonly string $sortby = schuelerchat_overview::SORTBY_LASTACTIVITY,
         /** @var string The active sort direction. */
@@ -217,6 +226,11 @@ class dashboard_chats implements renderable, templatable {
     /**
      * Export a single message, including its attachment if present.
      *
+     * Bot messages are pre-formatted display HTML via {@see message::format_for_display()}
+     * (exported as `formattedtext`, rendered unescaped — same path as the Aufgabenchat
+     * widget, Issue #136); student messages stay raw text (`text`, escaped by the
+     * template on output).
+     *
      * @param message $message The message to export.
      * @return stdClass The exported message.
      */
@@ -228,7 +242,11 @@ class dashboard_chats implements renderable, templatable {
         $data->senderlabel = $isbot
             ? get_string('aufgabenbot_turnlabel_bot', 'local_ai_task_guide')
             : get_string('aufgabenbot_turnlabel_student', 'local_ai_task_guide');
-        $data->text = $message->get('message');
+        if ($isbot) {
+            $data->formattedtext = message::format_for_display((string) $message->get('message'), $this->context);
+        } else {
+            $data->text = (string) $message->get('message');
+        }
 
         $attachmenttype = (string) $message->get('attachmenttype');
         $data->hasattachment = $attachmenttype !== '';

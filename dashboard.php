@@ -238,7 +238,7 @@ if ($selectedtab === 'summary') {
     // back-to-list link alike — preserves the active sort across a reload.
     // The widget's own sort-control links override sortby/sortdir on top of it.
     $chatstaburl = new moodle_url($pageurl, ['tab' => 'chats', 'sortby' => $sortby, 'sortdir' => $sortdir]);
-    echo $renderer->render_teacher_chats($groups, $studentid, $chatstaburl, $sortby, $sortdir);
+    echo $renderer->render_teacher_chats($groups, $studentid, $chatstaburl, $context, $sortby, $sortdir);
 }
 
 echo $OUTPUT->footer();

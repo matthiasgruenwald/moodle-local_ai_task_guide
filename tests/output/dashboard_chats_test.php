@@ -32,6 +32,7 @@
 namespace local_ai_task_guide\output;
 
 use context_module;
+use context_system;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\schuelerchat_overview;
@@ -112,7 +113,7 @@ final class dashboard_chats_test extends \advanced_testcase {
         global $PAGE;
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([], null, $baseurl);
+        $widget = new dashboard_chats([], null, $baseurl, context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->hasgroups);
@@ -136,7 +137,7 @@ final class dashboard_chats_test extends \advanced_testcase {
         ], 123456789);
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([$group], null, $baseurl);
+        $widget = new dashboard_chats([$group], null, $baseurl, context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertCount(1, $data->students);
@@ -162,7 +163,7 @@ final class dashboard_chats_test extends \advanced_testcase {
         $second = $this->fake_group(2, 'Bob Bauer', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Bob')], 100);
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([$first, $second], null, $baseurl);
+        $widget = new dashboard_chats([$first, $second], null, $baseurl, context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertTrue($data->hasselection);
@@ -184,7 +185,7 @@ final class dashboard_chats_test extends \advanced_testcase {
         $second = $this->fake_group(2, 'Bob Bauer', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Bob')], 100);
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([$first, $second], 2, $baseurl);
+        $widget = new dashboard_chats([$first, $second], 2, $baseurl, context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertTrue($data->hasselection);
@@ -206,7 +207,7 @@ final class dashboard_chats_test extends \advanced_testcase {
         $second = $this->fake_group(2, 'Bob Bauer', [$this->fake_message(message::SENDER_STUDENT, 'Frage von Bob')], 100);
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([$first, $second], 2, $baseurl);
+        $widget = new dashboard_chats([$first, $second], 2, $baseurl, context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->students[0]->isselected);
@@ -252,7 +253,7 @@ final class dashboard_chats_test extends \advanced_testcase {
         $group = $this->fake_group(1, 'Lea Lehrer', [$imagemessage, $pdfmessage], 100);
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([$group], 1, $baseurl);
+        $widget = new dashboard_chats([$group], 1, $baseurl, $context);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         [$exportedimage, $exportedpdf] = $data->selectedgroup->messages;
@@ -276,7 +277,7 @@ final class dashboard_chats_test extends \advanced_testcase {
         $group = $this->fake_group(1, 'Anna Arnold', [$this->fake_message(message::SENDER_STUDENT, 'Frage')], 100);
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
-        $widget = new dashboard_chats([$group], 999, $baseurl);
+        $widget = new dashboard_chats([$group], 999, $baseurl, context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->hasselection);
@@ -297,6 +298,7 @@ final class dashboard_chats_test extends \advanced_testcase {
             [],
             null,
             $baseurl,
+            context_system::instance(),
             schuelerchat_overview::SORTBY_LASTACTIVITY,
             schuelerchat_overview::SORTDIR_DESC
         );
@@ -330,6 +332,7 @@ final class dashboard_chats_test extends \advanced_testcase {
             [],
             null,
             $baseurl,
+            context_system::instance(),
             schuelerchat_overview::SORTBY_LASTNAME,
             schuelerchat_overview::SORTDIR_ASC
         );
@@ -354,6 +357,7 @@ final class dashboard_chats_test extends \advanced_testcase {
             [],
             null,
             $baseurl,
+            context_system::instance(),
             schuelerchat_overview::SORTBY_LASTACTIVITY,
             schuelerchat_overview::SORTDIR_DESC
         );
@@ -386,7 +390,14 @@ final class dashboard_chats_test extends \advanced_testcase {
 
         $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
         // Direction is irrelevant to this scenario, but must be set to something.
-        $widget = new dashboard_chats([], null, $baseurl, $activesortby, schuelerchat_overview::SORTDIR_DESC);
+        $widget = new dashboard_chats(
+            [],
+            null,
+            $baseurl,
+            context_system::instance(),
+            $activesortby,
+            schuelerchat_overview::SORTDIR_DESC
+        );
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $targetlabel = get_string($targetlabelstring, 'local_ai_task_guide');
@@ -416,6 +427,110 @@ final class dashboard_chats_test extends \advanced_testcase {
     }
 
     /**
+     * Bot messages are exported pre-formatted through
+     * {@see message::format_for_display()} — the same formatting path as the
+     * Aufgabenchat widget — so the dashboard shows styled text instead of raw
+     * Markdown/HTML (Issue #136). Student messages stay raw text: the template
+     * escapes them on output.
+     */
+    public function test_bot_message_exported_as_formatted_html_while_student_message_stays_raw(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $context = context_module::instance((int) $activity->cmid);
+
+        $group = $this->fake_group(7, 'Anna Beispiel', [
+            $this->fake_message(message::SENDER_BOT, 'Das ist **fett**.'),
+            $this->fake_message(message::SENDER_STUDENT, 'Frage mit <script>alert(1)</script>'),
+        ], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$group], null, $baseurl, $context);
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        [$bot, $student] = $data->selectedgroup->messages;
+
+        $this->assertTrue($bot->isbot);
+        $this->assertStringContainsString('<strong>fett</strong>', $bot->formattedtext);
+        $this->assertStringNotContainsString('**fett**', $bot->formattedtext);
+
+        $this->assertFalse($student->isbot);
+        $this->assertSame('Frage mit <script>alert(1)</script>', $student->text);
+    }
+
+    /**
+     * Rendered dashboard HTML (Issue #136): bot messages appear as unescaped,
+     * filter-formatted HTML with the MathJax container class (same pattern as
+     * the Aufgabenchat widget projection), while student messages stay escaped.
+     */
+    public function test_rendered_html_unescapes_bot_html_and_escapes_student_text(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $context = context_module::instance((int) $activity->cmid);
+
+        $group = $this->fake_group(7, 'Anna Beispiel', [
+            $this->fake_message(message::SENDER_BOT, 'Das ist **fett** mit \\( x^2 \\).'),
+            $this->fake_message(message::SENDER_STUDENT, 'Frage mit <script>alert(1)</script>'),
+        ], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_teacher_chats(
+            [$group],
+            null,
+            $baseurl,
+            $context,
+            schuelerchat_overview::SORTBY_LASTACTIVITY,
+            schuelerchat_overview::SORTDIR_DESC
+        );
+
+        // Bot message: formatted HTML rendered unescaped, LaTeX survived masking, MathJax class present.
+        $this->assertStringContainsString('<strong>fett</strong>', $html);
+        $this->assertStringNotContainsString('**fett**', $html);
+        $this->assertStringContainsString('\\( x^2 \\)', $html);
+        $this->assertStringContainsString('filter_mathjaxloader_equation', $html);
+
+        // Student message: raw text escaped on output.
+        $this->assertStringContainsString('&lt;script&gt;', $html);
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
+    }
+
+    /**
+     * The rendered dashboard schedules MathJax typesetting (Issue #136): bot
+     * messages carry the `filter_mathjaxloader_equation` container class, but
+     * `format_for_display()` runs with `'filter' => false`, so the MathJax PHP
+     * filter never sees the equations and never schedules its own typeset call.
+     * The renderer issues the same `filter_mathjaxloader/loader` typeset call
+     * the filter itself would (filter/mathjaxloader text_filter.php).
+     */
+    public function test_rendering_schedules_mathjax_typeset_for_server_rendered_bot_messages(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $context = context_module::instance((int) $activity->cmid);
+
+        $group = $this->fake_group(7, 'Anna Beispiel', [
+            $this->fake_message(message::SENDER_BOT, 'Formel \\( x^2 \\).'),
+        ], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $PAGE->get_renderer('local_ai_task_guide')->render_teacher_chats(
+            [$group],
+            null,
+            $baseurl,
+            $context,
+            schuelerchat_overview::SORTBY_LASTACTIVITY,
+            schuelerchat_overview::SORTDIR_DESC
+        );
+
+        $this->assertStringContainsString('filter_mathjaxloader/loader', $PAGE->requires->get_end_code());
+        $this->assertStringContainsString('typeset', $PAGE->requires->get_end_code());
+    }
+
+    /**
      * Student selection links must preserve the active `sortby`/`sortdir` from
      * `$baseurl` (Issue #56 acceptance criterion: "Gewählte Sortierung ... bleibt
      * nach Schüler-Auswahl ... erhalten") — the widget itself never strips
@@ -435,6 +550,7 @@ final class dashboard_chats_test extends \advanced_testcase {
             [$group],
             null,
             $baseurl,
+            context_system::instance(),
             schuelerchat_overview::SORTBY_FIRSTNAME,
             schuelerchat_overview::SORTDIR_ASC
         );
