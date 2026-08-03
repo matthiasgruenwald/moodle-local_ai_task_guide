@@ -29,15 +29,15 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use local_ai_task_guide\message;
+use local_ai_task_guide\message_limit;
 
 /**
  * get_daily_usage: count a student's own messages sent today across all activities.
  *
- * Counts rows in local_ai_task_guide_msg where sender = 'student' that belong to
- * conversations of the current user and were created since midnight today (user
- * timezone). Returns the configured daily limit alongside the count so the caller
- * does not need a separate settings lookup.
+ * Consumes the shared message-limit model {@see message_limit::get_usage()}
+ * (issue #143): the single count of today's student messages (midnight boundary
+ * in the user's timezone) plus the configured daily limit, so the caller needs
+ * no separate settings lookup and widget/start-state report identical numbers.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -58,25 +58,12 @@ class get_daily_usage extends external_api {
      * @return array {used: int, limit: int}
      */
     public static function execute(): array {
-        global $DB, $USER;
+        global $USER;
 
         self::validate_context(context_system::instance());
         require_login();
 
-        $midnight = usergetmidnight(time());
-        $limit = (int) (get_config('local_ai_task_guide', 'daily_limit') ?: 10);
-
-        $used = (int) $DB->count_records_sql(
-            "SELECT COUNT(*)
-               FROM {local_ai_task_guide_msg} m
-               JOIN {local_ai_task_guide_conv} c ON c.id = m.conversationid
-              WHERE c.userid = :userid
-                AND m.sender = :sender
-                AND m.timecreated >= :midnight",
-            ['userid' => $USER->id, 'sender' => message::SENDER_STUDENT, 'midnight' => $midnight]
-        );
-
-        return ['used' => $used, 'limit' => $limit];
+        return message_limit::get_usage((int) $USER->id);
     }
 
     /**

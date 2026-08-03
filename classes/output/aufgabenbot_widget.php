@@ -29,6 +29,7 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
+use local_ai_task_guide\message_limit;
 use renderable;
 use templatable;
 use stdClass;
@@ -117,17 +118,10 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->showusageinfo = has_capability('local/ai_task_guide:use', $context)
             || has_capability('local/ai_task_guide:manageprofile', $context);
         if ($data->showusageinfo) {
-            $midnight = usergetmidnight(time());
-            $dailylimit = (int) (get_config('local_ai_task_guide', 'daily_limit') ?: 10);
-            $dailyused = (int) $DB->count_records_sql(
-                "SELECT COUNT(*)
-                   FROM {local_ai_task_guide_msg} m
-                   JOIN {local_ai_task_guide_conv} c ON c.id = m.conversationid
-                  WHERE c.userid = :userid
-                    AND m.sender = :sender
-                    AND m.timecreated >= :midnight",
-                ['userid' => $USER->id, 'sender' => \local_ai_task_guide\message::SENDER_STUDENT, 'midnight' => $midnight]
-            );
+            // Shared message-limit model (issue #143): the single count of today's
+            // student messages plus the configured daily limit — identical to what
+            // the start-state and daily-usage webservices report.
+            ['used' => $dailyused, 'limit' => $dailylimit] = message_limit::get_usage((int) $USER->id);
             $data->dailyused = $dailyused;
             $data->dailylimit = $dailylimit;
             $data->usageinfo = get_string(

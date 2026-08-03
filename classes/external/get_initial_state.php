@@ -35,6 +35,7 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
+use local_ai_task_guide\message_limit;
 use moodle_exception;
 
 /**
@@ -78,7 +79,7 @@ class get_initial_state extends external_api {
      *               context-length default and the existing messages.
      */
     public static function execute(int $cmid): array {
-        global $DB, $USER, $PAGE;
+        global $USER, $PAGE;
 
         ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
 
@@ -104,17 +105,10 @@ class get_initial_state extends external_api {
         $locked = $profile->is_locked();
         $lockeduntil = (int) $profile->get('lockeduntil');
 
-        $midnight = usergetmidnight(time());
-        $dailylimit = (int) (get_config('local_ai_task_guide', 'daily_limit') ?: 10);
-        $dailyused = (int) $DB->count_records_sql(
-            "SELECT COUNT(*)
-               FROM {local_ai_task_guide_msg} m
-               JOIN {local_ai_task_guide_conv} c ON c.id = m.conversationid
-              WHERE c.userid = :userid
-                AND m.sender = :sender
-                AND m.timecreated >= :midnight",
-            ['userid' => $USER->id, 'sender' => message::SENDER_STUDENT, 'midnight' => $midnight]
-        );
+        // Shared message-limit model (issue #143): the single count of today's
+        // student messages plus the configured daily limit — identical to what
+        // the widget and the daily-usage webservice report.
+        $dailyusage = message_limit::get_usage((int) $USER->id);
 
         return [
             'title' => $title !== '' ? $title : get_string('aufgabenbot_defaulttitle', 'local_ai_task_guide'),
@@ -123,8 +117,8 @@ class get_initial_state extends external_api {
             'locked' => $locked,
             'lockeduntil' => $lockeduntil,
             'uploadmode' => (string) $profile->get('uploadmode'),
-            'dailyused' => $dailyused,
-            'dailylimit' => $dailylimit,
+            'dailyused' => $dailyusage['used'],
+            'dailylimit' => $dailyusage['limit'],
             'contextlength' => send_message::DEFAULT_CONTEXT_LENGTH,
             'messages' => self::export_messages($cmid, (int) $USER->id, $context),
         ];
