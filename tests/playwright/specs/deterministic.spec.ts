@@ -156,7 +156,7 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
         }
     });
 
-    test('Kopieren-Button uebernimmt Bot-Text', async ({browser}) => {
+    test('Kopieren-Button uebernimmt Bot-Text in die Zwischenablage', async ({browser}) => {
         const context = await newRoleContext(browser, 'student1');
         const page = await context.newPage();
         try {
@@ -182,6 +182,41 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
             await bot.hover();
             await expect(copyBtn).toBeVisible();
             await copyBtn.click();
+
+            // Issue #139: Der Klick muss den Antworttext tatsaechlich in die
+            // Zwischenablage legen (core/copy_to_clipboard, frische Antwort).
+            const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+            expect(clipboard).toContain('Playwright-Mock-Antwort');
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('Kopieren-Button funktioniert nach Reload mit persistierten Antworten', async ({browser}) => {
+        const context = await newRoleContext(browser, 'student1');
+        const page = await context.newPage();
+        try {
+            await openChat(page, CMID);
+            test.skip(
+                await page.locator(SEL.botMessage).count() === 0,
+                'Konfigurierter Aufgabenchat enthaelt keine persistierte Bot-Antwort'
+            );
+
+            await page.reload({waitUntil: 'domcontentloaded'});
+            await waitForAufgabenbotReady(page);
+            await page.locator(SEL.launcher).first().click();
+            await expect(page.locator(SEL.panel).first()).toBeVisible();
+
+            const bot = page.locator(SEL.botMessage).last();
+            const expected = await bot.locator('.aufgabenbot-message-text').innerText();
+            const copyBtn = bot.locator(SEL.copyButton);
+            await bot.hover();
+            await expect(copyBtn).toBeVisible();
+            await copyBtn.click();
+
+            // Issue #139: identisches Copy-Verhalten nach Reload (persistierte Antwort).
+            const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+            expect(clipboard).toBe(expected);
         } finally {
             await context.close();
         }
