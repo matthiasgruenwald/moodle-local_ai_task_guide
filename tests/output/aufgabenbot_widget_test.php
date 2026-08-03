@@ -218,13 +218,15 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
-     * The launcher shows the Bot-Titel above the (placeholder or avatar) icon —
-     * both always together, no "title instead of icon" toggle (issue #29).
+     * Launcher contract since the #92 fix (9c5d7cf): the avatar replaces the visible
+     * Bot-Titel. The launcher button carries its accessible name via aria-label/title
+     * (opentitle) and keeps the avatar icon for both icon variants; the old visible
+     * title element of issue #29 no longer exists (owner decision on issue #137).
      *
      * @dataProvider icon_provider
      * @param string $icon
      */
-    public function test_launcher_title_is_rendered_above_the_icon(string $icon): void {
+    public function test_launcher_carries_accessible_name_and_avatar_instead_of_visible_title(string $icon): void {
         global $PAGE;
 
         $course = $this->getDataGenerator()->create_course();
@@ -244,12 +246,15 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
         $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
 
-        $titlepos = strpos($html, 'aufgabenbot-launcher-title');
-        $iconpos = strpos($html, 'aufgabenbot-icon');
+        $this->assertSame(1, preg_match('/<button[^>]*class="aufgabenbot-launcher"[^>]*>.*?<\/button>/s', $html, $matches));
+        $launcher = $matches[0];
 
-        $this->assertNotFalse($titlepos);
-        $this->assertNotFalse($iconpos);
-        $this->assertLessThan($iconpos, $titlepos, 'Bot-Titel muss vor (oberhalb) dem Icon stehen.');
+        $opentitle = get_string('aufgabenbot_opentitle', 'local_ai_task_guide');
+        $this->assertStringContainsString('aria-label="' . $opentitle . '"', $launcher);
+        $this->assertStringContainsString('title="' . $opentitle . '"', $launcher);
+        $this->assertStringContainsString('aufgabenbot-icon', $launcher);
+        // The issue #29 visible title element was deliberately retired by the #92 fix.
+        $this->assertStringNotContainsString('aufgabenbot-launcher-title', $html);
     }
 
     /**
