@@ -16,12 +16,10 @@
 /**
  * Reactive mutations for the Aufgabenchat widget: the complete send/upload loop
  * (Issue #121). All state changes go through these mutations; the components turn
- * the resulting state changes into DOM updates via their watchers.
- *
- * The upload pipeline (image compression, single-page PDF rendering via bundled
- * pdf.js, data-URI conversion) and the send/error/lock handling are ported 1:1
- * from the legacy local_ai_task_guide/aufgabenbot module so the behaviour and the
- * "lebende Referenz" moo-bot.js algorithms stay identical.
+ * the resulting state changes into DOM updates via their watchers. This module
+ * holds only state transitions — the upload pipeline (script loading, PDF-to-JPEG
+ * rendering, image compression, data-URI conversion, error class) lives in
+ * {@see module:local_ai_task_guide/upload} (Issue #145).
  *
  * @module     local_ai_task_guide/mutations
  * @copyright  2026 Matthias Grünwald
@@ -32,6 +30,7 @@ import {call as fetchMany} from 'core/ajax';
 import {addNotification} from 'core/notification';
 import {get_string as getString} from 'core/str';
 import {VIEW_MODES} from 'local_ai_task_guide/constants';
+import {processUploadFile, uploadErrorMessage} from 'local_ai_task_guide/upload';
 
 /**
  * Errorcode {@see send_message::execute()} throws while the Plenumsphase locks the
@@ -53,193 +52,8 @@ const PLENUMSPHASE_POLL_INTERVAL_MS = 5000;
  */
 const lockPollCmids = new Set();
 
-/** Upload-Modus value allowing PDF attachments, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
-const UPLOADMODE_FILES = 'files';
-
-/** Attachment type values, mirroring {@see \local_ai_task_guide\message}. */
-const ATTACHMENTTYPE_IMAGE = 'image';
-const ATTACHMENTTYPE_PDF = 'pdf';
-
-/** Images and rendered PDF pages are downscaled to at most this many pixels per side. */
-const MAX_IMAGE_DIMENSION_PX = 1920;
-
-/** JPEG re-encoding quality used for both compressed images and rendered PDF pages. */
-const IMAGE_JPEG_QUALITY = 0.85;
-
-/** PDF.js is shipped with the plugin so PDF uploads work without external CDN access. */
-const PDFJS_BASE_PATH = '/local/ai_task_guide/thirdparty/pdfjs';
-
-/** Maps {@see UploadError} kinds to their localized message string identifiers. */
-const UPLOAD_ERROR_STRINGKEYS = {
-    unsupportedtype: 'aufgabenbot_upload_error_unsupportedtype',
-    uploadnotallowed: 'aufgabenbot_upload_error_uploadnotallowed',
-    pdfnotallowed: 'aufgabenbot_upload_error_pdfnotallowed',
-    multipage: 'aufgabenbot_upload_error_multipage',
-    library: 'aufgabenbot_upload_error_pdflibrary',
-    processing: 'aufgabenbot_upload_error_processing',
-};
-
-/**
- * A typed, user-facing upload validation/processing error — mapped to a localized
- * message via {@see uploadErrorMessage} instead of carrying raw English text.
- */
-class UploadError extends Error {
-    /**
-     * @param {string} kind One of the keys of {@see UPLOAD_ERROR_STRINGKEYS}.
-     * @param {*} [data] Optional `{$a}` placeholder data for the localized message (e.g. page count).
-     */
-    constructor(kind, data = null) {
-        super(kind);
-        this.kind = kind;
-        this.data = data;
-    }
-}
-
-let pdfjsLoadPromise = null;
-
 /** Sequence counter for client-side placeholder message ids (unique per session). */
 let clientSeq = 0;
-
-/**
- * Load a classic script once.
- *
- * @param {string} url The script URL.
- * @returns {Promise<void>} resolves once the script has loaded.
- */
-const loadScript = (url) => new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    const define = window.define;
-    script.src = url;
-    script.async = true;
-    script.onload = () => {
-        window.define = define;
-        resolve();
-    };
-    script.onerror = () => {
-        window.define = define;
-        reject(new UploadError('library'));
-    };
-    window.define = undefined;
-    document.head.appendChild(script);
-});
-
-/**
- * Load the bundled pdf.js build and configure its bundled worker.
- *
- * @returns {Promise<object>} the pdf.js global object
- */
-const loadPdfJs = async() => {
-    if (window.pdfjsLib) {
-        return window.pdfjsLib;
-    }
-
-    if (!pdfjsLoadPromise) {
-        const baseUrl = PDFJS_BASE_PATH;
-        pdfjsLoadPromise = loadScript(`${baseUrl}/pdf.min.js`).then(() => {
-            if (!window.pdfjsLib) {
-                throw new UploadError('library');
-            }
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${baseUrl}/pdf.worker.min.js`;
-            return window.pdfjsLib;
-        });
-    }
-
-    return pdfjsLoadPromise;
-};
-
-/**
- * Resolve the localized message for an upload error.
- *
- * @param {UploadError} error The typed upload error.
- * @returns {Promise<string>} the localized message
- */
-const uploadErrorMessage = (error) => getString(UPLOAD_ERROR_STRINGKEYS[error.kind], 'local_ai_task_guide', error.data);
-
-/**
- * Convert a Blob into a `data:<mimetype>;base64,...` URI.
- *
- * @param {Blob} blob The blob to encode.
- * @returns {Promise<string>} the data URI
- */
-const blobToDataUri = (blob) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-});
-
-/**
- * Downscale (max 1920px per side) and re-encode an image file as a JPEG blob — mirrors the
- * "lebende Referenz" `moo-bot.js::_compressImage`.
- *
- * @param {File} file The image file to compress.
- * @returns {Promise<Blob>} the compressed JPEG blob
- */
-const compressImage = (file) => new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-
-    img.onload = () => {
-        URL.revokeObjectURL(url);
-
-        let width = img.naturalWidth;
-        let height = img.naturalHeight;
-        if (width > MAX_IMAGE_DIMENSION_PX || height > MAX_IMAGE_DIMENSION_PX) {
-            if (width >= height) {
-                height = Math.round(height * MAX_IMAGE_DIMENSION_PX / width);
-                width = MAX_IMAGE_DIMENSION_PX;
-            } else {
-                width = Math.round(width * MAX_IMAGE_DIMENSION_PX / height);
-                height = MAX_IMAGE_DIMENSION_PX;
-            }
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new UploadError('processing')), 'image/jpeg', IMAGE_JPEG_QUALITY);
-    };
-    img.onerror = () => reject(new UploadError('processing'));
-    img.src = url;
-});
-
-/**
- * Render the first page of a single-page PDF as a JPEG blob (max 1920px per side) via
- * bundled pdf.js. Mirrors the "lebende Referenz" `moo-bot.js::_pdfToJpeg`. Multi-page
- * PDFs are rejected outright.
- *
- * @param {File} file The PDF file to render.
- * @returns {Promise<Blob>} the rendered JPEG blob of the (single) page
- */
-const pdfToJpeg = async(file) => {
-    let pdfjsLib;
-    try {
-        pdfjsLib = await loadPdfJs();
-    } catch (error) {
-        throw new UploadError('library');
-    }
-
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
-    if (pdf.numPages > 1) {
-        throw new UploadError('multipage', pdf.numPages);
-    }
-
-    const page = await pdf.getPage(1);
-    const baseViewport = page.getViewport({scale: 1.0});
-    const scale = Math.min(MAX_IMAGE_DIMENSION_PX / baseViewport.width, MAX_IMAGE_DIMENSION_PX / baseViewport.height, 1.0);
-    const viewport = page.getViewport({scale});
-
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    await page.render({canvasContext: canvas.getContext('2d'), viewport}).promise;
-
-    return new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new UploadError('processing')), 'image/jpeg', IMAGE_JPEG_QUALITY);
-    });
-};
 
 /**
  * The Aufgabenchat mutations. Registered on the Reactive instance; dispatched by the
@@ -372,9 +186,10 @@ const mutations = {
     },
 
     /**
-     * Validate and process an uploaded/pasted/dropped file into the pending attachment
-     * state (compressed image or rendered single-page PDF as a data URI). Processing
-     * failures surface as a localized notification; the attachment state stays untouched.
+     * Turn an uploaded/pasted/dropped file into the pending attachment state
+     * (compressed image or rendered single-page PDF as a data URI) via the upload
+     * pipeline module (Issue #145). Processing failures surface as a localized
+     * notification; the attachment state stays untouched.
      *
      * @param {StateManager} stateManager The current state manager.
      * @param {File} file The selected file.
@@ -382,27 +197,13 @@ const mutations = {
     uploadAttachment: async function(stateManager, file) {
         const state = stateManager.state;
         try {
-            const isImage = file.type.startsWith('image/');
-            const isPdf = file.type === 'application/pdf';
-
-            if (!isImage && !isPdf) {
-                throw new UploadError('unsupportedtype');
-            }
-            if (isPdf && state.config.uploadmode !== UPLOADMODE_FILES) {
-                throw new UploadError('pdfnotallowed');
-            }
-
-            const blob = isPdf ? await pdfToJpeg(file) : await compressImage(file);
-            const datauri = await blobToDataUri(blob);
-
+            const attachment = await processUploadFile(file, state.config.uploadmode);
             stateManager.setReadOnly(false);
-            state.attachment.datauri = datauri;
-            state.attachment.attachmenttype = isPdf ? ATTACHMENTTYPE_PDF : ATTACHMENTTYPE_IMAGE;
+            state.attachment.datauri = attachment.datauri;
+            state.attachment.attachmenttype = attachment.attachmenttype;
             stateManager.setReadOnly(true);
         } catch (error) {
-            const message = error instanceof UploadError
-                ? await uploadErrorMessage(error)
-                : await getString('aufgabenbot_upload_error_processing', 'local_ai_task_guide');
+            const message = await uploadErrorMessage(error);
             addNotification({message, type: 'error'});
         }
     },
