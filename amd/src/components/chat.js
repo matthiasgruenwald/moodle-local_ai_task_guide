@@ -145,12 +145,16 @@ export default class extends BaseComponent {
      */
     _submitForm(event) {
         event.preventDefault();
+        if (this._sendingInProgress) {
+            return;
+        }
         const input = this.getElement(this.selectors.INPUT);
         const message = input.value.trim();
         const attachment = this.reactive.state.attachment;
         if (message === '' && attachment.datauri === '') {
             return;
         }
+        this._sendingInProgress = true;
         input.value = '';
         input.dispatchEvent(new Event('input'));
         this.reactive.dispatch('sendMessage', message);
@@ -164,6 +168,9 @@ export default class extends BaseComponent {
     _inputKeydown(event) {
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
+            if (this._sendingInProgress) {
+                return;
+            }
             this.getElement(this.selectors.FORM).requestSubmit();
         }
     }
@@ -193,13 +200,15 @@ export default class extends BaseComponent {
 
     /**
      * Show or remove the transient loading indicator at the bottom of the message list.
+     * Restores the input text when a send failed (lastMessage still set).
      *
      * @param {object} args The watcher arguments.
-     * @param {object} args.element The sending state ({active}).
+     * @param {object} args.element The sending state ({active, lastMessage}).
      */
     _updateSending({element}) {
         const container = this.getElement(this.selectors.MESSAGES);
         const existing = container.querySelector(this.selectors.LOADING);
+        const input = this.getElement(this.selectors.INPUT);
         if (element.active) {
             if (!existing) {
                 const li = document.createElement('li');
@@ -212,8 +221,17 @@ export default class extends BaseComponent {
                     + '</div></div>';
                 container.appendChild(li);
             }
+            input.disabled = true;
         } else {
+            this._sendingInProgress = false;
             existing?.remove();
+            input.disabled = false;
+            if (element.lastMessage !== '') {
+                if (input.value === '') {
+                    input.value = element.lastMessage;
+                    input.dispatchEvent(new Event('input'));
+                }
+            }
         }
         this._scrollToBottom();
     }

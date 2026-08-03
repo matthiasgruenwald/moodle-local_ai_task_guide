@@ -54,17 +54,6 @@ body.hasstickyfooter .local-ai-task-guide-aufgabenbot {
     cursor: pointer;
 }
 
-.local-ai-task-guide-aufgabenbot .aufgabenbot-launcher-title {
-    display: none;
-    max-width: 8rem;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 0.8125rem;
-    line-height: 1.2;
-    font-weight: bold;
-}
-
 .local-ai-task-guide-aufgabenbot .aufgabenbot-icon {
     display: inline-block;
     width: 7rem;

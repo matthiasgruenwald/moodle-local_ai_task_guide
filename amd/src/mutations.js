@@ -278,6 +278,7 @@ const mutations = {
             attachment,
         });
         state.sending.active = true;
+        state.sending.lastMessage = message;
         state.attachment.datauri = '';
         state.attachment.attachmenttype = '';
         stateManager.setReadOnly(true);
@@ -313,6 +314,7 @@ const mutations = {
 
         stateManager.setReadOnly(false);
         state.sending.active = false;
+        state.sending.lastMessage = '';
         state.messages.add(result.botmessage);
         stateManager.setReadOnly(true);
         mutations.incrementUsage(stateManager);

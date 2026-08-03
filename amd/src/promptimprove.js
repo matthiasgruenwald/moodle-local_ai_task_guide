@@ -66,8 +66,10 @@ export const init = () => {
         syncButtonState(prompt, button);
         prompt.addEventListener('input', () => syncButtonState(prompt, button));
 
-        button.addEventListener('click', () => {
-            wrapper.classList.add('is-loading');
-        });
+        if (form) {
+            form.addEventListener('submit', () => {
+                wrapper.classList.add('is-loading');
+            });
+        }
     });
 };
