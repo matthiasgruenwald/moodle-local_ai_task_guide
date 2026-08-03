@@ -323,8 +323,8 @@ const mutations = {
     /**
      * Increment the daily usage counter by one — dispatched on the sendMessage success
      * path (Issue #123). The usageinfo component's watcher turns the new value into the
-     * displayed counter and locks input/send once the limit is reached; the lockoverlay
-     * component re-derives the control state from the same config change.
+     * displayed counter; the inputgate component (single owner of the controls'
+     * disabled state, Issue #141) re-derives it from the same config change.
      *
      * @param {StateManager} stateManager The current state manager.
      */

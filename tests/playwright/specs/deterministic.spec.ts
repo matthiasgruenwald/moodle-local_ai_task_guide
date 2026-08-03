@@ -576,6 +576,12 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
             await expect(usage).toHaveClass(/text-danger/);
             await expect(input).toBeDisabled();
             await expect(send).toBeDisabled();
+
+            // Issue #141: kein verzoegertes Re-Enable nach dem letzten
+            // Sendevorgang — die Sperre durch das Limit bleibt stabil.
+            await page.waitForTimeout(500);
+            await expect(input).toBeDisabled();
+            await expect(send).toBeDisabled();
         } finally {
             await context.close();
         }
@@ -599,6 +605,7 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
             await expect(overlay).toBeVisible({timeout: 30000});
             await expect(panel).toHaveAttribute('data-locked', '1', {timeout: 30000});
             await expect(page.locator(SEL.input).first()).toBeDisabled();
+            await expect(page.locator(SEL.send).first()).toBeDisabled();
             // Verlauf bleibt im DOM, ist aber vollstaendig verdeckt.
             await expect(page.locator(SEL.messageItem)).toHaveCount(messagesBefore);
 
@@ -607,6 +614,7 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
             await expect(overlay).toBeHidden({timeout: 30000});
             await expect(panel).toHaveAttribute('data-locked', '0', {timeout: 30000});
             await expect(page.locator(SEL.input).first()).toBeEnabled();
+            await expect(page.locator(SEL.send).first()).toBeEnabled();
         } finally {
             await ensureUnlocked(browser, CMID).catch(() => undefined);
             await context.close();

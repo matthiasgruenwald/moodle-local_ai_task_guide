@@ -15,7 +15,9 @@
 
 /**
  * Lock-overlay component (Issue #122): turns the reactive config.locked state into
- * the Plenumsphase lock overlay and the enabled/disabled state of the chat controls.
+ * the Plenumsphase lock overlay. Since Issue #141 it stays a pure overlay — the
+ * enabled/disabled state of the chat controls is owned solely by the inputgate
+ * component.
  *
  * The overlay covers the whole panel — including the messages already rendered into
  * it this session — instead of merely disabling the input ("kein Teil-Zugriff", 1:1
@@ -36,32 +38,19 @@ export default class extends BaseComponent {
         this.name = 'aufgabenbot_lockoverlay';
         this.selectors = {
             PANEL: '[data-region="aufgabenbot-panel"]',
-            INPUT: '[data-region="aufgabenbot-input"]',
-            SEND: '[data-action="aufgabenbot-send"]',
-            UPLOAD_BUTTON: '[data-action="aufgabenbot-upload"]',
             LOCK_OVERLAY: '[data-region="aufgabenbot-lock-overlay"]',
         };
     }
 
     getWatchers() {
         return [
-            {watch: 'config:updated', handler: this._updateLock},
-            {watch: 'sending:updated', handler: this._refreshControls},
+            {watch: 'config:updated', handler: this._applyOverlay},
         ];
     }
 
     stateReady() {
         this._applyOverlay();
-        this._refreshControls();
         this.reactive.dispatch('refreshLockStatus');
-    }
-
-    /**
-     * Reflect a config change: overlay visibility, panel lock marker and control state.
-     */
-    _updateLock() {
-        this._applyOverlay();
-        this._refreshControls();
     }
 
     /**
@@ -77,21 +66,5 @@ export default class extends BaseComponent {
         if (panel) {
             panel.dataset.locked = locked ? '1' : '0';
         }
-    }
-
-    /**
-     * Enable/disable the chat controls based on lock, daily limit and in-flight send.
-     */
-    _refreshControls() {
-        const config = this.reactive.state.config;
-        const sending = this.reactive.state.sending;
-        const atLimit = config.dailylimit > 0 && config.dailyused >= config.dailylimit;
-        const disabled = config.locked || atLimit || sending.active;
-        [this.selectors.INPUT, this.selectors.SEND, this.selectors.UPLOAD_BUTTON].forEach((selector) => {
-            const control = this.getElement(selector);
-            if (control) {
-                control.disabled = disabled;
-            }
-        });
     }
 }

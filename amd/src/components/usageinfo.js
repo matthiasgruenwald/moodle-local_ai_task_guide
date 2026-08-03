@@ -15,13 +15,12 @@
 
 /**
  * Usage-info component (Issue #123): turns the reactive config.dailyused state into
- * the displayed Tageszähler and locks input/send once the daily limit is reached.
- * Ported 1:1 from the legacy local_ai_task_guide/aufgabenbot incrementUsageCounter.
+ * the displayed Tageszähler. Since Issue #141 it is display-only — the
+ * enabled/disabled state of the controls (lock, limit and in-flight send combined)
+ * is owned solely by the inputgate component.
  *
  * The counter rises through the incrementUsage mutation on the sendMessage success
- * path; the authoritative enabled/disabled state of the controls (lock, limit and
- * in-flight send combined) stays with the lockoverlay component, so this watcher
- * only ever disables at the limit and never re-enables on its own.
+ * path.
  *
  * @module     local_ai_task_guide/components/usageinfo
  * @copyright  2026 Matthias Grünwald
@@ -37,8 +36,6 @@ export default class extends BaseComponent {
         this.name = 'aufgabenbot_usageinfo';
         this.selectors = {
             USAGE_INFO: '[data-region="aufgabenbot-usage-info"]',
-            INPUT: '[data-region="aufgabenbot-input"]',
-            SEND: '[data-action="aufgabenbot-send"]',
         };
     }
 
@@ -49,7 +46,7 @@ export default class extends BaseComponent {
     }
 
     /**
-     * Reflect a config change: render the counter and lock the controls at the limit.
+     * Reflect a config change: render the counter.
      *
      * @param {object} args The watcher arguments.
      * @param {object} args.element The config state.
@@ -67,16 +64,5 @@ export default class extends BaseComponent {
         usageEl.textContent = await getString('aufgabenbot_usage_info', 'local_ai_task_guide', {used, limit});
         usageEl.classList.toggle('text-danger', atLimit);
         usageEl.classList.toggle('text-muted', !atLimit);
-
-        if (atLimit) {
-            const input = this.getElement(this.selectors.INPUT);
-            const send = this.getElement(this.selectors.SEND);
-            if (input) {
-                input.disabled = true;
-            }
-            if (send) {
-                send.disabled = true;
-            }
-        }
     }
 }

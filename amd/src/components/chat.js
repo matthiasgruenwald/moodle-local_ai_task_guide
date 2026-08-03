@@ -221,11 +221,9 @@ export default class extends BaseComponent {
                     + '</div></div>';
                 container.appendChild(li);
             }
-            input.disabled = true;
         } else {
             this._sendingInProgress = false;
             existing?.remove();
-            input.disabled = false;
             if (element.lastMessage !== '') {
                 if (input.value === '') {
                     input.value = element.lastMessage;

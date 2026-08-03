@@ -15,7 +15,8 @@
 
 /**
  * Reactive initialization for the Aufgabenchat widget: loads the initial state
- * via AJAX and creates the Reactive instance with a chat component.
+ * via AJAX and creates the Reactive instance with the chat, lock-overlay,
+ * input-gate, usage-info and view-mode components.
  *
  * @module     local_ai_task_guide/reactive_init
  * @copyright  2026 Matthias Grünwald
@@ -26,6 +27,7 @@ import {Reactive} from 'core/reactive';
 import {call as fetchMany} from 'core/ajax';
 import {dispatchEvent} from 'core/event_dispatcher';
 import Chat from 'local_ai_task_guide/components/chat';
+import Inputgate from 'local_ai_task_guide/components/inputgate';
 import LockOverlay from 'local_ai_task_guide/components/lockoverlay';
 import Usageinfo from 'local_ai_task_guide/components/usageinfo';
 import Viewmode from 'local_ai_task_guide/components/viewmode';
@@ -136,6 +138,11 @@ export const init = async(cmid) => {
     });
 
     new LockOverlay({
+        element: root,
+        reactive,
+    });
+
+    new Inputgate({
         element: root,
         reactive,
     });
