@@ -324,4 +324,24 @@ final class get_initial_state_test extends \advanced_testcase {
         $this->expectException(\moodle_exception::class);
         get_initial_state::execute($cmid);
     }
+
+    /**
+     * A hidden activity refuses the start state, even with an active profile and
+     * capability — no second access channel (PRD: "must use Moodle visibility and
+     * availability rules"). As with {@see send_message}, Moodle's own
+     * {@see \core_external\external_api::validate_context()} rejects a hidden
+     * activity before the plugin's {@see \local_ai_task_guide\aufgabenbot::gate()}
+     * is reached.
+     */
+    public function test_rejected_when_activity_is_hidden(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', ['course' => $course->id, 'visible' => 0]);
+        $this->activate_profile_for((int) $page->cmid);
+        $this->enrol_and_login_student($course);
+
+        $this->expectException(\require_login_exception::class);
+        $this->expectExceptionMessageMatches('/hidden/i');
+        get_initial_state::execute((int) $page->cmid);
+    }
 }

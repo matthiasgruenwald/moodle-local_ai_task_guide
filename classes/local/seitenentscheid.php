@@ -128,13 +128,24 @@ class seitenentscheid {
             return new self(false, false, false, null);
         }
 
-        $profile = aufgabenprofil::get_for_cmid((int) $cm->id);
         $context = context_module::instance($cm->id);
 
-        $showaufgabenbot = $profile !== null
-            && $profile->is_active()
-            && aufgabenbot::is_activity_accessible_for($cm, $userid)
-            && aufgabenbot::can_use($context);
+        // The single "Aufgabenbot nutzbar?" gate (issue #149) decides showaufgabenbot
+        // and hands over the active profile. A denial (missing capability, missing/draft
+        // profile or inaccessible activity) surfaces as an exception and simply means
+        // "do not show the bot" for the page decision — the other surfaces are computed
+        // independently below. Anything that is not one of the gate's two denial
+        // exceptions is a real error and is rethrown so the Fehlerschott reports it.
+        try {
+            $profile = aufgabenbot::gate($cm, $userid);
+            $showaufgabenbot = true;
+        } catch (\moodle_exception $e) {
+            if (!$e instanceof \required_capability_exception && $e->errorcode !== 'aufgabenbot_error_noaccess') {
+                throw $e;
+            }
+            $profile = aufgabenprofil::get_for_cmid((int) $cm->id);
+            $showaufgabenbot = false;
+        }
 
         $showconfigicon = has_capability('local/ai_task_guide:manageprofile', $context, $userid);
 

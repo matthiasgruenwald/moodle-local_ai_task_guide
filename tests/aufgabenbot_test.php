@@ -15,10 +15,13 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Unit tests for the Aufgabenbot visibility resolution.
+ * Unit tests for the single "Aufgabenbot nutzbar?" gate (issue #149).
  *
- * Covers acceptance criterion "Bot erscheint nur bei aktivem Profil; verschwindet
- * bei draft, bei nicht sichtbarer/verfuegbarer Aktivitaet" from issue #3.
+ * Covers the acceptance criterion "Bot erscheint nur bei aktivem Profil;
+ * verschwindet bei draft, bei nicht sichtbarer/verfuegbarer Aktivitaet"
+ * (issue #3) plus the capability gate ("Capability local/ai_task_guide:use
+ * korrekt durchgesetzt") for every denial the consumers can hit: aktiv/draft,
+ * versteckte Aktivität, fehlende Capability.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -43,22 +46,23 @@ final class aufgabenbot_test extends \advanced_testcase {
     }
 
     /**
-     * Create a course, a visible page activity in it, and a student enrolled in the course.
+     * Create a course, a page activity in it, and a user enrolled with the given role.
      *
+     * @param string $role The enrolment role shortname.
      * @param array $moduleoverrides Overrides for create_module() (e.g. 'visible' => 0).
-     * @return array{0: \stdClass, 1: \cm_info, 2: \stdClass} course, cm_info, student
+     * @return array{0: \stdClass, 1: \cm_info, 2: \stdClass} course, cm_info, user
      */
-    private function create_course_with_activity_and_student(array $moduleoverrides = []): array {
+    private function create_course_with_activity_and_user(string $role = 'student', array $moduleoverrides = []): array {
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         $page = $generator->create_module('page', array_merge(['course' => $course->id], $moduleoverrides));
-        $student = $generator->create_user();
-        $generator->enrol_user($student->id, $course->id, 'student');
+        $user = $generator->create_user();
+        $generator->enrol_user($user->id, $course->id, $role);
 
-        $modinfo = get_fast_modinfo($course, $student->id);
+        $modinfo = get_fast_modinfo($course, $user->id);
         $cm = $modinfo->get_cm($page->cmid);
 
-        return [$course, $cm, $student];
+        return [$course, $cm, $user];
     }
 
     /**
@@ -79,66 +83,87 @@ final class aufgabenbot_test extends \advanced_testcase {
     }
 
     /**
-     * No Aufgabenprofil at all -> bot is not visible, regardless of activity visibility.
+     * No Aufgabenprofil at all -> the gate denies with noaccess.
      */
-    public function test_bot_hidden_when_no_profile_exists(): void {
-        [, $cm, $student] = $this->create_course_with_activity_and_student();
+    public function test_gate_denies_when_no_profile_exists(): void {
+        [, $cm, $user] = $this->create_course_with_activity_and_user();
+        $this->setUser($user);
 
-        $this->assertFalse(aufgabenbot::has_active_profile((int) $cm->id));
-        $this->assertFalse(aufgabenbot::is_visible_for($cm, (int) $student->id));
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_noaccess', 'local_ai_task_guide'), '/') . '/'
+        );
+        aufgabenbot::gate($cm, (int) $user->id);
     }
 
     /**
-     * A draft Aufgabenprofil keeps the bot hidden (Acceptance criterion: "verschwindet bei draft").
+     * A draft Aufgabenprofil keeps the bot unusable (Acceptance criterion: "verschwindet bei draft").
      */
-    public function test_bot_hidden_when_profile_is_draft(): void {
-        [, $cm, $student] = $this->create_course_with_activity_and_student();
-
+    public function test_gate_denies_when_profile_is_draft(): void {
+        [, $cm, $user] = $this->create_course_with_activity_and_user();
         $profile = new aufgabenprofil(0, (object) ['cmid' => $cm->id, 'title' => 'Entwurf']);
         $profile->create();
+        $this->setUser($user);
 
-        $this->assertSame(aufgabenprofil::STATUS_DRAFT, $profile->get('status'));
-        $this->assertFalse(aufgabenbot::has_active_profile((int) $cm->id));
-        $this->assertFalse(aufgabenbot::is_visible_for($cm, (int) $student->id));
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_noaccess', 'local_ai_task_guide'), '/') . '/'
+        );
+        aufgabenbot::gate($cm, (int) $user->id);
     }
 
     /**
-     * An active Aufgabenprofil on a visible/available activity makes the bot visible.
+     * An active Aufgabenprofil on a visible/available activity passes the gate
+     * and hands back exactly that profile.
      */
-    public function test_bot_visible_when_profile_active_and_activity_accessible(): void {
-        [, $cm, $student] = $this->create_course_with_activity_and_student();
-        $this->activate_profile_for((int) $cm->id);
-
-        $this->assertTrue(aufgabenbot::has_active_profile((int) $cm->id));
-        $this->assertTrue($cm->uservisible);
-        $this->assertTrue(aufgabenbot::is_visible_for($cm, (int) $student->id));
-    }
-
-    /**
-     * An active profile on a hidden activity must not show the bot — no second access channel
-     * (PRD: "must use Moodle visibility and availability rules").
-     */
-    public function test_bot_hidden_when_activity_is_hidden_despite_active_profile(): void {
-        [, $cm, $student] = $this->create_course_with_activity_and_student(['visible' => 0]);
-        $this->activate_profile_for((int) $cm->id);
-
-        $this->assertTrue(aufgabenbot::has_active_profile((int) $cm->id));
-        $this->assertFalse($cm->uservisible);
-        $this->assertFalse(aufgabenbot::is_visible_for($cm, (int) $student->id));
-    }
-
-    /**
-     * Returning an active profile to draft hides the bot again, but keeps the profile data
-     * (PRD story 18 / CONTEXT.md "Profilstatus").
-     */
-    public function test_bot_disappears_after_deactivation_but_profile_data_persists(): void {
-        [, $cm, $student] = $this->create_course_with_activity_and_student();
+    public function test_gate_passes_and_returns_the_active_profile(): void {
+        [, $cm, $user] = $this->create_course_with_activity_and_user();
         $profile = $this->activate_profile_for((int) $cm->id);
-        $this->assertTrue(aufgabenbot::is_visible_for($cm, (int) $student->id));
+        $this->setUser($user);
+
+        $gated = aufgabenbot::gate($cm, (int) $user->id);
+
+        $this->assertSame((int) $profile->get('id'), (int) $gated->get('id'));
+        $this->assertSame((int) $cm->id, (int) $gated->get('cmid'));
+        $this->assertTrue($gated->is_active());
+    }
+
+    /**
+     * An active profile on a hidden activity must not pass the gate — no second access
+     * channel (PRD: "must use Moodle visibility and availability rules").
+     */
+    public function test_gate_denies_hidden_activity_despite_active_profile(): void {
+        [, $cm, $user] = $this->create_course_with_activity_and_user('student', ['visible' => 0]);
+        $this->activate_profile_for((int) $cm->id);
+        $this->setUser($user);
+        $this->assertFalse($cm->uservisible);
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_noaccess', 'local_ai_task_guide'), '/') . '/'
+        );
+        aufgabenbot::gate($cm, (int) $user->id);
+    }
+
+    /**
+     * Returning an active profile to draft closes the gate again, but keeps the profile
+     * data (PRD story 18 / CONTEXT.md "Profilstatus").
+     */
+    public function test_gate_denies_after_deactivation_but_profile_data_persists(): void {
+        [, $cm, $user] = $this->create_course_with_activity_and_user();
+        $profile = $this->activate_profile_for((int) $cm->id);
+        $this->setUser($user);
+        $this->assertInstanceOf(aufgabenprofil::class, aufgabenbot::gate($cm, (int) $user->id));
 
         $profile->deactivate();
 
-        $this->assertFalse(aufgabenbot::is_visible_for($cm, (int) $student->id));
+        try {
+            aufgabenbot::gate($cm, (int) $user->id);
+            $this->fail('The gate must deny after the profile was deactivated.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('aufgabenbot_error_noaccess', $e->errorcode);
+        }
+
         $reloaded = aufgabenprofil::get_for_cmid((int) $cm->id);
         $this->assertNotNull($reloaded);
         $this->assertSame(aufgabenprofil::STATUS_DRAFT, $reloaded->get('status'));
@@ -146,24 +171,59 @@ final class aufgabenbot_test extends \advanced_testcase {
     }
 
     /**
-     * A teacher (with editing capability) on a visible activity is also gated by the same rules:
-     * the resolver itself does not special-case roles — capability enforcement happens at the
-     * external function/hook layer (Acceptance criterion: "Capability local/ai_task_guide:use
+     * Issue #46 HITL finding: a non-editing teacher holding only `viewstudentchats`
+     * (not `use`) passes the gate via the capability OR-condition (issue #22).
+     */
+    public function test_gate_passes_for_teacher_with_only_viewstudentchats_capability(): void {
+        [, $cm, $teacher] = $this->create_course_with_activity_and_user('teacher');
+        $this->activate_profile_for((int) $cm->id);
+        $this->setUser($teacher);
+
+        $context = \context_module::instance($cm->id);
+        $this->assertFalse(has_capability('local/ai_task_guide:use', $context));
+        $this->assertTrue(has_capability('local/ai_task_guide:viewstudentchats', $context));
+
+        $this->assertInstanceOf(aufgabenprofil::class, aufgabenbot::gate($cm, (int) $teacher->id));
+    }
+
+    /**
+     * A user without any of the three capabilities fails the gate with a
+     * capability exception (Acceptance criterion: "Capability local/ai_task_guide:use
      * korrekt durchgesetzt").
      */
-    public function test_visibility_resolution_is_role_agnostic_and_relies_on_uservisible(): void {
-        $generator = $this->getDataGenerator();
-        $course = $generator->create_course();
-        $page = $generator->create_module('page', ['course' => $course->id]);
-        $teacher = $generator->create_user();
-        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+    public function test_gate_denies_missing_capability_with_required_capability_exception(): void {
+        global $DB;
 
-        $this->activate_profile_for($page->cmid);
+        [, $cm, $user] = $this->create_course_with_activity_and_user();
+        $this->activate_profile_for((int) $cm->id);
+        $this->setUser($user);
 
-        $modinfo = get_fast_modinfo($course, $teacher->id);
-        $cm = $modinfo->get_cm($page->cmid);
+        $context = \context_module::instance($cm->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('local/ai_task_guide:use', CAP_PROHIBIT, $roleid, $context->id, true);
+        accesslib_clear_all_caches_for_unit_testing();
 
-        $this->assertTrue(aufgabenbot::is_visible_for($cm, (int) $teacher->id));
+        $this->expectException(\required_capability_exception::class);
+        aufgabenbot::gate($cm, (int) $user->id);
+    }
+
+    /**
+     * The capability check comes first: without the capability the gate throws the
+     * capability exception even when there is no profile at all.
+     */
+    public function test_gate_capability_denial_takes_precedence_over_missing_profile(): void {
+        global $DB;
+
+        [, $cm, $user] = $this->create_course_with_activity_and_user();
+        $this->setUser($user);
+
+        $context = \context_module::instance($cm->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('local/ai_task_guide:use', CAP_PROHIBIT, $roleid, $context->id, true);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $this->expectException(\required_capability_exception::class);
+        aufgabenbot::gate($cm, (int) $user->id);
     }
 
     /**

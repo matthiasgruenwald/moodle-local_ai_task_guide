@@ -28,57 +28,68 @@ use cm_info;
 use context;
 
 /**
- * Aufgabenbot: pure resolution logic deciding when the bot appears for a user.
+ * Aufgabenbot: the single gate deciding whether the bot is usable for a user.
  *
  * Deliberately a deep, narrowly-scoped module (PRD Testing Decisions: "prefer
- * deep, testable modules") so visibility rules can be unit-tested without
- * rendering or AJAX plumbing. Combines two independent gates documented in
- * Issue #3 / CONTEXT.md "Aufgabenbot":
+ * deep, testable modules") so the access rule can be unit-tested without
+ * rendering or AJAX plumbing. Issue #149 consolidates the "Aufgabenbot
+ * nutzbar?" decision into one public gate, {@see gate()}, combining the three
+ * conditions that previously lived scattered across the page decision and the
+ * webservices (Issue #3 / CONTEXT.md "Aufgabenbot"):
  *
- * 1. The Aufgabenprofil for the activity must exist and be `active`
+ * 1. The capabilities allow using the bot ({@see can_use()}).
+ * 2. The Aufgabenprofil for the activity exists and is `active`
  *    (aufgabenprofil::is_active(), guarded against empty prompt by #2's
  *    activate() state machine).
- * 2. Moodle visibility/availability must allow the user to access the
- *    activity (cm_info::uservisible) — "keine zweite Zugangsschiene" (PRD
+ * 3. Moodle visibility/availability allows the user to access the activity
+ *    (cm_info::uservisible) — "keine zweite Zugangsschiene" (PRD
  *    Implementation Decisions: "must use Moodle visibility and availability
  *    rules. If a student cannot access the activity, they cannot access the
  *    Aufgabenbot").
+ *
+ * The Plenumsphase lock is deliberately NOT part of this gate — it stays a
+ * separate read predicate on the send/write path (issue #140), so the start
+ * state can report the lock instead of denying access.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class aufgabenbot {
     /**
-     * Whether the Aufgabenbot is visible/usable for the given user on the given activity.
+     * The single "Aufgabenbot nutzbar?" gate (issue #149): resolves capability,
+     * active profile and Moodle visibility in one decision and, on success,
+     * hands back the active Aufgabenprofil.
      *
-     * Both gates are required: an active profile alone is not enough if the
-     * activity is hidden/unavailable to the user, and a visible activity alone
-     * is not enough without an active profile (Acceptance criterion: "Bot
-     * erscheint nur bei aktivem Profil; verschwindet bei draft, bei nicht
-     * sichtbarer/verfuegbarer Aktivitaet").
+     * All consumers — the Seitenentscheid, the start-state webservice and the
+     * send webservice — use exclusively this gate, so a change to the access
+     * rule touches exactly this one place. Fails with the same exceptions the
+     * consumers previously raised themselves: a missing capability yields a
+     * {@see \required_capability_exception} (checked first, mirroring the
+     * prior capability-first order), a missing/draft profile or an
+     * inaccessible activity yields `aufgabenbot_error_noaccess`.
      *
      * @param cm_info $cm The course module / activity to check.
-     * @param int $userid The user id to check visibility for.
-     * @return bool True if the Aufgabenbot should be shown/usable for this user on this activity.
+     * @param int $userid The user id to check usability for.
+     * @return aufgabenprofil The active Aufgabenprofil when the bot is usable.
+     * @throws \required_capability_exception When the user lacks the capabilities to use the bot.
+     * @throws \moodle_exception When there is no active profile or the activity is not accessible.
      */
-    public static function is_visible_for(cm_info $cm, int $userid): bool {
-        if (!self::has_active_profile((int) $cm->id)) {
-            return false;
+    public static function gate(cm_info $cm, int $userid): aufgabenprofil {
+        $context = \context_module::instance($cm->id);
+        if (!self::can_use($context)) {
+            throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
         }
 
-        return self::is_activity_accessible_for($cm, $userid);
-    }
+        $profile = aufgabenprofil::get_for_cmid((int) $cm->id);
+        if ($profile === null || !$profile->is_active()) {
+            throw new \moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');
+        }
 
-    /**
-     * Whether an active Aufgabenprofil exists for the given activity.
-     *
-     * @param int $cmid The course module id.
-     * @return bool True if an Aufgabenprofil exists and is active.
-     */
-    public static function has_active_profile(int $cmid): bool {
-        $profile = aufgabenprofil::get_for_cmid($cmid);
+        if (!self::is_activity_accessible_for($cm, $userid)) {
+            throw new \moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');
+        }
 
-        return $profile !== null && $profile->is_active();
+        return $profile;
     }
 
     /**
@@ -94,7 +105,7 @@ class aufgabenbot {
      * @param int $userid The user id to check visibility for.
      * @return bool True if the user can access the activity.
      */
-    public static function is_activity_accessible_for(cm_info $cm, int $userid): bool {
+    private static function is_activity_accessible_for(cm_info $cm, int $userid): bool {
         // The cm_info is always resolved for a specific user (defaults to $USER); guard against
         // accidentally checking a cm_info that was resolved for a different user.
         if ((int) $cm->get_modinfo()->get_user_id() !== $userid) {
@@ -115,7 +126,8 @@ class aufgabenbot {
      * {@see \local_ai_task_guide\external\send_message} and
      * {@see \local_ai_task_guide\external\get_plenumsphase_status} enforced
      * only `use`, so a teacher saw the widget but got "nopermissions" trying
-     * to actually chat with it.
+     * to actually chat with it. Kept public because the Plenumsphase status
+     * webservice (out of scope of the #149 gate) gates on the capability alone.
      *
      * @param context $context The activity's module context.
      * @return bool True if the capabilities allow using the Aufgabenbot.

@@ -102,13 +102,13 @@ class send_message extends external_api {
      *
      * Enforces, in order: parameter validation/sanitizing, Moodle context
      * validation (sesskey is checked by the AJAX/webservice layer for
-     * state-changing requests), the {@see aufgabenbot::can_use()} capability gate
-     * (students hold `use`; teachers with `manageprofile`/`viewstudentchats` may
-     * also chat with the bot in their own role, issue #22), the Aufgabenbot
-     * visibility gate (active profile + Moodle visibility/availability —
-     * "keine zweite Zugangsschiene"), non-empty/length-bounded input, and — for
-     * teachers — the context length capped into [1, {@see MAX_CONTEXT_LENGTH}]
-     * (issue #147).
+     * state-changing requests), the single {@see aufgabenbot::gate()} decision
+     * (capability — students hold `use`, teachers with `manageprofile`/
+     * `viewstudentchats` may also chat with the bot in their own role, issue
+     * #22/#46 — plus active profile and Moodle visibility/availability, "keine
+     * zweite Zugangsschiene", issue #149), non-empty/length-bounded input, and
+     * — for teachers — the context length capped into
+     * [1, {@see MAX_CONTEXT_LENGTH}] (issue #147).
      *
      * @param int $cmid The course module id of the activity.
      * @param string $message The text message to send.
@@ -155,20 +155,10 @@ class send_message extends external_api {
             ? self::cap_context_length($contextlength)
             : self::DEFAULT_CONTEXT_LENGTH;
 
-        if (!aufgabenbot::can_use($context)) {
-            throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
-        }
-
-        if (!aufgabenbot::is_visible_for($cm, (int) $USER->id)) {
-            throw new moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');
-        }
-
-        $profile = aufgabenprofil::get_for_cmid($cm->id);
-        if ($profile === null) {
-            // Defensive: aufgabenbot::is_visible_for() already checked this, but
-            // never trust a re-fetch to be guaranteed non-null under concurrent edits.
-            throw new moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');
-        }
+        // The single "Aufgabenbot nutzbar?" gate (issue #149): capability, active
+        // profile and Moodle visibility in one decision that hands over the
+        // Aufgabenprofil — the previous defensive re-fetch is gone with it.
+        $profile = aufgabenbot::gate($cm, (int) $USER->id);
 
         // Plenumsphase (issue #7, #140): the actual security boundary — "Schüler
         // können während Sperre nicht senden/lesen". The widget's lock overlay is

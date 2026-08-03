@@ -279,8 +279,8 @@ final class send_message_test extends \advanced_testcase {
      *
      * Moodle's own {@see \core_external\external_api::validate_context()} already rejects access
      * to a hidden activity (`require_login_exception`, "Activity is hidden") before the plugin's
-     * own {@see \local_ai_task_guide\aufgabenbot::is_visible_for()} gate is ever reached — i.e.
-     * there genuinely is no second access channel, enforced even earlier than the plugin's gate.
+     * own {@see \local_ai_task_guide\aufgabenbot::gate()} is ever reached — i.e. there genuinely
+     * is no second access channel, enforced even earlier than the plugin's gate.
      */
     public function test_message_rejected_when_activity_is_hidden(): void {
         [$course, $cmid] = $this->create_course_with_activity(['visible' => 0]);

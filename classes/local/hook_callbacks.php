@@ -45,10 +45,11 @@ class hook_callbacks {
     /**
      * Inject the Aufgabenbot widget into the footer of activity pages with an active Aufgabenprofil.
      *
-     * Both gates from aufgabenbot::is_visible_for() apply: an active profile is
-     * required AND the activity must be visible/available to the current user
-     * (Acceptance criterion: "Bot erscheint nur bei aktivem Profil; verschwindet
-     * bei draft, bei nicht sichtbarer/verfuegbarer Aktivitaet").
+     * The single aufgabenbot::gate() decision (issue #149) applies via the
+     * Seitenentscheid: the capability, an active profile AND the activity being
+     * visible/available to the current user (Acceptance criterion: "Bot erscheint
+     * nur bei aktivem Profil; verschwindet bei draft, bei nicht
+     * sichtbarer/verfuegbarer Aktivitaet").
      *
      * Fehlerschott: every error is caught, reported via debugging() and the
      * page renders normally without the Aufgabenbot surface (issue #110).

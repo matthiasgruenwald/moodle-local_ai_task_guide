@@ -31,12 +31,10 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\aufgabenbot;
-use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 use local_ai_task_guide\message_limit;
-use moodle_exception;
 
 /**
  * get_initial_state: hands the Aufgabenchat widget everything it needs to render
@@ -70,30 +68,27 @@ class get_initial_state extends external_api {
      *
      * Enforces, in order: parameter validation, Moodle context validation (which
      * already rejects hidden/inaccessible activities — "keine zweite Zugangsschiene"),
-     * the {@see aufgabenbot::can_use()} capability gate, and an active Aufgabenprofil
-     * (the widget only ever exists for an active profile). Reports the Plenumsphase
-     * lock status instead of throwing on it.
+     * and the single {@see aufgabenbot::gate()} decision (capability, active
+     * Aufgabenprofil and Moodle visibility, issue #149 — the widget only ever
+     * exists for an active profile). Reports the Plenumsphase lock status
+     * instead of throwing on it.
      *
      * @param int $cmid The course module id of the activity.
      * @return array The start state: identity, lock status, upload mode, daily limit,
      *               context-length default and the existing messages.
      */
     public static function execute(int $cmid): array {
-        global $USER, $PAGE;
+        global $DB, $USER, $PAGE;
 
         ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
 
         $context = context_module::instance($cmid);
         self::validate_context($context);
 
-        if (!aufgabenbot::can_use($context)) {
-            throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
-        }
+        $cmrecord = $DB->get_record('course_modules', ['id' => $cmid], 'id, course', MUST_EXIST);
+        $cm = get_fast_modinfo($cmrecord->course, (int) $USER->id)->get_cm($cmid);
 
-        $profile = aufgabenprofil::get_for_cmid($cmid);
-        if ($profile === null || !$profile->is_active()) {
-            throw new moodle_exception('aufgabenbot_error_noaccess', 'local_ai_task_guide');
-        }
+        $profile = aufgabenbot::gate($cm, (int) $USER->id);
 
         $title = trim((string) $profile->get('title'));
         $hint = trim((string) $profile->get('opener'));
