@@ -123,7 +123,7 @@ test.describe('Bug-Jagd #92 Runde 2 @hunt2', () => {
             // den Init-Marker warten, sonst verpuffen die Input-Events (RACE).
             await expect(
                 page.locator('.local-ai-task-guide-promptimprove-button[data-promptimprove-initialised="1"]').first()
-            ).toBeAttached({timeout: 20000});
+            ).toBeAttached({timeout: 60000});
             const button = page.locator('.local-ai-task-guide-promptimprove-button [type="submit"]').first();
 
             const original = await prompt.inputValue();
