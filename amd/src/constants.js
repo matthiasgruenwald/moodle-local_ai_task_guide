@@ -15,9 +15,9 @@
 
 /**
  * Shared constants of the Aufgabenchat widget frontend: view modes, dock
- * modes, the body-class mapping, the widget selectors and the reactive event
- * name. Exactly one place for these strings so the consuming modules cannot
- * drift (Issue #144).
+ * modes, the body classes, the widget selectors, the reactive event name and
+ * the sender/attachment-type vocabulary. Exactly one place for these strings
+ * so the consuming modules cannot drift (Issue #144, Issue #153).
  *
  * @module     local_ai_task_guide/constants
  * @copyright  2026 Matthias Grünwald
@@ -36,6 +36,24 @@ export const VIEW_MODE_BODY_CLASSES = {
     openfull: 'local-ai-task-guide-aufgabenbot-openfull',
     dockright: 'local-ai-task-guide-aufgabenbot-dockright',
     dockleft: 'local-ai-task-guide-aufgabenbot-dockleft',
+};
+
+/** Body class marking the page as carrying an initialised Aufgabenchat widget. */
+export const BODY_CLASS_ACTIVE = 'local-ai-task-guide-aufgabenbot-active';
+
+/** Body class applied while the Aufgabenchat panel is open. */
+export const BODY_CLASS_OPEN = 'local-ai-task-guide-aufgabenbot-open';
+
+/** Sender roles of the Aufgabenchat messages (has to be in sync with \local_ai_task_guide\message). */
+export const SENDERS = {
+    STUDENT: 'student',
+    BOT: 'bot',
+};
+
+/** Attachment types of the Aufgabenchat (has to be in sync with \local_ai_task_guide\message). */
+export const ATTACHMENT_TYPES = {
+    IMAGE: 'image',
+    PDF: 'pdf',
 };
 
 /** DOM selectors of the Aufgabenchat widget (mirrored by the mustache templates). */

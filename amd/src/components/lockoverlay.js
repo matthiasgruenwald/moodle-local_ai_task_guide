@@ -52,7 +52,7 @@ export default class extends BaseComponent {
 
     getWatchers() {
         return [
-            {watch: 'config:updated', handler: this._applyOverlay},
+            {watch: 'config.locked:updated', handler: this._applyOverlay},
         ];
     }
 

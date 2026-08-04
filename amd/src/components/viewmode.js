@@ -18,7 +18,11 @@
  * it onto the body classes (local-ai-task-guide-aufgabenbot-*) and the views dropdown,
  * preserving the legacy behaviour 1:1 — the body classes are only applied while the
  * panel is open, and the matching menu item stays hidden while a dock mode is active.
- * The launcher toggle (open/close) lives in reactive_init.
+ *
+ * Since Issue #153 this component is the single owner of all body-class transitions:
+ * it watches the fine config.viewmode and config.panelopen properties and derives the
+ * open/close and view-mode classes from the reactive state alone — the launcher toggle
+ * (reactive_init) only flips the panel's hidden state and dispatches setPanelOpen.
  *
  * @module     local_ai_task_guide/components/viewmode
  * @copyright  2026 Matthias Grünwald
@@ -26,7 +30,7 @@
  */
 
 import {BaseComponent} from 'core/reactive';
-import {DOCK_MODES, SELECTORS, VIEW_MODE_BODY_CLASSES} from 'local_ai_task_guide/constants';
+import {BODY_CLASS_OPEN, DOCK_MODES, SELECTORS, VIEW_MODE_BODY_CLASSES} from 'local_ai_task_guide/constants';
 
 export default class extends BaseComponent {
 
@@ -37,7 +41,8 @@ export default class extends BaseComponent {
 
     getWatchers() {
         return [
-            {watch: 'config:updated', handler: this._updateViewMode},
+            {watch: 'config.viewmode:updated', handler: this._updateViewMode},
+            {watch: 'config.panelopen:updated', handler: this._updateBodyClasses},
         ];
     }
 
@@ -51,20 +56,17 @@ export default class extends BaseComponent {
     }
 
     /**
-     * Reflect a config change: sync the root marker, the body classes (open panel only)
-     * and the dropdown entry visibility.
+     * Reflect a view-mode change: sync the root marker, the body classes (open
+     * panel only) and the dropdown entry visibility. The fine watcher only fires
+     * on actual view-mode changes, so no change guard is needed (Issue #153).
      *
      * @param {object} args The watcher arguments.
      * @param {object} args.element The config state.
      */
     _updateViewMode({element}) {
-        if (element.viewmode === this.element.dataset.viewMode) {
-            return;
-        }
         this.element.dataset.viewMode = element.viewmode;
 
-        const panel = this.getElement(this.selectors.PANEL);
-        if (panel && !panel.hasAttribute('hidden')) {
+        if (element.panelopen) {
             Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
             document.body.classList.add(VIEW_MODE_BODY_CLASSES[element.viewmode]);
         }
@@ -72,5 +74,20 @@ export default class extends BaseComponent {
         this.getElements(this.selectors.VIEW).forEach((button) => {
             button.hidden = button.dataset.viewMode === element.viewmode && DOCK_MODES.includes(element.viewmode);
         });
+    }
+
+    /**
+     * Reflect a panel open/close change: toggle the open marker and the current
+     * view-mode class (view-mode classes live only while the panel is open).
+     *
+     * @param {object} args The watcher arguments.
+     * @param {object} args.element The config state.
+     */
+    _updateBodyClasses({element}) {
+        document.body.classList.toggle(BODY_CLASS_OPEN, element.panelopen);
+        Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
+        if (element.panelopen) {
+            document.body.classList.add(VIEW_MODE_BODY_CLASSES[element.viewmode]);
+        }
     }
 }

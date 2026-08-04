@@ -20,7 +20,9 @@
  * is owned solely by the inputgate component.
  *
  * The counter rises through the incrementUsage mutation on the sendMessage success
- * path.
+ * path. Since Issue #153 the component watches the fine config properties it reads
+ * and takes the limit styling from the derived config.limitreached value — the same
+ * value the inputgate reads, maintained once by the mutations.
  *
  * @module     local_ai_task_guide/components/usageinfo
  * @copyright  2026 Matthias Grünwald
@@ -40,35 +42,33 @@ export default class extends BaseComponent {
 
     getWatchers() {
         return [
-            {watch: 'config:updated', handler: this._updateUsage},
+            {watch: 'config.dailyused:updated', handler: this._updateUsage},
+            {watch: 'config.limitreached:updated', handler: this._updateUsage},
         ];
     }
 
     stateReady() {
-        this._updateUsage({element: this.reactive.state.config});
+        this._updateUsage();
     }
 
     /**
-     * Reflect a config change: render the counter. Also renders the start-state
+     * Render the counter from the reactive state. Also renders the start-state
      * values on initialisation (issue #151) — the daily used/limit come from the
      * start-state webservice, not from server-rendered template data.
-     *
-     * @param {object} args The watcher arguments.
-     * @param {object} args.element The config state.
      */
-    async _updateUsage({element}) {
+    async _updateUsage() {
         const usageEl = this.getElement(this.selectors.USAGE_INFO);
         if (!usageEl) {
             return;
         }
 
-        const used = element.dailyused;
-        const limit = element.dailylimit;
-        const atLimit = limit > 0 && used >= limit;
+        const config = this.reactive.state.config;
+        const used = config.dailyused;
+        const limit = config.dailylimit;
         usageEl.dataset.used = used;
         usageEl.dataset.limit = limit;
         usageEl.textContent = await getString('aufgabenbot_usage_info', 'local_ai_task_guide', {used, limit});
-        usageEl.classList.toggle('text-danger', atLimit);
-        usageEl.classList.toggle('text-muted', !atLimit);
+        usageEl.classList.toggle('text-danger', config.limitreached);
+        usageEl.classList.toggle('text-muted', !config.limitreached);
     }
 }

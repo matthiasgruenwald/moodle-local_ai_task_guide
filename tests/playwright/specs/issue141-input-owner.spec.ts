@@ -260,7 +260,8 @@ test.describe('Eingabe-Erlaubnis hat genau einen Owner (Issue #141)', () => {
                     state: {
                         config: {
                             cmid: 0, locked: false, lockeduntil: 0, uploadmode: 'off',
-                            dailylimit: 3, dailyused: 0, contextlength: 1, viewmode: 'window',
+                            dailylimit: 3, dailyused: 0, limitreached: false, contextlength: 1,
+                            viewmode: 'window', panelopen: false,
                         },
                         messages: {},
                         sending: {active: false, lastMessage: ''},
@@ -282,19 +283,22 @@ test.describe('Eingabe-Erlaubnis hat genau einen Owner (Issue #141)', () => {
 
                 const tick = () => new Promise((resolve) => setTimeout(resolve, 100));
                 await tick();
+                // Die Limit-Schritte setzen dailyused und den abgeleiteten
+                // limitreached-Wert gemeinsam, wie es incrementUsage tut
+                // (Issue #153): das Input-Gate liest nur den abgeleiteten Wert.
                 const sequence: Array<{label: string; patch: Record<string, any>}> = [
                     {label: 'initial', patch: {}},
                     {label: 'sperre', patch: {locked: true}},
                     {label: 'entsperrt', patch: {locked: false}},
-                    {label: 'limit', patch: {dailyused: 3}},
-                    {label: 'unterLimit', patch: {dailyused: 0}},
+                    {label: 'limit', patch: {dailyused: 3, limitreached: true}},
+                    {label: 'unterLimit', patch: {dailyused: 0, limitreached: false}},
                     {label: 'sendenAktiv', patch: {sending: true}},
                     {label: 'sperreWaehrendSenden', patch: {locked: true}},
                     {label: 'sendenEndeGesperrt', patch: {sending: false}},
                     {label: 'entsperrtNachSenden', patch: {locked: false}},
-                    {label: 'limitSenden', patch: {dailyused: 3, sending: true}},
+                    {label: 'limitSenden', patch: {dailyused: 3, limitreached: true, sending: true}},
                     {label: 'sendenEndeLimit', patch: {sending: false}},
-                    {label: 'limitFrei', patch: {dailyused: 0}},
+                    {label: 'limitFrei', patch: {dailyused: 0, limitreached: false}},
                 ];
                 const results: Array<{label: string; input: boolean; send: boolean; overlay: boolean}> = [];
                 for (const {label, patch} of sequence) {

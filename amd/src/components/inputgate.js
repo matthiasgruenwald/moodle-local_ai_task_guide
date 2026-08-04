@@ -21,6 +21,10 @@
  * lockoverlay component only the overlay, the usageinfo component only the
  * counter), so the result cannot depend on the component registration order.
  *
+ * Since Issue #153 the component watches the fine config properties it reads —
+ * the lock state, the derived limit value (config.limitreached, maintained once
+ * by the mutations) and the sending state — instead of the whole config object.
+ *
  * @module     local_ai_task_guide/components/inputgate
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -38,7 +42,8 @@ export default class extends BaseComponent {
 
     getWatchers() {
         return [
-            {watch: 'config:updated', handler: this._refreshControls},
+            {watch: 'config.locked:updated', handler: this._refreshControls},
+            {watch: 'config.limitreached:updated', handler: this._refreshControls},
             {watch: 'sending:updated', handler: this._refreshControls},
         ];
     }
@@ -50,13 +55,13 @@ export default class extends BaseComponent {
     /**
      * Derive the controls' disabled state from the single rule (Plenumsphase
      * lock, daily limit, in-flight send) — the only place in the frontend that
-     * writes it.
+     * writes it. The daily-limit part reads the derived config.limitreached
+     * value (Issue #153) instead of re-deriving it.
      */
     _refreshControls() {
         const config = this.reactive.state.config;
         const sending = this.reactive.state.sending;
-        const atLimit = config.dailylimit > 0 && config.dailyused >= config.dailylimit;
-        const disabled = config.locked || atLimit || sending.active;
+        const disabled = config.locked || config.limitreached || sending.active;
         [this.selectors.INPUT, this.selectors.SEND, this.selectors.UPLOAD_BUTTON].forEach((selector) => {
             const control = this.getElement(selector);
             if (control) {

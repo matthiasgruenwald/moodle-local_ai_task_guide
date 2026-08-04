@@ -28,7 +28,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {VIEW_MODES} from 'local_ai_task_guide/constants';
+import {SENDERS, VIEW_MODES} from 'local_ai_task_guide/constants';
+import {isLimitReached} from 'local_ai_task_guide/limit';
 import {callExternalFunction} from 'local_ai_task_guide/utils';
 import {processUploadFile} from 'local_ai_task_guide/upload';
 
@@ -73,7 +74,7 @@ const mutations = {
         stateManager.setReadOnly(false);
         state.messages.add({
             id: `student-${++clientSeq}`,
-            sender: 'student',
+            sender: SENDERS.STUDENT,
             message,
             attachment,
         });
@@ -113,10 +114,11 @@ const mutations = {
     },
 
     /**
-     * Increment the daily usage counter by one — dispatched on the sendMessage success
-     * path (Issue #123). The usageinfo component's watcher turns the new value into the
-     * displayed counter; the inputgate component (single owner of the controls'
-     * disabled state, Issue #141) re-derives it from the same config change.
+     * Increment the daily usage counter by one and maintain the derived
+     * config.limitreached value — dispatched on the sendMessage success path
+     * (Issue #123). The usageinfo component's watchers turn the new values into
+     * the displayed counter; the inputgate component (single owner of the
+     * controls' disabled state, Issue #141) reads the same derived value.
      *
      * @param {StateManager} stateManager The current state manager.
      */
@@ -124,6 +126,7 @@ const mutations = {
         const state = stateManager.state;
         stateManager.setReadOnly(false);
         state.config.dailyused = state.config.dailyused + 1;
+        state.config.limitreached = isLimitReached(state.config.dailyused, state.config.dailylimit);
         stateManager.setReadOnly(true);
     },
 
@@ -143,6 +146,25 @@ const mutations = {
         }
         stateManager.setReadOnly(false);
         state.config.viewmode = viewmode;
+        stateManager.setReadOnly(true);
+    },
+
+    /**
+     * Track the panel visibility (launcher open/close) in the reactive state
+     * (Issue #153): the viewmode component's watcher owns all body-class
+     * transitions derived from it, so the reactive state is the single truth
+     * about the open panel.
+     *
+     * @param {StateManager} stateManager The current state manager.
+     * @param {boolean} open Whether the panel is now visible.
+     */
+    setPanelOpen: function(stateManager, open) {
+        const state = stateManager.state;
+        if (state.config.panelopen === open) {
+            return;
+        }
+        stateManager.setReadOnly(false);
+        state.config.panelopen = open;
         stateManager.setReadOnly(true);
     },
 

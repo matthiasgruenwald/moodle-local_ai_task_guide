@@ -32,7 +32,7 @@ import 'core/copy_to_clipboard';
 import {BaseComponent} from 'core/reactive';
 import Templates from 'core/templates';
 import {notifyFilterContentUpdated} from 'core_filters/events';
-import {SELECTORS} from 'local_ai_task_guide/constants';
+import {SELECTORS, SENDERS} from 'local_ai_task_guide/constants';
 
 const MESSAGE_TEMPLATE = 'local_ai_task_guide/aufgabenbot_message';
 
@@ -127,8 +127,8 @@ export default class extends BaseComponent {
             message: message.message,
             attachment,
             hasattachment: attachment !== '',
-            isstudent: message.sender === 'student',
-            isbot: message.sender === 'bot',
+            isstudent: message.sender === SENDERS.STUDENT,
+            isbot: message.sender === SENDERS.BOT,
             copytitle: this.copytitle,
         };
     }

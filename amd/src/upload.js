@@ -28,13 +28,10 @@
 
 import {addNotification} from 'core/notification';
 import {get_string as getString} from 'core/str';
+import {ATTACHMENT_TYPES} from 'local_ai_task_guide/constants';
 
 /** Upload-Modus value allowing PDF attachments, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
 const UPLOADMODE_FILES = 'files';
-
-/** Attachment type values, mirroring {@see \local_ai_task_guide\message}. */
-const ATTACHMENTTYPE_IMAGE = 'image';
-const ATTACHMENTTYPE_PDF = 'pdf';
 
 /** Images and rendered PDF pages are downscaled to at most this many pixels per side. */
 const MAX_IMAGE_DIMENSION_PX = 1920;
@@ -248,7 +245,7 @@ export const processUploadFile = async(file, uploadmode) => {
         const blob = isPdf ? await pdfToJpeg(file) : await compressImage(file);
         return {
             datauri: await blobToDataUri(blob),
-            attachmenttype: isPdf ? ATTACHMENTTYPE_PDF : ATTACHMENTTYPE_IMAGE,
+            attachmenttype: isPdf ? ATTACHMENT_TYPES.PDF : ATTACHMENT_TYPES.IMAGE,
         };
     } catch (error) {
         const message = await uploadErrorMessage(error);

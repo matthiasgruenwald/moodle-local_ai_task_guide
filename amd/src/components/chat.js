@@ -27,12 +27,12 @@
 
 import {BaseComponent} from 'core/reactive';
 import {get_string as getString} from 'core/str';
-import {SELECTORS} from 'local_ai_task_guide/constants';
+import {ATTACHMENT_TYPES, SELECTORS} from 'local_ai_task_guide/constants';
 
 /** Maps attachment types to their localized display label string identifiers. */
 const ATTACHMENT_LABEL_STRINGKEYS = {
-    image: 'aufgabenbot_attachment_label_image',
-    pdf: 'aufgabenbot_attachment_label_pdf',
+    [ATTACHMENT_TYPES.IMAGE]: 'aufgabenbot_attachment_label_image',
+    [ATTACHMENT_TYPES.PDF]: 'aufgabenbot_attachment_label_pdf',
 };
 
 export default class extends BaseComponent {

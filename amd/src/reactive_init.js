@@ -21,6 +21,12 @@
  * last: its stateReady renders the initial messages and then marks the widget
  * ready (Issue #146).
  *
+ * The reactive state is the single truth of the widget (Issue #153): the panel
+ * visibility is tracked in config.panelopen and the derived config.limitreached
+ * is seeded once here; the launcher toggle only flips the panel's hidden state
+ * and dispatches the setPanelOpen mutation, all body-class transitions are
+ * owned by the viewmode component.
+ *
  * @module     local_ai_task_guide/reactive_init
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -35,7 +41,8 @@ import Message from 'local_ai_task_guide/components/message';
 import Usageinfo from 'local_ai_task_guide/components/usageinfo';
 import Viewmode from 'local_ai_task_guide/components/viewmode';
 import mutations from 'local_ai_task_guide/mutations';
-import {EVENT_NAME, SELECTORS, VIEW_MODE_BODY_CLASSES} from 'local_ai_task_guide/constants';
+import {BODY_CLASS_ACTIVE, EVENT_NAME, SELECTORS, VIEW_MODES} from 'local_ai_task_guide/constants';
+import {isLimitReached} from 'local_ai_task_guide/limit';
 import {togglePanelVisibility} from 'local_ai_task_guide/panel_toggle';
 import {callExternalFunction} from 'local_ai_task_guide/utils';
 
@@ -45,26 +52,24 @@ const eventDispatch = (detail, container) => {
 
 /**
  * Toggle the visibility of the chat panel (launcher open/close) via the shared
- * panel-toggle mechanism, plus the widget's body classes and input focus.
+ * panel-toggle mechanism, track it in the reactive state and focus the input on
+ * open. The body classes follow through the viewmode component's panelopen
+ * watcher (Issue #153).
  *
  * @param {Element} root The widget root element.
+ * @param {Reactive} reactive The widget's Reactive instance.
  */
-const togglePanel = (root) => {
+const togglePanel = (root, reactive) => {
     const launcher = root.querySelector(SELECTORS.TOGGLE);
     const panel = root.querySelector(SELECTORS.PANEL);
     const nowOpen = togglePanelVisibility(launcher, panel);
+    reactive.dispatch('setPanelOpen', nowOpen);
 
     if (nowOpen) {
-        document.body.classList.add('local-ai-task-guide-aufgabenbot-open');
-        Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
-        document.body.classList.add(VIEW_MODE_BODY_CLASSES[root.dataset.viewMode]);
         const input = root.querySelector(SELECTORS.INPUT);
         if (input) {
             input.focus();
         }
-    } else {
-        document.body.classList.remove('local-ai-task-guide-aufgabenbot-open');
-        Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
     }
 };
 
@@ -80,17 +85,7 @@ export const init = async(cmid) => {
     }
     root.dataset.reactiveInitialised = '1';
 
-    document.body.classList.add('local-ai-task-guide-aufgabenbot-active');
-    root.dataset.viewMode = 'window';
-
-    const launcher = root.querySelector(SELECTORS.TOGGLE);
-    const closeButton = root.querySelector(SELECTORS.CLOSE);
-    if (launcher) {
-        launcher.addEventListener('click', () => togglePanel(root));
-    }
-    if (closeButton) {
-        closeButton.addEventListener('click', () => togglePanel(root));
-    }
+    document.body.classList.add(BODY_CLASS_ACTIVE);
 
     // Silent error handling: without the initial state the widget degrades
     // invisibly — the page renders without the Aufgabenbot (Issue #152).
@@ -117,14 +112,25 @@ export const init = async(cmid) => {
                 uploadmode: state.uploadmode,
                 dailylimit: state.dailylimit,
                 dailyused: state.dailyused,
+                limitreached: isLimitReached(state.dailyused, state.dailylimit),
                 contextlength: state.contextlength,
-                viewmode: root.dataset.viewMode,
+                viewmode: VIEW_MODES[0],
+                panelopen: false,
             },
             messages: state.messages,
             sending: {active: false, lastMessage: ''},
             attachment: {datauri: '', attachmenttype: ''},
         },
     });
+
+    const launcher = root.querySelector(SELECTORS.TOGGLE);
+    const closeButton = root.querySelector(SELECTORS.CLOSE);
+    if (launcher) {
+        launcher.addEventListener('click', () => togglePanel(root, reactive));
+    }
+    if (closeButton) {
+        closeButton.addEventListener('click', () => togglePanel(root, reactive));
+    }
 
     new Chat({
         element: root,
