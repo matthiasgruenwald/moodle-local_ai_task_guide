@@ -20,8 +20,8 @@
  * Exactly one place defines how a message of the Aufgabenchats looks for the
  * outside world: the return structure for the webservices plus the conversion
  * (bot text through the existing display formatting, attachment through the
- * existing Anhangablage resolution). Send webservice, start-state webservice
- * and the Aufgabenbot widget consume this single exporter.
+ * existing Anhangablage resolution). Send webservice and start-state webservice
+ * consume this single exporter; the widget renders static chrome only (issue #151).
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -35,10 +35,9 @@ use core_external\external_single_structure;
 use local_ai_task_guide\external\get_initial_state;
 use local_ai_task_guide\external\send_message;
 use local_ai_task_guide\local\anhangablage;
-use local_ai_task_guide\output\aufgabenbot_widget;
 
 /**
- * Tests for the canonical message exporter on {@see message} and its three consumers.
+ * Tests for the canonical message exporter on {@see message} and its webservice consumers.
  *
  * @covers \local_ai_task_guide\message
  */
@@ -227,55 +226,5 @@ final class message_export_test extends \advanced_testcase {
         }
         $this->assertTrue((new \ReflectionClass(message::class))->hasMethod('export'));
         $this->assertTrue((new \ReflectionClass(message::class))->hasMethod('export_structure'));
-    }
-
-    /**
-     * The Aufgabenbot widget consumes the shared exporter conversion while keeping
-     * its own template data shape at its boundary: the shared fields (id, sender,
-     * message, attachment) are byte-identical to the exporter output, and the
-     * widget-only projection flags are derived from them (issue #142).
-     */
-    public function test_the_widget_consumes_the_exporter_and_keeps_its_template_shape(): void {
-        global $PAGE;
-
-        $cmid = $this->create_activity();
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
-        $conversation = $this->create_conversation($cmid, (int) $student->id);
-
-        $studentmessage = new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_STUDENT,
-            'message' => 'Wie loese ich 2x + 3 = 7?',
-            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
-        ]);
-        $studentmessage->create();
-        anhangablage::store($this->image_data_uri(), context_module::instance($cmid), (int) $studentmessage->get('id'));
-        $botmessage = new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_BOT,
-            'message' => 'Das ist **wichtig**.',
-        ]);
-        $botmessage->create();
-
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $data = $widget->export_for_template($PAGE->get_renderer('core'));
-
-        $context = context_module::instance($cmid);
-        foreach ([$studentmessage, $botmessage] as $index => $message) {
-            $exported = $message->export($context);
-            $templatedata = $data->messages[$index];
-
-            $this->assertSame($exported['id'], $templatedata->id);
-            $this->assertSame($exported['sender'], $templatedata->sender);
-            $this->assertSame($exported['message'], $templatedata->message);
-            $this->assertSame($exported['attachment'], $templatedata->attachment);
-
-            // The widget's own template shape at its boundary, derived from the export.
-            $this->assertSame($exported['attachment'] !== '', $templatedata->hasattachment);
-            $this->assertSame($exported['sender'] === message::SENDER_STUDENT, $templatedata->isstudent);
-            $this->assertSame($exported['sender'] === message::SENDER_BOT, $templatedata->isbot);
-        }
     }
 }

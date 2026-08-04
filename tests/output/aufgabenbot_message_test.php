@@ -18,11 +18,12 @@
  * Tests for the local Aufgabenchat UI seam (issue #102).
  *
  * The chat surface uses one message projection — the template
- * local_ai_task_guide/aufgabenbot_message — for persisted (server-rendered
- * reload) and live (AMD-rendered) messages alike. Launcher, header and
- * Aufgabenprofil identity stay in the owning widget template; the projection
- * carries the GPL provenance for its block_ai_chat 3.3-informed source and the
- * plugin has no runtime import or call to block_ai_chat.
+ * local_ai_task_guide/aufgabenbot_message — for reloaded (start-state) and live
+ * messages alike, both rendered client-side by the message component (issue
+ * #151). Launcher, header and Aufgabenprofil identity stay in the owning widget
+ * template; the projection carries the GPL provenance for its block_ai_chat
+ * 3.3-informed source and the plugin has no runtime import or call to
+ * block_ai_chat.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -34,13 +35,18 @@ namespace local_ai_task_guide\output;
 use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\external\get_initial_state;
 use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\message;
 
 /**
  * Tests for the Aufgabenchat message projection and UI seam boundaries.
  *
- * @covers \local_ai_task_guide\output\aufgabenbot_widget
+ * Since issue #151 the widget renders static chrome only; the messages come from
+ * the start-state webservice and are rendered client-side through the single
+ * projection template local_ai_task_guide/aufgabenbot_message.
+ *
+ * @covers \local_ai_task_guide\external\get_initial_state
  */
 final class aufgabenbot_message_test extends \advanced_testcase {
     /**
@@ -94,62 +100,101 @@ final class aufgabenbot_message_test extends \advanced_testcase {
     }
 
     /**
-     * Persisted messages in the reloaded widget and the message projection render
-     * identically: one visual projection for reload and live display (issue #102).
+     * Activate an Aufgabenprofil for the given activity and enrol/log in a fresh
+     * student, so the start-state webservice gate passes (issue #151).
+     *
+     * @param int $cmid The course module id.
+     * @param int $courseid The course id.
+     * @return \stdClass the student user.
      */
-    public function test_persisted_messages_render_through_the_single_message_projection(): void {
-        global $PAGE;
-
-        $course = $this->getDataGenerator()->create_course();
-        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
-        $cmid = (int) $page->cmid;
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
-        $this->create_conversation_with_messages($cmid, (int) $student->id);
-
+    private function activate_profile_and_login_student(int $cmid, int $courseid): \stdClass {
         $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $renderer = $PAGE->get_renderer('core');
-        $data = $widget->export_for_template($renderer);
-        $widgethtml = $this->normalize_whitespace($renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data));
+        $profile->create();
+        $profile->activate();
 
-        $this->assertCount(2, $data->messages);
-        foreach ($data->messages as $message) {
-            // The exact context shape the AMD live projection uses for arriving messages.
-            $context = (array) $message + ['copytitle' => get_string('aufgabenbot_copy', 'local_ai_task_guide')];
-            $projectionhtml = $this->normalize_whitespace(
-                $renderer->render_from_template('local_ai_task_guide/aufgabenbot_message', (object) $context)
-            );
-            $this->assertStringContainsString($projectionhtml, $widgethtml);
-        }
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $courseid, 'student');
+        $this->setUser($student);
+
+        return $student;
     }
 
     /**
-     * The exported message data carries everything the live (AMD) projection needs,
-     * so live messages and reloaded messages can share one template context shape.
+     * Build the message projection context exactly the way the AMD message
+     * component derives it from a start-state message (issue #151).
+     *
+     * @param array $message A start-state message ({@see message::export()}).
+     * @return object The projection template context.
      */
-    public function test_exported_messages_carry_the_live_projection_context(): void {
+    private function projection_context_from_start_state(array $message): object {
+        return (object) [
+            'id' => $message['id'],
+            'sender' => $message['sender'],
+            'message' => $message['message'],
+            'attachment' => $message['attachment'],
+            'hasattachment' => $message['attachment'] !== '',
+            'isstudent' => $message['sender'] === message::SENDER_STUDENT,
+            'isbot' => $message['sender'] === message::SENDER_BOT,
+            'copytitle' => get_string('aufgabenbot_copy', 'local_ai_task_guide'),
+        ];
+    }
+
+    /**
+     * The messages the start-state webservice delivers render through the single
+     * projection template (issue #102/#151): reload and live display share one
+     * visual projection, fed by the start state.
+     */
+    public function test_start_state_messages_render_through_the_single_message_projection(): void {
         global $PAGE;
 
         $course = $this->getDataGenerator()->create_course();
         $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
         $cmid = (int) $page->cmid;
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
+        $student = $this->activate_profile_and_login_student($cmid, (int) $course->id);
         $this->create_conversation_with_messages($cmid, (int) $student->id);
 
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+        $state = get_initial_state::execute($cmid);
+        $this->assertCount(2, $state['messages']);
 
-        foreach ($data->messages as $message) {
-            foreach (['id', 'sender', 'message', 'attachment', 'hasattachment', 'isstudent', 'isbot'] as $property) {
-                $this->assertTrue(isset($message->$property), "Missing projection property: {$property}");
+        $renderer = $PAGE->get_renderer('core');
+        foreach ($state['messages'] as $message) {
+            $html = $renderer->render_from_template(
+                'local_ai_task_guide/aufgabenbot_message',
+                $this->projection_context_from_start_state($message)
+            );
+            $this->assertStringContainsString('aufgabenbot-message', $html);
+            $this->assertStringContainsString($message['sender'] === message::SENDER_STUDENT ? 'student' : 'bot', $html);
+        }
+        // The student message text and the stored attachment are visible through the projection.
+        $studenthtml = $renderer->render_from_template(
+            'local_ai_task_guide/aufgabenbot_message',
+            $this->projection_context_from_start_state($state['messages'][0])
+        );
+        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $studenthtml);
+        $this->assertStringContainsString('src="data:image/png;base64,iVBORw0KGgo="', $studenthtml);
+    }
+
+    /**
+     * The start-state messages carry everything the live (AMD) projection needs,
+     * so live messages and reloaded messages share one template context shape.
+     */
+    public function test_start_state_messages_carry_the_live_projection_context(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $cmid = (int) $page->cmid;
+        $student = $this->activate_profile_and_login_student($cmid, (int) $course->id);
+        $this->create_conversation_with_messages($cmid, (int) $student->id);
+
+        $state = get_initial_state::execute($cmid);
+
+        foreach ($state['messages'] as $message) {
+            foreach (['id', 'sender', 'message', 'attachment'] as $key) {
+                $this->assertArrayHasKey($key, $message, "Missing projection field: {$key}");
             }
         }
-        $this->assertTrue($data->messages[0]->isstudent);
-        $this->assertTrue($data->messages[0]->hasattachment);
-        $this->assertTrue($data->messages[1]->isbot);
+        $this->assertSame(message::SENDER_STUDENT, $state['messages'][0]['sender']);
+        $this->assertNotSame('', $state['messages'][0]['attachment']);
+        $this->assertSame(message::SENDER_BOT, $state['messages'][1]['sender']);
     }
 
     /**
@@ -178,8 +223,9 @@ final class aufgabenbot_message_test extends \advanced_testcase {
     }
 
     /**
-     * An empty Aufgabenchat reloads with an empty message list but keeps its
-     * Opener hint and the input form ready for the first message (issue #102).
+     * An empty Aufgabenchat renders the message region empty but keeps its Opener
+     * hint and the input form ready for the first message (issue #102). The widget
+     * exports no messages; the start state fills the region client-side (issue #151).
      */
     public function test_empty_aufgabenchat_stays_ready_for_its_opener(): void {
         global $PAGE;
@@ -200,7 +246,7 @@ final class aufgabenbot_message_test extends \advanced_testcase {
         $data = $widget->export_for_template($renderer);
         $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
 
-        $this->assertCount(0, $data->messages);
+        $this->assertFalse(isset($data->messages));
         $this->assertStringContainsString('data-region="aufgabenbot-messages"', $html);
         $this->assertStringContainsString('Frag mich, wenn du nicht weiterkommst!', $html);
         $this->assertStringContainsString('data-region="aufgabenbot-form"', $html);
@@ -316,7 +362,8 @@ final class aufgabenbot_message_test extends \advanced_testcase {
      * A PDF attachment (rendered to an image client-side) is stored with
      * attachmenttype 'pdf' and renders through the same projection as an image
      * attachment — the projection does not distinguish between the two kinds
-     * (issue #104: PDF-as-image renders correctly after reload).
+     * (issue #104: PDF-as-image renders correctly after reload). The attachment
+     * is resolved by the start-state export (issue #151).
      */
     public function test_message_projection_renders_pdf_as_image_attachment(): void {
         global $PAGE;
@@ -324,8 +371,7 @@ final class aufgabenbot_message_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
         $cmid = (int) $page->cmid;
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
+        $student = $this->activate_profile_and_login_student($cmid, (int) $course->id);
 
         $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
         $conversation->create();
@@ -342,13 +388,11 @@ final class aufgabenbot_message_test extends \advanced_testcase {
             (int) $pdfmessage->get('id')
         );
 
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $renderer = $PAGE->get_renderer('core');
-        $data = $widget->export_for_template($renderer);
+        $state = get_initial_state::execute($cmid);
+        $context = $this->projection_context_from_start_state($state['messages'][0]);
+        $this->assertTrue($context->hasattachment);
 
-        $this->assertTrue($data->messages[0]->hasattachment);
-        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+        $html = $PAGE->get_renderer('core')->render_from_template('local_ai_task_guide/aufgabenbot_message', $context);
         $this->assertStringContainsString('src="data:image/jpeg;base64,/9j/4AAQSkZJRg=="', $html);
         $this->assertStringContainsString('aufgabenbot-message-attachment', $html);
     }

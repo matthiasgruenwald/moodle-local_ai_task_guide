@@ -83,8 +83,11 @@ export default class extends BaseComponent {
 
         // Context-length setting (Issue #123): only rendered for manageprofile users
         // (template gating); the sendMessage mutation reads config.contextlength.
+        // The input's initial value comes from the start-state webservice's
+        // context-length default (Issue #151), not from server-rendered markup.
         const contextLengthInput = this.getElement(this.selectors.CONTEXT_LENGTH);
         if (contextLengthInput) {
+            contextLengthInput.value = this.reactive.state.config.contextlength;
             this.addEventListener(contextLengthInput, 'change', () => {
                 this.reactive.dispatch('setContextLength', contextLengthInput.value);
             });

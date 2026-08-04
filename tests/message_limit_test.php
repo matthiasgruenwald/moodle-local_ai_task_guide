@@ -19,9 +19,10 @@
  *
  * Exactly one place counts today's student messages (user dimension, midnight
  * boundary in the user's timezone) and knows the daily limit default including
- * its fallback constant. The Aufgabenbot widget, the start-state webservice and
- * the daily-usage webservice consume this single model; the previously three
- * identical COUNT joins and the repeatedly read fallback default are gone.
+ * its fallback constant. The start-state webservice and the daily-usage
+ * webservice consume this single model; the previously identical COUNT joins
+ * and the repeatedly read fallback default are gone. The widget renders the
+ * counter chrome only and reads the values from the start state (issue #151).
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -33,10 +34,9 @@ namespace local_ai_task_guide;
 use context_module;
 use local_ai_task_guide\external\get_daily_usage;
 use local_ai_task_guide\external\get_initial_state;
-use local_ai_task_guide\output\aufgabenbot_widget;
 
 /**
- * Tests for the single message-limit model {@see message_limit} and its three consumers.
+ * Tests for the single message-limit model {@see message_limit} and its webservice consumers.
  *
  * @covers \local_ai_task_guide\message_limit
  */
@@ -247,14 +247,16 @@ final class message_limit_test extends \advanced_testcase {
     }
 
     /**
-     * Widget, start-state webservice and daily-usage webservice consume the single
-     * model and carry no own counting query or limit fallback anymore (issue #143).
+     * Start-state webservice and daily-usage webservice consume the single model
+     * and carry no own counting query or limit fallback anymore (issue #143). The
+     * widget reads the daily limit exclusively via the start state and carries no
+     * message-limit consumption of its own (issue #151).
      */
-    public function test_the_three_consumers_call_the_single_model(): void {
+    public function test_the_webservices_consume_the_single_model_and_the_widget_does_not(): void {
         global $CFG;
 
         $root = $CFG->dirroot . '/local/ai_task_guide/classes';
-        foreach (['output/aufgabenbot_widget.php', 'external/get_initial_state.php', 'external/get_daily_usage.php'] as $path) {
+        foreach (['external/get_initial_state.php', 'external/get_daily_usage.php'] as $path) {
             $content = file_get_contents($root . '/' . $path);
 
             $this->assertStringContainsString('message_limit::get_usage', $content, "{$path} does not consume the model");
@@ -262,16 +264,18 @@ final class message_limit_test extends \advanced_testcase {
             $this->assertStringNotContainsString('usergetmidnight(', $content, "{$path} computes its own midnight boundary");
             $this->assertStringNotContainsString('?: 10', $content, "{$path} carries its own magic fallback default");
         }
+
+        $widgetcontent = file_get_contents($root . '/output/aufgabenbot_widget.php');
+        $this->assertStringNotContainsString('message_limit', $widgetcontent, 'widget consumes the message-limit model');
     }
 
     /**
-     * All three consumers report identical values for the same user at the same
-     * time: the daily-usage webservice, the start-state webservice and the widget
-     * agree with the model itself on used and limit (issue #143).
+     * Both consumers report identical values for the same user at the same time:
+     * the daily-usage webservice and the start-state webservice agree with the
+     * model itself on used and limit (issue #143). The widget shows these
+     * start-state values, so no third consumer remains (issue #151).
      */
     public function test_all_consumers_report_identical_usage_for_the_same_user(): void {
-        global $PAGE;
-
         $clock = $this->mock_clock_with_frozen();
         $cmid = $this->create_activity();
         $student = $this->enrol_and_login_student($cmid);
@@ -298,11 +302,6 @@ final class message_limit_test extends \advanced_testcase {
         $initialstate = get_initial_state::execute($cmid);
         $this->assertSame($model['used'], $initialstate['dailyused']);
         $this->assertSame($model['limit'], $initialstate['dailylimit']);
-
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $data = $widget->export_for_template($PAGE->get_renderer('core'));
-        $this->assertSame($model['used'], $data->dailyused);
-        $this->assertSame($model['limit'], $data->dailylimit);
     }
 
     /**

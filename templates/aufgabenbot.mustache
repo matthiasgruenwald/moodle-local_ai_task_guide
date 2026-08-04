@@ -41,7 +41,6 @@
     * newchat - string - disabled new-chat label explaining later availability
     * history - string - disabled history label explaining later availability
     * canmanagecontext - bool - whether the current user may change context length
-    * contextlength - int - default number of prior messages sent as context
     * contextlengthtitle - string - context length label
     * contextlengthhelp - string - context length explanation
     * contextlengthmessages - string - context length unit label
@@ -57,13 +56,14 @@
     * uploadtitle - string - accessible label/title for the upload button
     * uploadallowspdf - bool - whether PDF attachments are allowed (uploadmode == files)
     * attachmentremovetitle - string - accessible label for the attachment-remove button
-    * locked - bool - whether the Plenumsphase currently locks the Aufgabenbot for students
     * lockedtitle - string - heading shown on the lock overlay
     * lockedmessage - string - explanatory text shown on the lock overlay
     * showusageinfo - bool - whether to show the daily usage counter (students only)
-    * dailyused - int - number of student messages sent today
-    * dailylimit - int - configured daily message limit
-    * usageinfo - string - formatted usage string e.g. "3/10 messages today"
+
+    The start state (messages, lock status, daily usage, context-length default)
+    is delivered exclusively by the local_ai_task_guide_get_initial_state
+    webservice and rendered by the reactive components (issue #151); this
+    template renders the static chrome only.
 
     Example context (json):
     {
@@ -82,7 +82,6 @@
         "uploadtitle": "Bild oder PDF anhängen",
         "uploadallowspdf": true,
         "attachmentremovetitle": "Anhang entfernen",
-        "locked": false,
         "lockedtitle": "Plenumsphase aktiv",
         "lockedmessage": "Die Lehrperson hat den Chat vorübergehend gesperrt."
     }
@@ -104,7 +103,7 @@
          aria-modal="true"
          aria-labelledby="aufgabenbot-panel-title-{{cmid}}"
          data-region="aufgabenbot-panel"
-         data-locked="{{#locked}}1{{/locked}}{{^locked}}0{{/locked}}"
+         data-locked="0"
          hidden>
         <div class="modal-dialog">
             <div class="modal-content">
@@ -133,8 +132,7 @@
                                                class="form-control form-control-sm"
                                                data-region="aufgabenbot-context-length"
                                                type="number"
-                                               min="1"
-                                               value="{{contextlength}}">
+                                               min="1">
                                         <span>{{contextlengthmessages}}</span>
                                     </div>
                                     <small class="form-text text-muted">{{contextlengthhelp}}</small>
@@ -187,11 +185,13 @@
                     Plenumsphase (issue #7): covers the whole panel body — including any
                     messages already rendered into it during this session — instead of
                     just disabling the input. "Vollstaendig verdeckt, kein Teil-Zugriff",
-                    1:1 aus moo-gpts Lock-Overlay uebernommen.
+                    1:1 aus moo-gpts Lock-Overlay uebernommen. Starts hidden; the
+                    lock-overlay component shows it based on the start-state lock
+                    status (issue #151).
                 }}
                 <div class="aufgabenbot-lock-overlay"
                      data-region="aufgabenbot-lock-overlay"
-                     {{^locked}}hidden{{/locked}}>
+                     hidden>
                     <span class="aufgabenbot-lock-overlay-icon" aria-hidden="true">&#128274;</span>
                     <p class="aufgabenbot-lock-overlay-title">{{lockedtitle}}</p>
                     <p class="aufgabenbot-lock-overlay-message">{{lockedmessage}}</p>
@@ -204,12 +204,10 @@
                         Chat surface (issue #102): reload and live display share the one
                         message projection local_ai_task_guide/aufgabenbot_message. The
                         launcher, header and Aufgabenprofil identity above remain local.
+                        The list starts empty; the message component renders the
+                        start-state messages into it (issue #151).
                     }}
-                    <ul class="aufgabenbot-messages list-unstyled" data-region="aufgabenbot-messages" aria-live="polite">
-                        {{#messages}}
-                            {{> local_ai_task_guide/aufgabenbot_message}}
-                        {{/messages}}
-                    </ul>
+                    <ul class="aufgabenbot-messages list-unstyled" data-region="aufgabenbot-messages" aria-live="polite"></ul>
 
                     {{#showupload}}
                     <div class="aufgabenbot-attachment-preview" data-region="aufgabenbot-attachment-preview" hidden>
@@ -275,10 +273,12 @@
                         .block_ai_chat-userquota unter dem .block_ai_chat-input.
                     }}
                     {{#showusageinfo}}
+                    {{!
+                        Daily usage counter (issue #151): rendered empty; the usage-info
+                        component fills it from the start-state daily used/limit values.
+                    }}
                     <div class="aufgabenbot-usage-info w-100 text-end text-muted"
-                         data-region="aufgabenbot-usage-info"
-                         data-used="{{dailyused}}"
-                         data-limit="{{dailylimit}}">{{usageinfo}}</div>
+                         data-region="aufgabenbot-usage-info"></div>
                     {{/showusageinfo}}
                 </div>
             </div>

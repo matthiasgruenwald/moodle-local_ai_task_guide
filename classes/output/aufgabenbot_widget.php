@@ -26,10 +26,7 @@ namespace local_ai_task_guide\output;
 
 use context_module;
 use local_ai_task_guide\aufgabenprofil;
-use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\avatar_library;
-use local_ai_task_guide\message;
-use local_ai_task_guide\message_limit;
 use renderable;
 use templatable;
 use stdClass;
@@ -41,6 +38,11 @@ use stdClass;
  * "visuell unterscheidbar von block_ai_chat" — Issue #3 acceptance criteria and
  * PRD user story 12. Falls back to plugin defaults when the teacher left
  * title/opener empty, since both fields are optional even on an active profile.
+ *
+ * The widget exports static chrome only (issue #151): identity, lang strings,
+ * icon/avatar, upload-mode flags and the session-stable capability flags.
+ * Nachrichten, Tageslimit, Plenumsphase-Lock und Kontextlänge kommen
+ * ausschließlich aus dem Startzustand-Webservice {@see \local_ai_task_guide\external\get_initial_state}.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -62,7 +64,7 @@ class aufgabenbot_widget implements renderable, templatable {
 
     #[\Override]
     public function export_for_template(\renderer_base $output): stdClass {
-        global $DB, $USER;
+        global $DB;
 
         $title = trim((string) $this->profile->get('title'));
         $hint = trim((string) $this->profile->get('opener'));
@@ -87,7 +89,6 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->contextlengthmessages = get_string('aufgabenbot_contextlength_messages', 'local_ai_task_guide');
         $data->canmanagecontext = $DB->record_exists('course_modules', ['id' => $this->cmid])
             && has_capability('local/ai_task_guide:manageprofile', context_module::instance($this->cmid));
-        $data->contextlength = 8;
         $data->viewstitle = get_string('aufgabenbot_views', 'local_ai_task_guide');
         $data->viewwindow = get_string('aufgabenbot_view_window', 'local_ai_task_guide');
         $data->viewopenfull = get_string('aufgabenbot_view_openfull', 'local_ai_task_guide');
@@ -102,74 +103,22 @@ class aufgabenbot_widget implements renderable, templatable {
             : get_string('aufgabenbot_upload_title_images', 'local_ai_task_guide');
         $data->uploadallowspdf = $uploadmode === aufgabenprofil::UPLOADMODE_FILES;
         $data->attachmentremovetitle = get_string('aufgabenbot_attachment_remove', 'local_ai_task_guide');
-        $data->messages = $this->export_messages((int) $USER->id);
 
         // Plenumsphase (issue #7): "Chat-Oberflaeche vollstaendig verdeckt, wie in
         // moo-gpt, kein Teil-Zugriff" — the template covers the whole panel with
-        // an overlay carrying these texts, concealing any messages already
-        // rendered into it during this session, not just blocking new input.
-        $data->locked = $this->profile->is_locked();
+        // an overlay carrying these texts; whether it is shown decides the
+        // start-state webservice's lock status (issue #151).
         $data->lockedtitle = get_string('aufgabenbot_locked_title', 'local_ai_task_guide');
         $data->lockedmessage = get_string('aufgabenbot_locked_message', 'local_ai_task_guide');
 
         // Daily usage counter (issue #96, #95 follow-up): originally students only;
         // now also shown for teachers so they see the same footer info as aichat.
+        // The element renders only for users allowed to chat; the values themselves
+        // come from the start-state webservice (issue #151).
         $context = context_module::instance($this->cmid);
         $data->showusageinfo = has_capability('local/ai_task_guide:use', $context)
             || has_capability('local/ai_task_guide:manageprofile', $context);
-        if ($data->showusageinfo) {
-            // Shared message-limit model (issue #143): the single count of today's
-            // student messages plus the configured daily limit — identical to what
-            // the start-state and daily-usage webservices report.
-            ['used' => $dailyused, 'limit' => $dailylimit] = message_limit::get_usage((int) $USER->id);
-            $data->dailyused = $dailyused;
-            $data->dailylimit = $dailylimit;
-            $data->usageinfo = get_string(
-                'aufgabenbot_usage_info',
-                'local_ai_task_guide',
-                (object) ['used' => $dailyused, 'limit' => $dailylimit]
-            );
-        } else {
-            $data->dailyused = 0;
-            $data->dailylimit = 0;
-            $data->usageinfo = '';
-        }
 
         return $data;
-    }
-
-    /**
-     * Export persisted messages for the current user's conversation, oldest first.
-     *
-     * The conversion comes from the canonical exporter {@see message::export()}
-     * (issue #142); mapping it into the widget's own template data shape
-     * (hasattachment/isstudent/isbot projection flags) stays the widget's
-     * responsibility at its own boundary.
-     *
-     * @param int $userid The current Moodle user id.
-     * @return stdClass[] Message template data.
-     */
-    private function export_messages(int $userid): array {
-        $conversation = conversation::get_for_cmid_and_user($this->cmid, $userid);
-        if ($conversation === null) {
-            return [];
-        }
-
-        $context = context_module::instance($this->cmid);
-
-        return array_map(function (message $message) use ($context): stdClass {
-            $exported = $message->export($context);
-
-            $data = new stdClass();
-            $data->id = $exported['id'];
-            $data->sender = $exported['sender'];
-            $data->message = $exported['message'];
-            $data->attachment = $exported['attachment'];
-            $data->hasattachment = $exported['attachment'] !== '';
-            $data->isstudent = $exported['sender'] === message::SENDER_STUDENT;
-            $data->isbot = $exported['sender'] === message::SENDER_BOT;
-
-            return $data;
-        }, message::get_for_conversation((int) $conversation->get('id')));
     }
 }

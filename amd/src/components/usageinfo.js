@@ -44,8 +44,14 @@ export default class extends BaseComponent {
         ];
     }
 
+    stateReady() {
+        this._updateUsage({element: this.reactive.state.config});
+    }
+
     /**
-     * Reflect a config change: render the counter.
+     * Reflect a config change: render the counter. Also renders the start-state
+     * values on initialisation (issue #151) — the daily used/limit come from the
+     * start-state webservice, not from server-rendered template data.
      *
      * @param {object} args The watcher arguments.
      * @param {object} args.element The config state.
@@ -60,6 +66,7 @@ export default class extends BaseComponent {
         const limit = element.dailylimit;
         const atLimit = limit > 0 && used >= limit;
         usageEl.dataset.used = used;
+        usageEl.dataset.limit = limit;
         usageEl.textContent = await getString('aufgabenbot_usage_info', 'local_ai_task_guide', {used, limit});
         usageEl.classList.toggle('text-danger', atLimit);
         usageEl.classList.toggle('text-muted', !atLimit);

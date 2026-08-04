@@ -28,10 +28,8 @@
 
 namespace local_ai_task_guide\output;
 
-use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
-use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\message;
 
@@ -126,7 +124,9 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
-     * Only an editing teacher sees the context-length control; the default is 8.
+     * Only an editing teacher sees the context-length control. The control
+     * renders without a server-side value; its initial value comes from the
+     * start-state webservice's context-length default (issue #151).
      */
     public function test_widget_exports_context_controls_only_for_editing_teachers(): void {
         global $PAGE;
@@ -143,10 +143,8 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertTrue($data->canmanagecontext);
-        $this->assertSame(8, $data->contextlength);
         $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot((int) $page->cmid, $profile);
         $this->assertStringContainsString('data-region="aufgabenbot-context-length"', $html);
-        $this->assertStringContainsString('value="8"', $html);
     }
 
     /**
@@ -173,10 +171,12 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
-     * An unlocked Aufgabenbot exports `locked = false` and no overlay text — the
-     * default case, chat fully usable (issue #7).
+     * The widget exports the lock-overlay texts as static chrome; whether the
+     * overlay is shown decides the start-state webservice's lock status (issue
+     * #151). The texts must be present so the overlay can conceal the panel
+     * "vollständig, wie in moo-gpt" (issue #7).
      */
-    public function test_widget_exports_unlocked_state_by_default(): void {
+    public function test_widget_exports_lock_overlay_texts_as_chrome(): void {
         global $PAGE;
 
         $course = $this->getDataGenerator()->create_course();
@@ -188,31 +188,6 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $widget = new aufgabenbot_widget($cmid, $profile);
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
-        $this->assertFalse($data->locked);
-    }
-
-    /**
-     * During the Plenumsphase, the widget exports `locked = true` plus the overlay
-     * texts — "Chat-Oberfläche vollständig verdeckt, wie in moo-gpt" (issue #7
-     * acceptance criteria): the template needs this to cover the whole panel,
-     * including any messages already rendered into it during this session.
-     */
-    public function test_widget_exports_locked_state_with_overlay_texts(): void {
-        global $PAGE;
-
-        $course = $this->getDataGenerator()->create_course();
-        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
-        $cmid = (int) $page->cmid;
-
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $profile->save();
-        $profile->activate();
-        $profile->lock();
-
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $data = $widget->export_for_template($PAGE->get_renderer('core'));
-
-        $this->assertTrue($data->locked);
         $this->assertSame(get_string('aufgabenbot_locked_title', 'local_ai_task_guide'), $data->lockedtitle);
         $this->assertSame(get_string('aufgabenbot_locked_message', 'local_ai_task_guide'), $data->lockedmessage);
     }
@@ -270,50 +245,11 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
-     * Existing messages for the current student are exported so a page reload keeps
-     * the conversation visible instead of starting with an empty chat panel.
+     * The header exposes the four view modes and no chat-management actions
+     * (new/delete conversation are not part of V1). Messages are rendered
+     * client-side from the start state, so no copy action is server-rendered.
      */
-    public function test_widget_exports_current_students_existing_conversation_messages(): void {
-        global $PAGE;
-
-        $course = $this->getDataGenerator()->create_course();
-        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
-        $cmid = (int) $page->cmid;
-
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
-
-        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
-        $conversation->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_STUDENT,
-            'message' => 'Meine erste Frage.',
-        ]))->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_BOT,
-            'message' => 'Meine erste Antwort.',
-        ]))->create();
-
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $data = $widget->export_for_template($PAGE->get_renderer('core'));
-
-        $this->assertCount(2, $data->messages);
-        $this->assertSame('student', $data->messages[0]->sender);
-        $this->assertSame('Meine erste Frage.', $data->messages[0]->message);
-        $this->assertSame('bot', $data->messages[1]->sender);
-        // Bot messages are exported as formatted display HTML (issue #97 Markdown-Rendering),
-        // the student message stays raw text for the projection to escape.
-        $this->assertStringContainsString('Meine erste Antwort.', $data->messages[1]->message);
-        $this->assertStringContainsString('<p>', $data->messages[1]->message);
-    }
-
-    /**
-     * Every rendered message has a copy action and the header exposes only the four view modes.
-     */
-    public function test_widget_renders_copy_actions_and_four_view_modes_without_chat_management(): void {
+    public function test_widget_renders_four_view_modes_without_chat_management(): void {
         global $PAGE;
 
         $course = $this->getDataGenerator()->create_course();
@@ -321,114 +257,15 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $cmid = (int) $page->cmid;
         $student = $this->getDataGenerator()->create_user();
         $this->setUser($student);
-
-        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
-        $conversation->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_STUDENT,
-            'message' => 'Frage',
-        ]))->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_BOT,
-            'message' => 'Antwort',
-        ]))->create();
 
         $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
         $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
 
-        $this->assertSame(2, substr_count($html, 'data-action="copytoclipboard"'));
         foreach (['window', 'openfull', 'dockright', 'dockleft'] as $mode) {
             $this->assertStringContainsString('data-view-mode="' . $mode . '"', $html);
         }
         $this->assertStringNotContainsString('newconversation', $html);
         $this->assertStringNotContainsString('deleteconversation', $html);
-    }
-
-    /**
-     * Persisted messages — including a student attachment — are rendered into the
-     * actual Aufgabenbot HTML in the correct chronological order after a reload,
-     * not just present in the exported template data (issue #31).
-     */
-    public function test_widget_renders_existing_conversation_with_attachment_in_order(): void {
-        global $PAGE;
-
-        $course = $this->getDataGenerator()->create_course();
-        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
-        $cmid = (int) $page->cmid;
-
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
-
-        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
-        $conversation->create();
-        $photomessage = new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_STUDENT,
-            'message' => 'Hier mein Foto.',
-            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
-        ]);
-        $photomessage->create();
-        anhangablage::store('data:image/png;base64,iVBORw0KGgo=', context_module::instance($cmid), (int) $photomessage->get('id'));
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_BOT,
-            'message' => 'Danke fuer das Bild.',
-        ]))->create();
-
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $renderer = $PAGE->get_renderer('local_ai_task_guide');
-        $html = $renderer->render_aufgabenbot($cmid, $profile);
-
-        $studentpos = strpos($html, 'Hier mein Foto.');
-        $attachmentpos = strpos($html, 'src="data:image/png;base64,iVBORw0KGgo="');
-        $botpos = strpos($html, 'Danke fuer das Bild.');
-
-        $this->assertNotFalse($studentpos);
-        $this->assertNotFalse($attachmentpos);
-        $this->assertNotFalse($botpos);
-        $this->assertTrue($attachmentpos < $botpos);
-        $this->assertTrue($studentpos < $botpos);
-    }
-
-    /**
-     * Bot replies arrive as HTML from the AI tool and must be rendered as such —
-     * otherwise tags like `<p>` show up as visible raw text (issue #21, HITL
-     * 12.06 finding "Textdarstellung vom Bot ist anscheinend noch reiner Text").
-     * Student messages are user input and stay HTML-escaped (XSS protection).
-     */
-    public function test_widget_renders_bot_messages_as_html_and_escapes_student_messages(): void {
-        global $PAGE;
-
-        $course = $this->getDataGenerator()->create_course();
-        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
-        $cmid = (int) $page->cmid;
-
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
-
-        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
-        $conversation->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_STUDENT,
-            'message' => '<b>Hallo</b>',
-        ]))->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_BOT,
-            'message' => '<p>Antwort</p>',
-        ]))->create();
-
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $renderer = $PAGE->get_renderer('core');
-        $data = $widget->export_for_template($renderer);
-        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
-
-        $this->assertStringContainsString('<p>Antwort</p>', $html);
-        $this->assertStringContainsString('&lt;b&gt;Hallo&lt;/b&gt;', $html);
     }
 
     /**
@@ -499,40 +336,6 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $headerpos = strpos($html, 'aufgabenbot-header');
         $iconpos = strpos($html, 'aufgabenbot-header-icon');
         $this->assertGreaterThan($headerpos, $iconpos);
-    }
-
-    /**
-     * Bot messages are passed through Moodle's text filters, including MathJax.
-     */
-    public function test_widget_formats_bot_math_with_moodle_filters(): void {
-        global $PAGE;
-
-        $course = $this->getDataGenerator()->create_course();
-        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
-        $cmid = (int) $page->cmid;
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
-
-        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
-        $conversation->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_BOT,
-            'message' => 'Formel \\( f(x) = ax^2 + bx + c \\)',
-        ]))->create();
-
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $widget = new aufgabenbot_widget($cmid, $profile);
-        $renderer = $PAGE->get_renderer('core');
-        $data = $widget->export_for_template($renderer);
-
-        // The formula must survive formatting; the filter_mathjaxloader_equation class
-        // lives on the message projection template's bot container (block_ai_chat-aligned
-        // MathJax pattern), not in the formatted message itself.
-        $this->assertStringContainsString('\\( f(x) = ax^2 + bx + c \\)', $data->messages[0]->message);
-        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
-        $this->assertStringContainsString('filter_mathjaxloader_equation', $html);
-        $this->assertDebuggingNotCalled();
     }
 
     /**
@@ -629,47 +432,11 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
-     * Create a student conversation with one student and one bot message for the given cmid.
-     *
-     * @param int $cmid The course module id.
-     * @param int $userid The owning student user id.
-     * @return conversation The created conversation.
-     */
-    private function create_conversation_with_messages(int $cmid, int $userid): conversation {
-        $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $userid]);
-        $conversation->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_STUDENT,
-            'message' => 'Wie loese ich 2x + 3 = 7?',
-        ]))->create();
-        (new message(0, (object) [
-            'conversationid' => $conversation->get('id'),
-            'sender' => message::SENDER_BOT,
-            'message' => '<p>Ziehe zuerst <strong>3</strong> ab.</p>',
-        ]))->create();
-
-        return $conversation;
-    }
-
-    /**
-     * Extract the opening tag of the Plenumsphase lock overlay from rendered widget HTML.
-     *
-     * @param string $html The rendered Aufgabenbot HTML.
-     * @return string The overlay's opening `<div ...>` tag.
-     */
-    private function extract_lock_overlay_tag(string $html): string {
-        $this->assertSame(1, preg_match('/<div[^>]*data-region="aufgabenbot-lock-overlay"[^>]*>/', $html, $matches));
-
-        return $matches[0];
-    }
-
-    /**
      * All four view modes stay usable with launcher, header and chat surface intact:
      * the rendered widget carries the launcher, the header identity, every view-mode
-     * button and the chat surface (messages + form) together in one panel. The modes
-     * differ only by a runtime body class, so one render proves the surface is present
-     * and intact for window/openfull/dockright/dockleft alike (issue #105).
+     * button and the chat surface (message region + form) together in one panel. The
+     * modes differ only by a runtime body class, so one render proves the surface is
+     * present and intact for window/openfull/dockright/dockleft alike (issue #105).
      */
     public function test_widget_view_modes_remain_usable_with_launcher_header_and_chat_surface(): void {
         global $PAGE;
@@ -679,7 +446,6 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $cmid = (int) $page->cmid;
         $student = $this->getDataGenerator()->create_user();
         $this->setUser($student);
-        $this->create_conversation_with_messages($cmid, (int) $student->id);
 
         $profile = new aufgabenprofil(0, (object) [
             'cmid' => $cmid,
@@ -698,10 +464,9 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
             $this->assertStringContainsString('data-view-mode="' . $mode . '"', $html);
         }
 
-        // Chat surface: messages and the input form, inside the one panel.
+        // Chat surface: message region and the input form, inside the one panel.
         $this->assertStringContainsString('data-region="aufgabenbot-panel"', $html);
         $this->assertStringContainsString('data-region="aufgabenbot-messages"', $html);
-        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $html);
         $this->assertStringContainsString('data-region="aufgabenbot-form"', $html);
         $this->assertStringContainsString('data-region="aufgabenbot-input"', $html);
         $this->assertStringContainsString('data-action="aufgabenbot-send"', $html);
@@ -735,84 +500,13 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
     }
 
     /**
-     * During the Plenumsphase the rendered widget shows a visible lock overlay that
-     * coexists with the messages and controls inside the panel — the overlay covers
-     * the whole modal-content (position:absolute; inset:0) so existing messages and
-     * the input are fully concealed in every view, not merely disabled (issue #105,
-     * "kein Teil-Zugriff").
+     * The widget exports static chrome only and no start state (issue #151): no
+     * messages, lock status, daily usage or context length. These live exclusively
+     * in the start-state webservice, so the widget template cannot drift from it.
+     * Even an existing conversation stays invisible to the server render — the
+     * message list region renders empty for the message component to fill.
      */
-    public function test_locked_widget_renders_visible_overlay_concealing_messages_and_controls(): void {
-        global $PAGE;
-
-        $course = $this->getDataGenerator()->create_course();
-        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
-        $cmid = (int) $page->cmid;
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
-        $this->create_conversation_with_messages($cmid, (int) $student->id);
-
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $profile->save();
-        $profile->activate();
-        $profile->lock();
-
-        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
-
-        // Panel carries the locked marker the AMD initial-state hook reads.
-        $this->assertStringContainsString('data-locked="1"', $html);
-
-        // Overlay is rendered and NOT hidden while locked.
-        $overlaytag = $this->extract_lock_overlay_tag($html);
-        $this->assertStringNotContainsString('hidden', $overlaytag);
-        $this->assertStringContainsString(get_string('aufgabenbot_locked_title', 'local_ai_task_guide'), $html);
-
-        // Messages and controls remain beneath the overlay, fully covered by it.
-        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $html);
-        $this->assertStringContainsString('data-region="aufgabenbot-form"', $html);
-        $this->assertStringContainsString('data-action="aufgabenbot-send"', $html);
-    }
-
-    /**
-     * Unlocking restores the usable chat without a page reload: the locked widget
-     * keeps its messages and form in the DOM (only concealed by the overlay), and an
-     * unlocked widget renders the same surface with the overlay hidden — so the AMD
-     * poll flipping data-locked and the overlay's hidden attribute is enough to bring
-     * history and input back, no reload required (issue #105).
-     */
-    public function test_unlock_restores_chat_without_reload_because_messages_stay_in_dom(): void {
-        global $PAGE;
-
-        $course = $this->getDataGenerator()->create_course();
-        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
-        $cmid = (int) $page->cmid;
-        $student = $this->getDataGenerator()->create_user();
-        $this->setUser($student);
-        $this->create_conversation_with_messages($cmid, (int) $student->id);
-
-        // Locked: messages persist in the DOM beneath a visible overlay.
-        $lockedprofile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $lockedprofile->save();
-        $lockedprofile->activate();
-        $lockedprofile->lock();
-        $lockedhtml = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $lockedprofile);
-        $this->assertStringContainsString('data-locked="1"', $lockedhtml);
-        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $lockedhtml);
-        $this->assertStringNotContainsString('hidden', $this->extract_lock_overlay_tag($lockedhtml));
-
-        // Unlocked: identical surface, overlay now hidden, panel marked unlocked.
-        $unlockedprofile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
-        $unlockedhtml = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $unlockedprofile);
-        $this->assertStringContainsString('data-locked="0"', $unlockedhtml);
-        $this->assertStringContainsString('Wie loese ich 2x + 3 = 7?', $unlockedhtml);
-        $this->assertStringContainsString('hidden', $this->extract_lock_overlay_tag($unlockedhtml));
-    }
-
-    /**
-     * A message carrying an attachment still exposes the copy action — copy control
-     * and attachments coexist in the rendered widget (issue #104 acceptance
-     * criterion: "Copy control remains correct alongside attachments").
-     */
-    public function test_widget_renders_copy_action_alongside_attachment(): void {
+    public function test_widget_exports_chrome_only_and_no_start_state(): void {
         global $PAGE;
 
         $course = $this->getDataGenerator()->create_course();
@@ -823,19 +517,28 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
         $conversation = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $student->id]);
         $conversation->create();
-        $photomessage = new message(0, (object) [
+        (new message(0, (object) [
             'conversationid' => $conversation->get('id'),
             'sender' => message::SENDER_STUDENT,
-            'message' => 'Hier mein Foto.',
-            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
-        ]);
-        $photomessage->create();
-        anhangablage::store('data:image/png;base64,iVBORw0KGgo=', context_module::instance($cmid), (int) $photomessage->get('id'));
+            'message' => 'Wie loese ich 2x + 3 = 7?',
+        ]))->create();
 
-        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei der Aufgabe.']);
-        $html = $PAGE->get_renderer('local_ai_task_guide')->render_aufgabenbot($cmid, $profile);
+        $profile = new aufgabenprofil(0, (object) ['cmid' => $cmid, 'prompt' => 'Hilf bei Bruchrechnen.']);
+        $profile->save();
+        $profile->activate();
+        $profile->lock();
 
-        $this->assertStringContainsString('src="data:image/png;base64,iVBORw0KGgo="', $html);
-        $this->assertStringContainsString('data-action="copytoclipboard"', $html);
+        $widget = new aufgabenbot_widget($cmid, $profile);
+        $renderer = $PAGE->get_renderer('core');
+        $data = $widget->export_for_template($renderer);
+
+        foreach (['messages', 'locked', 'dailyused', 'dailylimit', 'usageinfo', 'contextlength'] as $property) {
+            $this->assertFalse(isset($data->$property), "Widget must not export start state: {$property}");
+        }
+
+        $html = $renderer->render_from_template('local_ai_task_guide/aufgabenbot', $data);
+        $this->assertStringNotContainsString('Wie loese ich 2x + 3 = 7?', $html);
+        $this->assertStringContainsString('data-region="aufgabenbot-messages"', $html);
+        $this->assertStringContainsString('data-locked="0"', $html);
     }
 }
