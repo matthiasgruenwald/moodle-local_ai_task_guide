@@ -774,10 +774,27 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
             // von local_ai_manager, geteilt mit block_ai_chat) ist als spaete
             // Sektion im Kursformular standardmaessig eingeklappt — wie die anderen
             // Sektionen auch. Erst aufklappen, dann Sichtbarkeit pruefen.
+            //
+            // Die Collapse-Daten-API (data-bs-toggle) registriert theme_boost/loader
+            // asynchron ueber RequireJS. Ohne diese Bereitschaft verpufft der Klick
+            // auf den Sektions-Toggle (RACE), daher erst den Loader erwarten.
+            await page.evaluate(() => new Promise((resolve) => {
+                const req = (window as unknown as {
+                    require?: (deps: string[], ok: () => void, err: () => void) => void;
+                }).require;
+                if (!req) {
+                    resolve(false);
+                    return;
+                }
+                req(['theme_boost/loader'], () => resolve(true), () => resolve(false));
+            }));
+
             const toggle = sharedSection.getByRole('button').first();
             if (await toggle.count() > 0) {
                 await toggle.click();
             }
+
+            await expect(page.locator('#id_aitoolsheadercontainer')).toHaveClass(/show/);
 
             const checkbox = page.locator('#id_local_ai_task_guide_enabled');
             await expect(checkbox).toBeVisible({timeout: 20000});
