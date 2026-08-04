@@ -157,6 +157,7 @@ $string['improve_prompt_button']          = 'Check & improve prompt';
 $string['improve_prompt_cancel']          = 'Keep original version';
 $string['improve_prompt_error_generic']   = 'The improvement suggestion could not be generated. Please try again later.';
 $string['improve_prompt_error_noprompt']  = 'The prompt tool requires a non-empty Aufgabenprompt.';
+$string['improve_prompt_loading']         = 'Generating improvement suggestion …';
 $string['improve_prompt_original']        = 'Current prompt';
 $string['improve_prompt_suggestion']      = 'Improvement suggestion';
 $string['improve_prompt_title']           = 'Prompt improvement suggestion';

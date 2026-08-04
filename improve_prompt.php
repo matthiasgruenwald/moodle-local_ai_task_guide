@@ -17,7 +17,10 @@
 /**
  * Prompt-Werkzeug: AI-generated prompt improvement for an Aufgabenprofil.
  *
- * GET  improve_prompt.php?cmid=X          → call AI, render side-by-side comparison
+ * GET  improve_prompt.php?cmid=X          → render the comparison shell; the
+ *                                           generation runs client-side through the
+ *                                           generate_prompt_improvement external function
+ *                                           (Issue #155), so a mere view causes no AI cost.
  * POST improve_prompt.php?cmid=X          → accept the improved prompt, redirect back
  *
  * @package    local_ai_task_guide
@@ -26,9 +29,6 @@
  */
 
 use local_ai_task_guide\aufgabenprofil;
-use local_ai_task_guide\local\activity_context_extractor;
-use local_ai_task_guide\local\prompt_builder;
-use local_ai_task_guide\output\prompt_improvement;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -73,30 +73,10 @@ if ($action === 'accept') {
     );
 }
 
-// Build improvement request and call the AI.
-$cminfo          = get_fast_modinfo($cm->course)->get_cm($cmid);
-$activitycontext = activity_context_extractor::extract($cminfo);
-$currentprompt   = (string) $profile->get('prompt');
-
-$improvementprompt = prompt_builder::build_improvement_prompt($activitycontext, $currentprompt);
-
-$aimanager = new \local_ai_manager\manager('singleprompt');
-$result    = $aimanager->perform_request($improvementprompt, 'local_ai_task_guide', $context->id);
-
-if ($result->get_code() !== 200) {
-    redirect(
-        $manageurl,
-        get_string('improve_prompt_error_generic', 'local_ai_task_guide'),
-        null,
-        \core\output\notification::NOTIFY_ERROR
-    );
-}
-
-// The AI sometimes wraps its answer in HTML/Markdown despite being told not to (issue #19
-// UAT: raw <p> tags were visible in the comparison view). Strip any markup so the teacher
-// sees plain text and an accepted suggestion is stored as a plain-text Aufgabenprompt.
-$improvedprompt = trim(html_entity_decode(strip_tags($result->get_content()), ENT_QUOTES));
-
+// The generation runs client-side through the generate_prompt_improvement external
+// function (Issue #155): a mere GET no longer triggers AI cost. The AMD module calls
+// the webservice via the callExternalFunction adapter, renders the side-by-side
+// comparison inline and keeps the sesskey-guarded accept flow on this script.
 $pageurl = new moodle_url('/local/ai_task_guide/improve_prompt.php', ['cmid' => $cmid]);
 $PAGE->set_url($pageurl);
 $PAGE->set_context($context);
@@ -104,9 +84,19 @@ $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('improve_prompt_title', 'local_ai_task_guide'));
 $PAGE->set_heading($cm->name);
 
-/** @var \local_ai_task_guide\output\renderer $renderer */
-$renderer = $PAGE->get_renderer('local_ai_task_guide');
+$accepturl = new moodle_url($pageurl, ['action' => 'accept', 'sesskey' => sesskey()]);
+
+$PAGE->requires->js_call_amd('local_ai_task_guide/improve_prompt', 'init', [[
+    'cmid' => $cmid,
+    'accepturl' => $accepturl->out(false),
+    'cancelurl' => $manageurl->out(false),
+    'sesskey' => sesskey(),
+]]);
 
 echo $OUTPUT->header();
-echo $renderer->render_prompt_improvement(new prompt_improvement($currentprompt, $improvedprompt, $cmid));
+echo html_writer::tag(
+    'p',
+    get_string('improve_prompt_loading', 'local_ai_task_guide'),
+    ['data-region' => 'prompt-improvement-result']
+);
 echo $OUTPUT->footer();

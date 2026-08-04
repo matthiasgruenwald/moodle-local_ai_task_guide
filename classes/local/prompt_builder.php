@@ -242,6 +242,21 @@ class prompt_builder {
     }
 
     /**
+     * Strip any markup from the AI's improvement suggestion so the comparison view shows
+     * plain text and an accepted suggestion is stored as a plain-text Aufgabenprompt.
+     *
+     * The AI sometimes wraps its answer in HTML/Markdown despite being told not to (issue #19
+     * UAT: raw <p> tags were visible in the comparison view); local_ai_manager additionally
+     * formats the response content as HTML ({@see \local_ai_manager\base_purpose::format_output()}).
+     *
+     * @param string $rawcontent The raw AI response content of the improvement generation.
+     * @return string The plain-text improvement suggestion.
+     */
+    public static function sanitize_improvement_response(string $rawcontent): string {
+        return trim(html_entity_decode(strip_tags($rawcontent), ENT_QUOTES));
+    }
+
+    /**
      * Render the extracted activity description as a labelled section, or '' if there is none
      * (Issue #4 fixture "fehlende Instruktion" — handled explicitly, the section is simply omitted).
      *

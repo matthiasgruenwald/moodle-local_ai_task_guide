@@ -44,8 +44,8 @@ namespace local_ai_task_guide;
  */
 final class amd_ajax_adapter_test extends \basic_testcase {
     /**
-     * The four webservice calls of the AMD frontend and the module each one
-     * lives in — all of them run through the adapter.
+     * The webservice calls of the AMD frontend and the module each one lives
+     * in — all of them run through the adapter.
      */
     private const EXTERNAL_FUNCTION_CALLS = [
         'mutations.js' => [
@@ -57,6 +57,9 @@ final class amd_ajax_adapter_test extends \basic_testcase {
         ],
         'image_check.js' => [
             'local_ai_task_guide_generate_image_check',
+        ],
+        'improve_prompt.js' => [
+            'local_ai_task_guide_generate_prompt_improvement',
         ],
     ];
 

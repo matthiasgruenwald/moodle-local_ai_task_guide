@@ -157,6 +157,7 @@ $string['improve_prompt_button']          = 'Prompt prüfen & verbessern';
 $string['improve_prompt_cancel']          = 'Ursprüngliche Version übernehmen';
 $string['improve_prompt_error_generic']   = 'Der Verbesserungsvorschlag konnte nicht erstellt werden. Bitte versuche es später erneut.';
 $string['improve_prompt_error_noprompt']  = 'Prompt-Werkzeug erfordert einen nicht-leeren Aufgabenprompt.';
+$string['improve_prompt_loading']         = 'Verbesserungsvorschlag wird erstellt …';
 $string['improve_prompt_original']        = 'Aktueller Prompt';
 $string['improve_prompt_suggestion']      = 'Verbesserungsvorschlag';
 $string['improve_prompt_title']           = 'Prompt-Verbesserungsvorschlag';

@@ -169,16 +169,6 @@ class renderer extends plugin_renderer_base {
     }
 
     /**
-     * Render the Prompt-Verbesserungsvorschlag comparison view.
-     *
-     * @param prompt_improvement $widget The renderable carrying both prompts and action URLs.
-     * @return string The rendered HTML.
-     */
-    public function render_prompt_improvement(prompt_improvement $widget): string {
-        return $this->render_from_template('local_ai_task_guide/prompt_improvement', $widget->export_for_template($this));
-    }
-
-    /**
      * Render the Kurs-Cockpit activity/profile overview.
      *
      * @param int $courseid The course id.
