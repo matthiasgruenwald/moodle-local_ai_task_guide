@@ -189,7 +189,7 @@ $groups = schuelerchat_overview::for_cmid($cmid, $sortby, $sortdir);
 
 if ($selectedtab === 'summary') {
     $summary = summary::get_for_cmid($cmid);
-    echo $renderer->render_teacher_summary($summary);
+    echo $renderer->render_teacher_summary($summary, $context);
 
     if (empty($groups)) {
         echo $OUTPUT->notification(

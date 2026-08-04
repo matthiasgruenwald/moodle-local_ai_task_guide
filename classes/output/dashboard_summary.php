@@ -24,6 +24,7 @@
 
 namespace local_ai_task_guide\output;
 
+use local_ai_task_guide\message;
 use local_ai_task_guide\summary;
 use renderable;
 use templatable;
@@ -36,7 +37,9 @@ use stdClass;
  * an empty-state label — the (re-)generate button itself is rendered separately
  * via `$OUTPUT->single_button()` in the page, since it is a form action rather
  * than display data (Issue #6 acceptance criterion: "ist direkt zugaenglich,
- * mit Zeitstempel und Ersteller").
+ * mit Zeitstempel und Ersteller"). The AI-generated content is exported through
+ * {@see message::format_for_display()} — the same formatting path as the bot
+ * messages (Issue #136) — so the tab shows formatted HTML instead of raw markup.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -46,10 +49,13 @@ class dashboard_summary implements renderable, templatable {
      * Create the exportable.
      *
      * @param summary|null $summary The stored Zusammenfassung, or null if none exists yet.
+     * @param \context $context The activity context driving the display formatting of the content.
      */
     public function __construct(
-        /** @var summary|null The stored Zusammenfassung to display. */
-        private readonly ?summary $summary
+        /** @var summary|null The Zusammenfassung to display. */
+        private readonly ?summary $summary,
+        /** @var \context The Moodle context for {@see message::format_for_display()}. */
+        private readonly \context $context
     ) {
     }
 
@@ -59,7 +65,7 @@ class dashboard_summary implements renderable, templatable {
         $data->hassummary = $this->summary !== null;
 
         if ($this->summary !== null) {
-            $data->content = $this->summary->get('content');
+            $data->content = message::format_for_display((string) $this->summary->get('content'), $this->context);
             $data->meta = get_string('dashboard_summary_meta', 'local_ai_task_guide', (object) [
                 'creator' => fullname(\core_user::get_user((int) $this->summary->get('usermodified'))),
                 'date' => userdate((int) $this->summary->get('timemodified')),

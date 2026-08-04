@@ -59,11 +59,15 @@ final class dashboard_summary_test extends \advanced_testcase {
 
         $stored = summary::store_for_cmid(42, 'Die Schüler:innen fragten häufig nach Aufgabe 2.');
 
-        $widget = new dashboard_summary($stored);
+        $widget = new dashboard_summary($stored, \context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertTrue($data->hassummary);
-        $this->assertSame('Die Schüler:innen fragten häufig nach Aufgabe 2.', $data->content);
+        $this->assertStringContainsString('Die Schüler:innen fragten häufig nach Aufgabe 2.', $data->content);
+        // Regression (Bug-Jagd #92, zweite Runde): der Inhalt laeuft durch
+        // format_for_display und wird als sanitisiertes HTML exportiert, nie
+        // als escaped Roh-Markup.
+        $this->assertStringNotContainsString('&lt;', $data->content);
         $this->assertSame(
             get_string('dashboard_summary_meta', 'local_ai_task_guide', (object) [
                 'creator' => fullname($creator),
@@ -80,7 +84,7 @@ final class dashboard_summary_test extends \advanced_testcase {
     public function test_exports_empty_state_when_no_summary_exists(): void {
         global $PAGE;
 
-        $widget = new dashboard_summary(null);
+        $widget = new dashboard_summary(null, \context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->hassummary);
@@ -98,7 +102,7 @@ final class dashboard_summary_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_user());
         $stored = summary::store_for_cmid(43, 'Zusammenfassungstext.', 'Schüleräußerungen stärker gewichten');
 
-        $widget = new dashboard_summary($stored);
+        $widget = new dashboard_summary($stored, \context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertTrue($data->hasfocus);
@@ -119,7 +123,7 @@ final class dashboard_summary_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_user());
         $stored = summary::store_for_cmid(44, 'Zusammenfassungstext.');
 
-        $widget = new dashboard_summary($stored);
+        $widget = new dashboard_summary($stored, \context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->hasfocus);
@@ -137,7 +141,7 @@ final class dashboard_summary_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_user());
         $stored = summary::store_for_cmid(45, 'Zusammenfassungstext.', '   ');
 
-        $widget = new dashboard_summary($stored);
+        $widget = new dashboard_summary($stored, \context_system::instance());
         $data = $widget->export_for_template($PAGE->get_renderer('core'));
 
         $this->assertFalse($data->hasfocus);

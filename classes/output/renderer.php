@@ -101,11 +101,18 @@ class renderer extends plugin_renderer_base {
     /**
      * Render the Aufgabenchatbot-Dashboard's "Zusammenfassung" tab content.
      *
+     * The content is exported pre-formatted through {@see message::format_for_display()}
+     * with `'filter' => false` (same contract as {@see render_teacher_chats()}), so this
+     * method issues the MathJax typeset call the PHP filter never schedules.
+     *
      * @param summary|null $summary The stored Zusammenfassung, or null if none exists yet.
+     * @param \context $context The activity context driving the display formatting.
      * @return string The rendered HTML.
      */
-    public function render_teacher_summary(?summary $summary): string {
-        $widget = new dashboard_summary($summary);
+    public function render_teacher_summary(?summary $summary, \context $context): string {
+        $this->page->requires->js_call_amd('filter_mathjaxloader/loader', 'typeset');
+
+        $widget = new dashboard_summary($summary, $context);
 
         return $this->render_from_template('local_ai_task_guide/dashboard_summary', $widget->export_for_template($this));
     }

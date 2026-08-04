@@ -24,7 +24,8 @@
 
     Context variables required for this template:
     * hassummary - bool - whether a Zusammenfassung has been generated yet
-    * content - string - the Zusammenfassung text (only present if hassummary)
+    * content - string - pre-formatted display HTML of the Zusammenfassung (rendered unescaped,
+        same formatting path as the Aufgabenchat bot messages, Issue #136; only present if hassummary)
     * meta - string - localized "Created by {creator} on {date}" label (only present if hassummary)
     * hasfocus - bool - whether a non-empty Zusammenfassungs-Schwerpunkt was used (only present if hassummary)
     * focus - string - localized "Summary focus used: {focus}" label (only present if hasfocus)
@@ -45,7 +46,7 @@
         {{#hasfocus}}
             <p class="dashboard-summary-focus text-muted small">{{focus}}</p>
         {{/hasfocus}}
-        <div class="dashboard-summary-content">{{content}}</div>
+        <div class="dashboard-summary-content filter_mathjaxloader_equation">{{{content}}}</div>
     {{/hassummary}}
     {{^hassummary}}
         <p class="dashboard-summary-empty text-muted">{{emptylabel}}</p>
