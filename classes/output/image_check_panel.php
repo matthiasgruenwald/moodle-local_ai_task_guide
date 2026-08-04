@@ -25,6 +25,7 @@
 namespace local_ai_task_guide\output;
 
 use local_ai_task_guide\image_check;
+use moodle_url;
 use renderable;
 use templatable;
 use stdClass;
@@ -38,6 +39,11 @@ use stdClass;
  * apply button and the stale warning. Fresh results are rendered client-side by
  * the image_check AMD module through the image_check_result template, so no
  * imperative element construction remains on either side (issue #11, V1.x).
+ *
+ * A stale check additionally exposes the "weiterhin gültig" action (issue #154):
+ * a sesskey-protected form that posts the revalidateimagecheck action back to
+ * manage_profile.php, letting the teacher confirm the diagnosis without new AI
+ * cost.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -68,6 +74,10 @@ class image_check_panel implements renderable, templatable {
         $data->suggestions = [];
         $data->isstale = false;
         $data->stalewarning = '';
+        $data->hasrevalidate = false;
+        $data->revalidateurl = '';
+        $data->revalidatelabel = '';
+        $data->sesskey = '';
 
         if ($this->check === null) {
             return $data;
@@ -89,6 +99,14 @@ class image_check_panel implements renderable, templatable {
         $data->isstale = $this->check->get('status') === image_check::STATUS_STALE;
         if ($data->isstale) {
             $data->stalewarning = get_string('imagecheck_stale_warning', 'local_ai_task_guide');
+
+            $data->hasrevalidate = true;
+            $data->revalidateurl = (new moodle_url('/local/ai_task_guide/manage_profile.php', [
+                'cmid' => $this->cmid,
+                'action' => 'revalidateimagecheck',
+            ]))->out(false);
+            $data->revalidatelabel = get_string('imagecheck_revalidate', 'local_ai_task_guide');
+            $data->sesskey = sesskey();
         }
 
         return $data;

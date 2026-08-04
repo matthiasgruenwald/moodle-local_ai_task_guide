@@ -38,9 +38,11 @@ use moodle_exception;
  * generate_image_check: triggers an AI diagnosis of how the AI interprets
  * the activity's embedded images relative to the task description.
  *
- * Uses the `itt` purpose when at least one readable image exists (sends the
- * first image), otherwise falls back to `singleprompt` with text only.
- * Stores the result with context hashes so stale checks can be detected.
+ * Thin adapter over the Bildverständnis-Check module (Issue #154): validates
+ * the request, calls the AI Manager and delegates prompt assembly, response
+ * parsing, hashing and persistence to {@see image_check}. Uses the `itt`
+ * purpose when at least one readable image exists (sends the first image),
+ * otherwise falls back to `singleprompt` with text only.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -81,12 +83,8 @@ class generate_image_check extends external_api {
 
         $activitycontext = activity_context_extractor::extract($cm);
 
-        $texthash = sha1($activitycontext->get_description());
-        $imghashlist = array_map(
-            static fn($img) => sha1($img->get_datauri()),
-            array_filter($activitycontext->get_images(), static fn($img) => $img->is_readable())
-        );
-        $imghashes = json_encode(array_values($imghashlist));
+        $texthash = image_check::compute_texthash($activitycontext);
+        $imghashes = image_check::compute_imghashes($activitycontext);
         $contexthash = image_check::compute_contexthash($texthash, $imghashes);
 
         $result = self::request_diagnosis($activitycontext, $context->id);
@@ -101,7 +99,7 @@ class generate_image_check extends external_api {
             );
         }
 
-        [$diagnosis, $suggestions] = self::parse_response($result->get_content());
+        [$diagnosis, $suggestions] = image_check::parse_response($result->get_content());
 
         $check = image_check::store_for_cmid(
             $cmid,
@@ -145,86 +143,19 @@ class generate_image_check extends external_api {
         \local_ai_task_guide\local\activity_context $activitycontext,
         int $contextid
     ): \local_ai_manager\local\prompt_response {
-        $prompt = self::build_diagnosis_prompt($activitycontext);
-        $readableimages = array_filter(
-            $activitycontext->get_images(),
-            static fn($img) => $img->is_readable()
-        );
+        $prompt = image_check::build_diagnosis_prompt($activitycontext);
+        $readableimages = $activitycontext->readable_images();
 
         if (!empty($readableimages)) {
             $firstimage = reset($readableimages);
             $aimanager = new \local_ai_manager\manager('itt');
             return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid, [
-                'image' => $firstimage->get_datauri(),
+                'image' => $firstimage->datauri,
             ]);
         }
 
         $aimanager = new \local_ai_manager\manager('singleprompt');
         return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid);
-    }
-
-    /**
-     * Build the diagnosis prompt sent to the AI.
-     *
-     * @param \local_ai_task_guide\local\activity_context $activitycontext The extracted context.
-     * @return string
-     */
-    private static function build_diagnosis_prompt(
-        \local_ai_task_guide\local\activity_context $activitycontext
-    ): string {
-        $description = $activitycontext->get_description();
-        $imagecount = count(array_filter(
-            $activitycontext->get_images(),
-            static fn($img) => $img->is_readable()
-        ));
-
-        $prompt = "Du bist ein didaktischer Assistent für Moodle-Aktivitäten.\n\n";
-        $prompt .= "Aufgabenbeschreibung der Aktivität:\n\"\"\"\n" . trim($description) . "\n\"\"\"\n\n";
-
-        if ($imagecount > 0) {
-            $prompt .= "Die Aktivität enthält {$imagecount} eingebettete(s) Bild(er). ";
-            $prompt .= "Das erste Bild ist dieser Anfrage beigefügt.\n\n";
-            $prompt .= "Beschreibe, wie du das Bild im Verhältnis zur Aufgabenstellung interpretierst. ";
-        } else {
-            $prompt .= "Die Aktivität enthält keine eingebetteten Bilder.\n\n";
-            $prompt .= "Beschreibe, wie du die Aufgabenstellung interpretierst. ";
-        }
-
-        $prompt .= "Mache konkrete Vorschläge, welche Ergänzungen im Aufgabenprompt des Aufgabenbots ";
-        $prompt .= "helfen würden, damit der Bot die Aufgabe besser versteht und Schüler:innen gezielter helfen kann.\n\n";
-        $prompt .= "Format deiner Antwort:\n";
-        $prompt .= "1. DIAGNOSE: Ein Absatz mit deiner Interpretation.\n";
-        $prompt .= "2. VORSCHLAEGE: Eine nummerierte Liste konkreter Promptergänzungen ";
-        $prompt .= "(jede auf einer eigenen Zeile, beginnend mit '1. ', '2. ' usw.).";
-
-        return $prompt;
-    }
-
-    /**
-     * Parse the AI response into diagnosis text and suggestion strings.
-     *
-     * @param string $content The raw AI response.
-     * @return array{0: string, 1: string[]} [diagnosis, suggestions]
-     */
-    private static function parse_response(string $content): array {
-        $diagnosis = $content;
-        $suggestions = [];
-
-        if (preg_match('/DIAGNOSE[:\s]*(.*?)(?=VORSCHLAEGE[:\s]*|$)/si', $content, $diagmatch)) {
-            $diagnosis = trim($diagmatch[1]);
-        }
-
-        if (preg_match('/VORSCHLAEGE[:\s]*(.*)/si', $content, $suggmatch)) {
-            $lines = explode("\n", trim($suggmatch[1]));
-            foreach ($lines as $line) {
-                $line = trim(preg_replace('/^\d+[\.\)]\s*/', '', trim($line)));
-                if ($line !== '') {
-                    $suggestions[] = $line;
-                }
-            }
-        }
-
-        return [trim($diagnosis), $suggestions];
     }
 
     /**

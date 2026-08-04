@@ -36,6 +36,7 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\image_check;
+use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\message;
 
 
@@ -190,7 +191,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $revalidator = $this->getDataGenerator()->create_user();
         $this->create_conversation_with_messages($cm->id, $student->id);
         $check = $this->create_image_check($cm->id, $teacher->id);
-        $check->mark_revalidated($revalidator->id, 'passt noch');
+        $check->mark_revalidated(new activity_context('Aktivität', 'Beschreibung', []), $revalidator->id, 'passt noch');
 
         $userlist = new userlist(\context_module::instance($cm->id), 'local_ai_task_guide');
         provider::get_users_in_context($userlist);

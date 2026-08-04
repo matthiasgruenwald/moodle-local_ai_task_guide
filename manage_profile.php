@@ -28,6 +28,7 @@
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\form\aufgabenprofil_form;
+use local_ai_task_guide\image_check;
 use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\context_diagnosis;
 use local_ai_task_guide\local\profile_transition;
@@ -70,6 +71,28 @@ if ($action === 'activate' || $action === 'deactivate') {
 
     $result = profile_transition::apply($profile, $action);
     redirect($pageurl, $result->get_message(), null, $result->get_notificationtype());
+}
+
+// Revalidating a stale Bildverständnis-Check ("weiterhin gültig", Issue #154):
+// confirms the stored diagnosis without triggering new AI cost — the module adopts
+// the current activity context as the new staleness reference baseline.
+if ($action === 'revalidateimagecheck') {
+    require_sesskey();
+
+    $imagecheck = image_check::get_for_cmid($cmid);
+    if ($imagecheck === null) {
+        throw new moodle_exception('imagecheck_error_nocheck', 'local_ai_task_guide', $returnurl);
+    }
+
+    $cminfo = get_fast_modinfo($cm->course)->get_cm($cmid);
+    $imagecheck->mark_revalidated(activity_context_extractor::extract($cminfo), (int) $USER->id);
+
+    redirect(
+        $pageurl,
+        get_string('imagecheck_revalidated', 'local_ai_task_guide'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 $form = new aufgabenprofil_form($pageurl, ['persistent' => $profile]);
@@ -145,7 +168,13 @@ $diagnosis = context_diagnosis::build($activitycontext, $prompt, $activityavaila
 $renderer = $PAGE->get_renderer('local_ai_task_guide');
 echo $renderer->render_context_preview($activitycontext, $diagnosis);
 
-echo $renderer->render_image_check_panel($cmid, \local_ai_task_guide\image_check::get_for_cmid($cmid));
+// Showing the panel synchronizes the stored status with the current activity
+// context (Issue #154): a check whose hashes diverge is marked stale before render.
+$imagecheck = image_check::get_for_cmid($cmid);
+if ($imagecheck !== null) {
+    $imagecheck->sync_status($activitycontext);
+}
+echo $renderer->render_image_check_panel($cmid, $imagecheck);
 $PAGE->requires->js_call_amd('local_ai_task_guide/image_check', 'init');
 
 echo $OUTPUT->footer();

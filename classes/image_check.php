@@ -25,6 +25,8 @@
 namespace local_ai_task_guide;
 
 use core\persistent;
+use local_ai_task_guide\local\activity_context;
+use local_ai_task_guide\local\activity_context_image;
 
 /**
  * image_check: one stored Bildverständnis-Check per activity.
@@ -32,6 +34,9 @@ use core\persistent;
  * Exactly one record per cmid — a new check overwrites the previous one.
  * Stores hashes of the activity context at check time so that text and image
  * changes can be detected separately and stale checks surfaced to the teacher.
+ * Owns the diagnosis prompt assembly and response parsing (Issue #154) so both
+ * are testable without an AI round trip, and keeps the stored status in sync
+ * with the current activity context whenever the check is shown.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -132,17 +137,56 @@ class image_check extends persistent {
     }
 
     /**
-     * Mark this check as revalidated despite a stale context.
+     * Mark this check as revalidated despite a changed context.
      *
-     * @param int    $userid The teacher confirming validity.
-     * @param string $note   Optional note.
+     * The current activity context becomes the new reference baseline: the
+     * stored hashes are updated to it, otherwise the very next staleness
+     * comparison would mark the check stale again immediately.
+     *
+     * @param activity_context $context The current activity context.
+     * @param int              $userid  The teacher confirming validity.
+     * @param string           $note    Optional note.
      */
-    public function mark_revalidated(int $userid, string $note = ''): void {
+    public function mark_revalidated(activity_context $context, int $userid, string $note = ''): void {
+        $texthash = self::compute_texthash($context);
+        $imghashes = self::compute_imghashes($context);
+
+        $this->set('texthash', $texthash);
+        $this->set('imghashes', $imghashes);
+        $this->set('contexthash', self::compute_contexthash($texthash, $imghashes));
         $this->set('status', self::STATUS_REVALIDATED);
         $this->set('revalidatedby', $userid);
         $this->set('revalidatedtime', time());
         $this->set('revalidatenote', $note !== '' ? $note : null);
         $this->update();
+    }
+
+    /**
+     * Synchronize the stored status with the current activity context.
+     *
+     * Compares the stored text and image hashes against the current ones and
+     * marks a diverging check as stale; a check whose context matches again
+     * (e.g. an edit was reverted) is returned to current. Writes only when
+     * the status actually changes.
+     *
+     * @param activity_context $context The current activity context.
+     */
+    public function sync_status(activity_context $context): void {
+        $isstale = $this->get('texthash') !== self::compute_texthash($context)
+            || $this->get('imghashes') !== self::compute_imghashes($context);
+
+        if ($isstale) {
+            if ($this->get('status') !== self::STATUS_STALE) {
+                $this->set('status', self::STATUS_STALE);
+                $this->update();
+            }
+            return;
+        }
+
+        if ($this->get('status') === self::STATUS_STALE) {
+            $this->set('status', self::STATUS_CURRENT);
+            $this->update();
+        }
     }
 
     /**
@@ -154,5 +198,94 @@ class image_check extends persistent {
      */
     public static function compute_contexthash(string $texthash, string $imghashes): string {
         return sha1($texthash . '|' . $imghashes);
+    }
+
+    /**
+     * Compute the description text hash of an activity context.
+     *
+     * @param activity_context $context The activity context.
+     * @return string SHA1 of the description text.
+     */
+    public static function compute_texthash(activity_context $context): string {
+        return sha1($context->description);
+    }
+
+    /**
+     * Compute the image hashes JSON of an activity context.
+     *
+     * Unreadable images are excluded — they are not sent to the AI either, so
+     * they must not influence staleness.
+     *
+     * @param activity_context $context The activity context.
+     * @return string JSON array of SHA1 hashes of the readable image data URIs.
+     */
+    public static function compute_imghashes(activity_context $context): string {
+        $hashes = array_map(
+            static fn(activity_context_image $image) => sha1($image->datauri),
+            $context->readable_images()
+        );
+
+        return json_encode($hashes);
+    }
+
+    /**
+     * Build the diagnosis prompt sent to the AI (moved unchanged from the
+     * generate_image_check external function, Issue #154).
+     *
+     * @param activity_context $context The extracted activity context.
+     * @return string The prompt text.
+     */
+    public static function build_diagnosis_prompt(activity_context $context): string {
+        $description = $context->description;
+        $imagecount = count($context->readable_images());
+
+        $prompt = "Du bist ein didaktischer Assistent für Moodle-Aktivitäten.\n\n";
+        $prompt .= "Aufgabenbeschreibung der Aktivität:\n\"\"\"\n" . trim($description) . "\n\"\"\"\n\n";
+
+        if ($imagecount > 0) {
+            $prompt .= "Die Aktivität enthält {$imagecount} eingebettete(s) Bild(er). ";
+            $prompt .= "Das erste Bild ist dieser Anfrage beigefügt.\n\n";
+            $prompt .= "Beschreibe, wie du das Bild im Verhältnis zur Aufgabenstellung interpretierst. ";
+        } else {
+            $prompt .= "Die Aktivität enthält keine eingebetteten Bilder.\n\n";
+            $prompt .= "Beschreibe, wie du die Aufgabenstellung interpretierst. ";
+        }
+
+        $prompt .= "Mache konkrete Vorschläge, welche Ergänzungen im Aufgabenprompt des Aufgabenbots ";
+        $prompt .= "helfen würden, damit der Bot die Aufgabe besser versteht und Schüler:innen gezielter helfen kann.\n\n";
+        $prompt .= "Format deiner Antwort:\n";
+        $prompt .= "1. DIAGNOSE: Ein Absatz mit deiner Interpretation.\n";
+        $prompt .= "2. VORSCHLAEGE: Eine nummerierte Liste konkreter Promptergänzungen ";
+        $prompt .= "(jede auf einer eigenen Zeile, beginnend mit '1. ', '2. ' usw.).";
+
+        return $prompt;
+    }
+
+    /**
+     * Parse the AI response into diagnosis text and suggestion strings (moved
+     * unchanged from the generate_image_check external function, Issue #154).
+     *
+     * @param string $content The raw AI response.
+     * @return array{0: string, 1: string[]} [diagnosis, suggestions]
+     */
+    public static function parse_response(string $content): array {
+        $diagnosis = $content;
+        $suggestions = [];
+
+        if (preg_match('/DIAGNOSE[:\s]*(.*?)(?=VORSCHLAEGE[:\s]*|$)/si', $content, $diagmatch)) {
+            $diagnosis = trim($diagmatch[1]);
+        }
+
+        if (preg_match('/VORSCHLAEGE[:\s]*(.*)/si', $content, $suggmatch)) {
+            $lines = explode("\n", trim($suggmatch[1]));
+            foreach ($lines as $line) {
+                $line = trim(preg_replace('/^\d+[\.\)]\s*/', '', trim($line)));
+                if ($line !== '') {
+                    $suggestions[] = $line;
+                }
+            }
+        }
+
+        return [trim($diagnosis), $suggestions];
     }
 }

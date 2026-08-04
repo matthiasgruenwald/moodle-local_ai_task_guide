@@ -118,9 +118,11 @@ final class image_check_panel_test extends \advanced_testcase {
     }
 
     /**
-     * A stale stored check additionally renders the stale warning.
+     * A stale stored check additionally renders the stale warning together with
+     * the "weiterhin gültig" revalidate action: a sesskey-protected form posting
+     * the revalidateimagecheck action back to manage_profile.php (issue #154).
      */
-    public function test_stale_check_renders_the_stale_warning(): void {
+    public function test_stale_check_renders_the_stale_warning_and_revalidate_action(): void {
         $check = $this->store_check(123, 'Diagnose.', []);
         $check->set('status', image_check::STATUS_STALE);
         $check->update();
@@ -129,6 +131,26 @@ final class image_check_panel_test extends \advanced_testcase {
         $html = $this->renderer()->render_from_template('local_ai_task_guide/image_check', $data);
 
         $this->assertStringContainsString(get_string('imagecheck_stale_warning', 'local_ai_task_guide'), $html);
+        $this->assertStringContainsString('data-region="imagecheck-stale"', $html);
+        $this->assertStringContainsString('action=revalidateimagecheck', $html);
+        $this->assertStringContainsString('data-action="imagecheck-revalidate"', $html);
+        $this->assertStringContainsString(get_string('imagecheck_revalidate', 'local_ai_task_guide'), $html);
+        $this->assertStringContainsString('name="sesskey"', $html);
+    }
+
+    /**
+     * A current (non-stale) stored check shows neither the stale warning nor the
+     * revalidate action.
+     */
+    public function test_current_check_renders_no_stale_warning_and_no_revalidate_action(): void {
+        $check = $this->store_check(123, 'Diagnose.', []);
+
+        $data = (new image_check_panel(123, $check))->export_for_template($this->renderer());
+        $html = $this->renderer()->render_from_template('local_ai_task_guide/image_check', $data);
+
+        $this->assertStringNotContainsString('data-region="imagecheck-stale"', $html);
+        $this->assertStringNotContainsString('data-action="imagecheck-revalidate"', $html);
+        $this->assertStringNotContainsString('alert-warning', $html);
     }
 
     /**
