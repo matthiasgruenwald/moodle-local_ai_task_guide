@@ -47,9 +47,16 @@ final class datenbestand_test extends \advanced_testcase {
      * Set up before every test.
      */
     public function setUp(): void {
+        global $CFG;
         parent::setUp();
         $this->resetAfterTest();
         $this->setAdminUser();
+        // The recycle bin would back up every deleted module/course before the deletion
+        // event the Datenbestand listens to runs; these tests assert the deletion itself.
+        // Forced plugin settings are read by get_config() without touching the database,
+        // which keeps PHPUnit's per-test config restore out of the timing.
+        $CFG->forced_plugin_settings['tool_recyclebin']['coursebinenable'] = 0;
+        $CFG->forced_plugin_settings['tool_recyclebin']['categorybinenable'] = 0;
     }
 
     /**
