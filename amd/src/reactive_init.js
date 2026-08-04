@@ -27,6 +27,10 @@
  * and dispatches the setPanelOpen mutation, all body-class transitions are
  * owned by the viewmode component.
  *
+ * Degraded path: when the initial-state webservice fails no Reactive instance
+ * exists, but the launcher/close handlers are registered anyway — they toggle
+ * the (empty) panel purely through the DOM so the widget stays usable.
+ *
  * @module     local_ai_task_guide/reactive_init
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -74,6 +78,22 @@ const togglePanel = (root, reactive) => {
 };
 
 /**
+ * Toggle the panel on the degraded path (initial-state webservice failure):
+ * no Reactive instance exists, so the toggle stays purely DOM-based — the
+ * shared panel-toggle mechanism flips hidden/aria-expanded and the viewmode
+ * module's body-class helper keeps the panel positioned. Without the state
+ * there is no input gate either, so the input is not focused.
+ *
+ * @param {Element} root The widget root element.
+ */
+const togglePanelDegraded = (root) => {
+    const launcher = root.querySelector(SELECTORS.TOGGLE);
+    const panel = root.querySelector(SELECTORS.PANEL);
+    const nowOpen = togglePanelVisibility(launcher, panel);
+    Viewmode.applyPanelBodyClasses(nowOpen);
+};
+
+/**
  * Initialize the reactive Aufgabenchat widget.
  *
  * @param {number} cmid The course module id of the activity.
@@ -87,14 +107,23 @@ export const init = async(cmid) => {
 
     document.body.classList.add(BODY_CLASS_ACTIVE);
 
-    // Silent error handling: without the initial state the widget degrades
-    // invisibly — the page renders without the Aufgabenbot (Issue #152).
+    // Silent error handling: without the initial state there is no AI chat,
+    // but the launcher keeps working — the handler toggles the empty panel
+    // purely through the DOM (Issue #152 degraded path).
     const state = await callExternalFunction(
         'local_ai_task_guide_get_initial_state',
         {cmid},
         {silent: true}
     );
     if (state === null) {
+        const launcher = root.querySelector(SELECTORS.TOGGLE);
+        const closeButton = root.querySelector(SELECTORS.CLOSE);
+        if (launcher) {
+            launcher.addEventListener('click', () => togglePanelDegraded(root));
+        }
+        if (closeButton) {
+            closeButton.addEventListener('click', () => togglePanelDegraded(root));
+        }
         return;
     }
 

@@ -23,6 +23,9 @@
  * it watches the fine config.viewmode and config.panelopen properties and derives the
  * open/close and view-mode classes from the reactive state alone — the launcher toggle
  * (reactive_init) only flips the panel's hidden state and dispatches setPanelOpen.
+ * The static Viewmode.applyPanelBodyClasses is the one implementation behind the
+ * watcher and the degraded launcher toggle (initial-state failure: no Reactive
+ * instance exists).
  *
  * @module     local_ai_task_guide/components/viewmode
  * @copyright  2026 Matthias Grünwald
@@ -30,9 +33,9 @@
  */
 
 import {BaseComponent} from 'core/reactive';
-import {BODY_CLASS_OPEN, DOCK_MODES, SELECTORS, VIEW_MODE_BODY_CLASSES} from 'local_ai_task_guide/constants';
+import {BODY_CLASS_OPEN, DOCK_MODES, SELECTORS, VIEW_MODE_BODY_CLASSES, VIEW_MODES} from 'local_ai_task_guide/constants';
 
-export default class extends BaseComponent {
+export default class Viewmode extends BaseComponent {
 
     create() {
         this.name = 'aufgabenbot_viewmode';
@@ -84,10 +87,26 @@ export default class extends BaseComponent {
      * @param {object} args.element The config state.
      */
     _updateBodyClasses({element}) {
-        document.body.classList.toggle(BODY_CLASS_OPEN, element.panelopen);
+        Viewmode.applyPanelBodyClasses(element.panelopen, element.viewmode);
+    }
+
+    /**
+     * Apply the panel-open body classes: the open marker plus exactly one
+     * view-mode class while the panel is open. The single implementation
+     * behind the panelopen watcher and the degraded launcher toggle of
+     * reactive_init (initial-state webservice failure: no Reactive instance,
+     * the panel is toggled purely through the DOM). Lives as a static member
+     * of the default export because the Moodle AMD factory returns the default
+     * export only — named exports would be invisible to RequireJS consumers.
+     *
+     * @param {boolean} open Whether the panel is open.
+     * @param {string} [viewmode] The active view mode (defaults to the first).
+     */
+    static applyPanelBodyClasses(open, viewmode = VIEW_MODES[0]) {
+        document.body.classList.toggle(BODY_CLASS_OPEN, open);
         Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
-        if (element.panelopen) {
-            document.body.classList.add(VIEW_MODE_BODY_CLASSES[element.viewmode]);
+        if (open) {
+            document.body.classList.add(VIEW_MODE_BODY_CLASSES[viewmode]);
         }
     }
 }
