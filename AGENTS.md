@@ -109,6 +109,13 @@ npx --yes --package=node@22 node ./node_modules/grunt/bin/grunt amd \
 Do NOT run `npm audit fix` or `browserslist --update-db` — those touch Moodle's
 dev deps, not the plugin build. Full details: [README.md § AMD-Build](README.md).
 
+After rebuilding, purge Moodle's caches before any browser or Playwright test,
+otherwise RequireJS keeps serving stale combo bundles (jsrev):
+
+```bash
+./mdc exec -T webserver php admin/cli/purge_caches.php
+```
+
 The relevant Claude allowlist entries are in [.claude/settings.json](.claude/settings.json)
 and [.claude/settings.local.json](.claude/settings.local.json). The Bash path guard is
 [.claude/hooks/bash_path_guard.py](.claude/hooks/bash_path_guard.py).
