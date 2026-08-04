@@ -189,6 +189,19 @@ final class image_check_test extends \advanced_testcase {
         $this->assertSame(['Achsen beschriften', 'Legende ergänzen'], $suggestions);
     }
 
+    public function test_parse_response_strips_markdown_decorations_from_sections(): void {
+        // Regression (Bug-Jagd #92, Runde 4): Modelle dekorieren die Sektions-
+        // labels mit Markdown-Bold; die Marker duerfen weder in der Diagnose
+        // noch in den Vorschlaegen landen.
+        $content = "**DIAGNOSE:** Das Bild zeigt ein Diagramm.\n\n2. **VORSCHLAEGE:**\n"
+            . "1. **Achsen beschriften**\n2. Legende ergänzen";
+
+        [$diagnosis, $suggestions] = image_check::parse_response($content);
+
+        $this->assertSame('Das Bild zeigt ein Diagramm.', $diagnosis);
+        $this->assertSame(['Achsen beschriften', 'Legende ergänzen'], $suggestions);
+    }
+
     public function test_parse_response_without_sections_keeps_content_as_diagnosis(): void {
         [$diagnosis, $suggestions] = image_check::parse_response('Freitext-Antwort ohne Abschnitte.');
 

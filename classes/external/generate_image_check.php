@@ -111,7 +111,7 @@ class generate_image_check extends external_api {
             json_encode($suggestions)
         );
 
-        return self::check_to_external($check);
+        return self::check_to_external($check, $context);
     }
 
     /**
@@ -161,16 +161,22 @@ class generate_image_check extends external_api {
     /**
      * Convert an image_check persistent to the external return shape.
      *
+     * The diagnosis is exported display-formatted through
+     * {@see image_check::format_diagnosis_for_display()} (same path as the bot
+     * messages, Issue #136) — the image_check_result template renders it
+     * unescaped, so raw Markdown markers never reach the teacher.
+     *
      * @param image_check $check The stored check.
+     * @param \context_module $context The activity context driving the display formatting.
      * @return array
      */
-    private static function check_to_external(image_check $check): array {
+    private static function check_to_external(image_check $check, \context_module $context): array {
         $suggestions = json_decode((string) $check->get('suggestions'), true) ?? [];
 
         return [
             'id' => (int) $check->get('id'),
             'cmid' => (int) $check->get('cmid'),
-            'diagnosis' => (string) $check->get('diagnosis'),
+            'diagnosis' => image_check::format_diagnosis_for_display((string) $check->get('diagnosis'), $context),
             'suggestions' => array_values($suggestions),
             'status' => (string) $check->get('status'),
             'timecreated' => (int) $check->get('timecreated'),

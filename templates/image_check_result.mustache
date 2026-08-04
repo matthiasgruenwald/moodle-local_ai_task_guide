@@ -25,7 +25,8 @@
     partial with the panel.
 
     Context variables required:
-    * diagnosis      - string - the AI diagnosis text (escaped)
+        * diagnosis - string - pre-formatted display HTML of the AI diagnosis (rendered unescaped,
+        same formatting path as the Aufgabenchat bot messages, Issue #136) (escaped)
     * hassuggestions - bool   - whether the check produced suggestions
     * suggestions    - array  - each: {text: string}
 
@@ -38,5 +39,5 @@
         ]
     }
 }}
-<div class="alert alert-info">{{diagnosis}}</div>
+<div class="alert alert-info filter_mathjaxloader_equation">{{{diagnosis}}}</div>
 {{> local_ai_task_guide/image_check_suggestions }}

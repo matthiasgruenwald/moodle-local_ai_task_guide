@@ -57,6 +57,18 @@ final class image_check_panel_test extends \advanced_testcase {
     }
 
     /**
+     * Create a real activity so the panel can resolve its module context for
+     * the display formatting of the stored diagnosis.
+     *
+     * @return int The course module id.
+     */
+    private function real_cmid(): int {
+        $course = $this->getDataGenerator()->create_course();
+
+        return (int) $this->getDataGenerator()->create_module('assign', ['course' => $course->id])->cmid;
+    }
+
+    /**
      * Store an image check for the given cmid with diagnosis and suggestions.
      *
      * @param int $cmid The course module id.
@@ -102,9 +114,10 @@ final class image_check_panel_test extends \advanced_testcase {
      * button from the template.
      */
     public function test_stored_check_renders_diagnosis_suggestions_and_apply_button(): void {
-        $check = $this->store_check(123, 'Die Aufgabe zeigt ein Diagramm.', ['Bild beschreiben', 'Fachbegriffe erklären']);
+        $cmid = $this->real_cmid();
+        $check = $this->store_check($cmid, 'Die Aufgabe zeigt ein Diagramm.', ['Bild beschreiben', 'Fachbegriffe erklären']);
 
-        $data = (new image_check_panel(123, $check))->export_for_template($this->renderer());
+        $data = (new image_check_panel($cmid, $check))->export_for_template($this->renderer());
         $this->assertTrue($data->hascheck);
 
         $html = $this->renderer()->render_from_template('local_ai_task_guide/image_check', $data);
@@ -123,11 +136,12 @@ final class image_check_panel_test extends \advanced_testcase {
      * the revalidateimagecheck action back to manage_profile.php (issue #154).
      */
     public function test_stale_check_renders_the_stale_warning_and_revalidate_action(): void {
-        $check = $this->store_check(123, 'Diagnose.', []);
+        $cmid = $this->real_cmid();
+        $check = $this->store_check($cmid, 'Diagnose.', []);
         $check->set('status', image_check::STATUS_STALE);
         $check->update();
 
-        $data = (new image_check_panel(123, $check))->export_for_template($this->renderer());
+        $data = (new image_check_panel($cmid, $check))->export_for_template($this->renderer());
         $html = $this->renderer()->render_from_template('local_ai_task_guide/image_check', $data);
 
         $this->assertStringContainsString(get_string('imagecheck_stale_warning', 'local_ai_task_guide'), $html);
@@ -143,9 +157,10 @@ final class image_check_panel_test extends \advanced_testcase {
      * revalidate action.
      */
     public function test_current_check_renders_no_stale_warning_and_no_revalidate_action(): void {
-        $check = $this->store_check(123, 'Diagnose.', []);
+        $cmid = $this->real_cmid();
+        $check = $this->store_check($cmid, 'Diagnose.', []);
 
-        $data = (new image_check_panel(123, $check))->export_for_template($this->renderer());
+        $data = (new image_check_panel($cmid, $check))->export_for_template($this->renderer());
         $html = $this->renderer()->render_from_template('local_ai_task_guide/image_check', $data);
 
         $this->assertStringNotContainsString('data-region="imagecheck-stale"', $html);
@@ -154,20 +169,22 @@ final class image_check_panel_test extends \advanced_testcase {
     }
 
     /**
-     * The stored diagnosis keeps the display formatting it had before the
-     * template move (format_text, FORMAT_MOODLE): line breaks survive as
-     * format_text markup.
+     * The stored diagnosis is exported through the shared display formatting
+     * (message::format_for_display, same path as the bot messages, Issue #136):
+     * sanitized HTML paragraphs instead of raw/escaped text (Bug-Jagd #92,
+     * Runde 4 — raw Markdown markers must never reach the panel).
      */
-    public function test_stored_diagnosis_keeps_display_formatting(): void {
-        $check = $this->store_check(123, "Erster Absatz.\n\nZweiter Absatz.", []);
+    public function test_stored_diagnosis_is_display_formatted_html(): void {
+        $cmid = $this->real_cmid();
+        $check = $this->store_check($cmid, "Erster Absatz.\n\nZweiter Absatz.", []);
 
-        $data = (new image_check_panel(123, $check))->export_for_template($this->renderer());
+        $data = (new image_check_panel($cmid, $check))->export_for_template($this->renderer());
         $html = $this->renderer()->render_from_template('local_ai_task_guide/image_check', $data);
 
         $this->assertStringContainsString('Erster Absatz.', $html);
         $this->assertStringContainsString('Zweiter Absatz.', $html);
-        $this->assertStringContainsString('text_to_html', $html, 'format_text markup must survive');
-        $this->assertStringContainsString('<br', $html, 'format_text line-break markup must survive');
+        $this->assertStringContainsString('<p', $html, 'display formatting must produce HTML paragraphs');
+        $this->assertStringNotContainsString('&lt;p', $html);
     }
 
     /**
@@ -175,9 +192,10 @@ final class image_check_panel_test extends \advanced_testcase {
      * the page (the client-side fresh-run render escapes identically).
      */
     public function test_suggestion_text_is_escaped(): void {
-        $check = $this->store_check(123, 'Diagnose.', ['<script>alert(1)</script>']);
+        $cmid = $this->real_cmid();
+        $check = $this->store_check($cmid, 'Diagnose.', ['<script>alert(1)</script>']);
 
-        $data = (new image_check_panel(123, $check))->export_for_template($this->renderer());
+        $data = (new image_check_panel($cmid, $check))->export_for_template($this->renderer());
         $html = $this->renderer()->render_from_template('local_ai_task_guide/image_check', $data);
 
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);

@@ -163,13 +163,17 @@ class renderer extends plugin_renderer_base {
      *
      * The panel renders from a template (issue #147); the fresh-run result is
      * added client-side by the image_check AMD module through the
-     * image_check_result template.
+     * image_check_result template. The stored diagnosis carries pre-formatted
+     * HTML with `'filter' => false` (Issue #136 path), so this method issues the
+     * MathJax typeset call the PHP filter never schedules.
      *
      * @param int $cmid The course module id.
      * @param image_check|null $check The stored check, or null if none exists yet.
      * @return string The rendered HTML.
      */
     public function render_image_check_panel(int $cmid, ?image_check $check): string {
+        $this->page->requires->js_call_amd('filter_mathjaxloader/loader', 'typeset');
+
         $widget = new image_check_panel($cmid, $check);
 
         return $this->render_from_template('local_ai_task_guide/image_check', $widget->export_for_template($this));

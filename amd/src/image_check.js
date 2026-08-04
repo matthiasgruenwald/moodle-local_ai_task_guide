@@ -30,6 +30,7 @@
 import {exception as displayException} from 'core/notification';
 import {get_string as getString} from 'core/str';
 import Templates from 'core/templates';
+import {notifyFilterContentUpdated} from 'core_filters/events';
 import {callExternalFunction} from 'local_ai_task_guide/utils';
 
 const SELECTORS = {
@@ -61,7 +62,8 @@ const runCheck = async(cmid, resultEl, runBtn) => {
             hassuggestions: result.suggestions.length > 0,
             suggestions: result.suggestions.map((text) => ({text})),
         });
-        Templates.replaceNodeContents(resultEl, html, js);
+        const nodes = Templates.replaceNodeContents(resultEl, html, js);
+        notifyFilterContentUpdated(nodes);
     } catch (e) {
         resultEl.textContent = '';
         displayException(e);
@@ -87,6 +89,11 @@ const applySuggestions = (root) => {
 
 export const init = () => {
     document.querySelectorAll(SELECTORS.ROOT).forEach((root) => {
+        if (root.dataset.imagecheckInitialised === '1') {
+            return;
+        }
+        root.dataset.imagecheckInitialised = '1';
+
         const cmid = parseInt(root.dataset.cmid, 10);
         const runBtn = root.querySelector(SELECTORS.RUN);
         const resultEl = root.querySelector(SELECTORS.RESULT);

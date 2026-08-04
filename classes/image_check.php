@@ -269,6 +269,14 @@ class image_check extends persistent {
      * @return array{0: string, 1: string[]} [diagnosis, suggestions]
      */
     public static function parse_response(string $content): array {
+        // Models answer with Markdown-decorated section labels ("**DIAGNOSE:**",
+        // "2. **VORSCHLAEGE:**"); the bold/italic markers would leak into the
+        // captured diagnosis and suggestions (Bug-Jagd #92, Runde 4), so strip
+        // them before splitting.
+        $content = str_replace(['**', '__', '*', '_'], '', $content);
+        // Models number the sections as requested ("1. DIAGNOSE:", "2. VORSCHLAEGE:");
+        // drop that numbering ahead of the labels so the section split stays clean.
+        $content = preg_replace('/\d+[\.\)]\s*(?=DIAGNOSE:|VORSCHLAEGE:)/i', '', $content) ?? $content;
         $diagnosis = $content;
         $suggestions = [];
 
@@ -287,5 +295,23 @@ class image_check extends persistent {
         }
 
         return [trim($diagnosis), $suggestions];
+    }
+
+    /**
+     * Format a stored diagnosis for HTML display.
+     *
+     * The AI diagnosis arrives as Markdown (same as bot messages) and is stored
+     * raw; both display paths — the stored panel (image_check_panel) and the
+     * fresh client-side result (generate_image_check external plus the
+     * image_check_result template) — run it through the shared display
+     * formatting {@see message::format_for_display()} so the teacher sees
+     * formatted HTML instead of raw Markdown markers (Bug-Jagd #92, Runde 4).
+     *
+     * @param string $diagnosis The raw stored diagnosis text.
+     * @param \context $context The Moodle context for format_text.
+     * @return string Sanitized display HTML.
+     */
+    public static function format_diagnosis_for_display(string $diagnosis, \context $context): string {
+        return message::format_for_display($diagnosis, $context);
     }
 }

@@ -64,7 +64,7 @@
     <button type="button" class="btn btn-secondary" data-action="imagecheck-run">{{runlabel}}</button>
     <div class="imagecheck-result mt-2" data-region="imagecheck-result"></div>
     {{#hascheck}}
-    <div class="imagecheck-diagnosis alert alert-info mt-2">{{{diagnosishtml}}}</div>
+    <div class="imagecheck-diagnosis alert alert-info mt-2 filter_mathjaxloader_equation">{{{diagnosishtml}}}</div>
     {{> local_ai_task_guide/image_check_suggestions }}
     {{#isstale}}
     <div class="alert alert-warning mt-2" data-region="imagecheck-stale">

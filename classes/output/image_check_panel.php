@@ -24,6 +24,7 @@
 
 namespace local_ai_task_guide\output;
 
+use context_module;
 use local_ai_task_guide\image_check;
 use moodle_url;
 use renderable;
@@ -83,9 +84,13 @@ class image_check_panel implements renderable, templatable {
             return $data;
         }
 
-        // Keep the stored diagnosis display-formatted exactly as the former
-        // imperative render did (FORMAT_MOODLE).
-        $data->diagnosishtml = format_text((string) $this->check->get('diagnosis'), FORMAT_MOODLE);
+        // The stored diagnosis is raw AI Markdown; run it through the shared
+        // display formatting (same path as the bot messages, Issue #136) so the
+        // panel shows formatted HTML instead of raw Markdown markers.
+        $data->diagnosishtml = image_check::format_diagnosis_for_display(
+            (string) $this->check->get('diagnosis'),
+            context_module::instance($this->cmid)
+        );
 
         $suggestions = json_decode((string) $this->check->get('suggestions'), true) ?? [];
         foreach (array_values($suggestions) as $index => $suggestion) {
