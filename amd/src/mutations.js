@@ -17,40 +17,27 @@
  * Reactive mutations for the Aufgabenchat widget: the complete send/upload loop
  * (Issue #121). All state changes go through these mutations; the components turn
  * the resulting state changes into DOM updates via their watchers. This module
- * holds only state transitions — the upload pipeline (script loading, PDF-to-JPEG
- * rendering, image compression, data-URI conversion, error class) lives in
- * {@see module:local_ai_task_guide/upload} (Issue #145).
+ * holds only state transitions — free of error display and runtime state (Issue
+ * #152): webservice calls go through the callExternalFunction adapter
+ * {@see module:local_ai_task_guide/utils}, the upload pipeline error display
+ * lives in {@see module:local_ai_task_guide/upload} (Issue #145), and the lock
+ * poll's interval lifecycle is owned by the lock-overlay component.
  *
  * @module     local_ai_task_guide/mutations
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {call as fetchMany} from 'core/ajax';
-import {addNotification} from 'core/notification';
-import {get_string as getString} from 'core/str';
 import {VIEW_MODES} from 'local_ai_task_guide/constants';
-import {processUploadFile, uploadErrorMessage} from 'local_ai_task_guide/upload';
+import {callExternalFunction} from 'local_ai_task_guide/utils';
+import {processUploadFile} from 'local_ai_task_guide/upload';
 
 /**
  * Errorcode {@see send_message::execute()} throws while the Plenumsphase locks the
- * Aufgabenbot — distinguished from other failures so the mutation can update the
- * lock state instead of showing a generic error message.
+ * Aufgabenbot — a business error folded into the lock state (no error display),
+ * unlike any other failure which the adapter surfaces as an exception dialog.
  */
 const LOCKED_ERRORCODE = 'aufgabenbot_error_locked';
-
-/**
- * How often (ms) {@see mutations.refreshLockStatus} polls
- * local_ai_task_guide_get_plenumsphase_status for lock/unlock changes started
- * elsewhere — ported 1:1 from the legacy local_ai_task_guide/aufgabenbot module.
- */
-const PLENUMSPHASE_POLL_INTERVAL_MS = 5000;
-
-/**
- * Course module ids a refreshLockStatus poll is already running for — keeps the
- * periodic poll a singleton per widget even if the mutation is dispatched again.
- */
-const lockPollCmids = new Set();
 
 /** Sequence counter for client-side placeholder message ids (unique per session). */
 let clientSeq = 0;
@@ -70,9 +57,10 @@ const mutations = {
      * switches the transient loading state on; phase 2 does the server round trip; phase 3
      * appends the bot reply and switches loading off. The daily counter rises through
      * {@see mutations.incrementUsage} on the success path. The context length comes from
-     * config.contextlength (Issue #123), not from the caller. On a lock error the lock
-     * state is updated; on any other failure a generic error message is appended as a
-     * bot message.
+     * config.contextlength (Issue #123), not from the caller. A Plenumsphase lock error is
+     * folded into the lock state (the overlay reacts immediately); any other failure
+     * surfaces through the adapter's exception display, so the mutation stays a pure
+     * state transition.
      *
      * @param {StateManager} stateManager The current state manager.
      * @param {string} message The trimmed text message to send.
@@ -95,37 +83,29 @@ const mutations = {
         state.attachment.attachmenttype = '';
         stateManager.setReadOnly(true);
 
-        let result;
-        try {
-            result = await fetchMany([{
-                methodname: 'local_ai_task_guide_send_message',
-                args: {
-                    cmid: state.config.cmid,
-                    message,
-                    attachment,
-                    attachmenttype,
-                    contextlength: state.config.contextlength,
-                },
-            }])[0];
-        } catch (error) {
-            stateManager.setReadOnly(false);
-            state.sending.active = false;
-            if (error?.errorcode === LOCKED_ERRORCODE) {
+        let locked = false;
+        const result = await callExternalFunction('local_ai_task_guide_send_message', {
+            cmid: state.config.cmid,
+            message,
+            attachment,
+            attachmenttype,
+            contextlength: state.config.contextlength,
+        }, {
+            onError: (error) => {
+                locked = error?.errorcode === LOCKED_ERRORCODE;
+                return locked;
+            },
+        });
+
+        stateManager.setReadOnly(false);
+        state.sending.active = false;
+        if (result === null) {
+            if (locked) {
                 state.config.locked = true;
-            } else {
-                const errorText = await getString('aufgabenbot_error_generic', 'local_ai_task_guide');
-                state.messages.add({
-                    id: `error-${++clientSeq}`,
-                    sender: 'bot',
-                    message: errorText,
-                });
             }
             stateManager.setReadOnly(true);
             return;
         }
-
-        stateManager.setReadOnly(false);
-        state.sending.active = false;
         state.sending.lastMessage = '';
         state.messages.add(result.botmessage);
         stateManager.setReadOnly(true);
@@ -189,23 +169,22 @@ const mutations = {
      * Turn an uploaded/pasted/dropped file into the pending attachment state
      * (compressed image or rendered single-page PDF as a data URI) via the upload
      * pipeline module (Issue #145). Processing failures surface as a localized
-     * notification; the attachment state stays untouched.
+     * notification owned by the pipeline itself (Issue #152); the attachment
+     * state stays untouched.
      *
      * @param {StateManager} stateManager The current state manager.
      * @param {File} file The selected file.
      */
     uploadAttachment: async function(stateManager, file) {
         const state = stateManager.state;
-        try {
-            const attachment = await processUploadFile(file, state.config.uploadmode);
-            stateManager.setReadOnly(false);
-            state.attachment.datauri = attachment.datauri;
-            state.attachment.attachmenttype = attachment.attachmenttype;
-            stateManager.setReadOnly(true);
-        } catch (error) {
-            const message = await uploadErrorMessage(error);
-            addNotification({message, type: 'error'});
+        const attachment = await processUploadFile(file, state.config.uploadmode);
+        if (attachment === null) {
+            return;
         }
+        stateManager.setReadOnly(false);
+        state.attachment.datauri = attachment.datauri;
+        state.attachment.attachmenttype = attachment.attachmenttype;
+        stateManager.setReadOnly(true);
     },
 
     /**
@@ -222,43 +201,35 @@ const mutations = {
     },
 
     /**
-     * Periodically poll local_ai_task_guide_get_plenumsphase_status and fold any
-     * lock/unlock change started elsewhere (activity-page shortcut or
+     * One Plenumsphase status tick: fetch local_ai_task_guide_get_plenumsphase_status
+     * and fold any lock/unlock change started elsewhere (activity-page shortcut or
      * Aufgabenchatbot-Dashboard) into the config state, so the lock overlay and the
      * chat controls react on their own instead of only on the next send attempt or a
      * page reload. The lock path is already covered immediately by {@see sendMessage}
-     * (aufgabenbot_error_locked); this poll drives the unlock path. Ported 1:1 from the
+     * (aufgabenbot_error_locked); this poll drives the unlock path. The periodic
+     * schedule itself — start, stop and cleanup — is owned by the lock-overlay
+     * component which dispatches this mutation (Issue #152). Ported 1:1 from the
      * legacy local_ai_task_guide/aufgabenbot watchPlenumsphaseStatus.
      *
      * @param {StateManager} stateManager The current state manager.
      */
-    refreshLockStatus: function(stateManager) {
+    refreshLockStatus: async function(stateManager) {
         const state = stateManager.state;
-        const cmid = state.config.cmid;
-        if (lockPollCmids.has(cmid)) {
+        const status = await callExternalFunction(
+            'local_ai_task_guide_get_plenumsphase_status',
+            {cmid: state.config.cmid},
+            {silent: true}
+        );
+        if (status === null) {
             return;
         }
-        lockPollCmids.add(cmid);
-
-        setInterval(async() => {
-            let status;
-            try {
-                status = await fetchMany([{
-                    methodname: 'local_ai_task_guide_get_plenumsphase_status',
-                    args: {cmid},
-                }])[0];
-            } catch {
-                return;
-            }
-            const lockeduntil = status.lockeduntil;
-            if (status.locked === state.config.locked && lockeduntil === state.config.lockeduntil) {
-                return;
-            }
-            stateManager.setReadOnly(false);
-            state.config.locked = status.locked;
-            state.config.lockeduntil = lockeduntil;
-            stateManager.setReadOnly(true);
-        }, PLENUMSPHASE_POLL_INTERVAL_MS);
+        if (status.locked === state.config.locked && status.lockeduntil === state.config.lockeduntil) {
+            return;
+        }
+        stateManager.setReadOnly(false);
+        state.config.locked = status.locked;
+        state.config.lockeduntil = status.lockeduntil;
+        stateManager.setReadOnly(true);
     },
 };
 

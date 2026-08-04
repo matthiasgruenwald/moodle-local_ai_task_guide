@@ -22,8 +22,10 @@
  * The overlay covers the whole panel — including the messages already rendered into
  * it this session — instead of merely disabling the input ("kein Teil-Zugriff", 1:1
  * aus dem Legacy-aufgabenbot-Modul uebernommen). The lock path reacts immediately to
- * a sendMessage lock error (config.locked flips right away); the periodic
- * refreshLockStatus mutation drives the unlock path.
+ * a sendMessage lock error (config.locked flips right away); the unlock path is
+ * driven by the periodic Plenumsphase status poll whose lifecycle this component
+ * owns (Issue #152): started with the widget, dispatched one tick per interval,
+ * cleared when the component is torn down.
  *
  * @module     local_ai_task_guide/components/lockoverlay
  * @copyright  2026 Matthias Grünwald
@@ -33,11 +35,19 @@
 import {BaseComponent} from 'core/reactive';
 import {SELECTORS} from 'local_ai_task_guide/constants';
 
+/**
+ * How often (ms) the component dispatches a refreshLockStatus tick for
+ * lock/unlock changes started elsewhere — ported 1:1 from the legacy
+ * local_ai_task_guide/aufgabenbot module.
+ */
+const LOCK_POLL_INTERVAL_MS = 5000;
+
 export default class extends BaseComponent {
 
     create() {
         this.name = 'aufgabenbot_lockoverlay';
         this.selectors = SELECTORS;
+        this.lockPollInterval = null;
     }
 
     getWatchers() {
@@ -48,7 +58,36 @@ export default class extends BaseComponent {
 
     stateReady() {
         this._applyOverlay();
-        this.reactive.dispatch('refreshLockStatus');
+        this.startLockPoll();
+    }
+
+    destroy() {
+        this.stopLockPoll();
+    }
+
+    /**
+     * Start the periodic Plenumsphase status poll (one refreshLockStatus tick
+     * per interval); already running polls are not started twice.
+     */
+    startLockPoll() {
+        if (this.lockPollInterval !== null) {
+            return;
+        }
+        this.lockPollInterval = setInterval(
+            () => this.reactive.dispatch('refreshLockStatus'),
+            LOCK_POLL_INTERVAL_MS
+        );
+    }
+
+    /**
+     * Stop the periodic Plenumsphase status poll and release the interval.
+     */
+    stopLockPoll() {
+        if (this.lockPollInterval === null) {
+            return;
+        }
+        clearInterval(this.lockPollInterval);
+        this.lockPollInterval = null;
     }
 
     /**

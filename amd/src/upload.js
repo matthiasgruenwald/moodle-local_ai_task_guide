@@ -15,17 +15,18 @@
 
 /**
  * Upload pipeline of the Aufgabenchat widget: script loading (bundled pdf.js),
- * PDF-to-JPEG rendering, image compression, data-URI conversion and the typed
- * upload error. The uploadAttachment mutation consumes this module; all
- * behaviour is ported 1:1 from the legacy local_ai_task_guide/aufgabenbot
- * module so the "lebende Referenz" moo-bot.js algorithms stay identical
- * (Issue #145).
+ * PDF-to-JPEG rendering, image compression, data-URI conversion, the typed
+ * upload error and its localized error display. The uploadAttachment mutation
+ * consumes this module; all behaviour is ported 1:1 from the legacy
+ * local_ai_task_guide/aufgabenbot module so the "lebende Referenz" moo-bot.js
+ * algorithms stay identical (Issue #145).
  *
  * @module     local_ai_task_guide/upload
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {addNotification} from 'core/notification';
 import {get_string as getString} from 'core/str';
 
 /** Upload-Modus value allowing PDF attachments, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
@@ -223,27 +224,35 @@ const pdfToJpeg = async(file) => {
  * Validate and process an uploaded/pasted/dropped file into the pending
  * attachment payload: images are compressed, single-page PDFs are rendered to
  * JPEG (PDFs require the `files` upload mode), both end up as a data URI plus
- * the attachment type. Failures throw a typed {@see UploadError} (or a raw
- * processing error) for the caller to surface.
+ * the attachment type. Failures (typed {@see UploadError} or raw processing
+ * error) surface as a localized notification right here — the callers receive
+ * null and keep their hands off error display (Issue #152).
  *
  * @param {File} file The selected file.
  * @param {string} uploadmode The active Upload-Modus of the Aufgabenprofil.
- * @returns {Promise<{datauri: string, attachmenttype: string}>} the pending attachment payload
+ * @returns {Promise<{datauri: string, attachmenttype: string}|null>} the pending
+ *      attachment payload or null on a displayed failure
  */
 export const processUploadFile = async(file, uploadmode) => {
-    const isImage = file.type.startsWith('image/');
-    const isPdf = file.type === 'application/pdf';
+    try {
+        const isImage = file.type.startsWith('image/');
+        const isPdf = file.type === 'application/pdf';
 
-    if (!isImage && !isPdf) {
-        throw new UploadError('unsupportedtype');
-    }
-    if (isPdf && uploadmode !== UPLOADMODE_FILES) {
-        throw new UploadError('pdfnotallowed');
-    }
+        if (!isImage && !isPdf) {
+            throw new UploadError('unsupportedtype');
+        }
+        if (isPdf && uploadmode !== UPLOADMODE_FILES) {
+            throw new UploadError('pdfnotallowed');
+        }
 
-    const blob = isPdf ? await pdfToJpeg(file) : await compressImage(file);
-    return {
-        datauri: await blobToDataUri(blob),
-        attachmenttype: isPdf ? ATTACHMENTTYPE_PDF : ATTACHMENTTYPE_IMAGE,
-    };
+        const blob = isPdf ? await pdfToJpeg(file) : await compressImage(file);
+        return {
+            datauri: await blobToDataUri(blob),
+            attachmenttype: isPdf ? ATTACHMENTTYPE_PDF : ATTACHMENTTYPE_IMAGE,
+        };
+    } catch (error) {
+        const message = await uploadErrorMessage(error);
+        addNotification({message, type: 'error'});
+        return null;
+    }
 };

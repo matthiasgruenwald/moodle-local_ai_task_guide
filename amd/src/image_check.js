@@ -19,17 +19,18 @@
  * The fresh-run result renders through the local_ai_task_guide/image_check_result
  * template (issue #147) instead of imperative element construction; the
  * suggestions are applied to the Aufgabenprompt field via its explicit
- * data-region marker owned by the Aufgabenprofil form.
+ * data-region marker owned by the Aufgabenprofil form. The diagnosis call goes
+ * through the callExternalFunction adapter (Issue #152).
  *
  * @module     local_ai_task_guide/image_check
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {call as fetchMany} from 'core/ajax';
 import {exception as displayException} from 'core/notification';
 import {get_string as getString} from 'core/str';
 import Templates from 'core/templates';
+import {callExternalFunction} from 'local_ai_task_guide/utils';
 
 const SELECTORS = {
     ROOT: '[data-region="imagecheck"]',
@@ -48,11 +49,13 @@ const runCheck = async(cmid, resultEl, runBtn) => {
     resultEl.textContent = loadingText;
 
     try {
-        const [result] = await fetchMany([{
-            methodname: 'local_ai_task_guide_generate_image_check',
-            args: {cmid},
-        }]);
-
+        // Webservice failures surface through the adapter's exception display
+        // (Issue #152); this catch only covers the template rendering path.
+        const result = await callExternalFunction('local_ai_task_guide_generate_image_check', {cmid});
+        if (result === null) {
+            resultEl.textContent = '';
+            return;
+        }
         const {html, js} = await Templates.renderForPromise(RESULT_TEMPLATE, {
             diagnosis: result.diagnosis,
             hassuggestions: result.suggestions.length > 0,
