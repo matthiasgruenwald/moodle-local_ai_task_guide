@@ -208,4 +208,59 @@ final class get_plenumsphase_status_test extends \advanced_testcase {
 
         $this->assertFalse($result['locked']);
     }
+
+    /**
+     * Issue #162 (spec #157 S13): an activity without any Aufgabenprofil is the
+     * explicit "not locked" short-circuit — the poll must not fail on the
+     * missing profile and must report an unlocked state.
+     */
+    public function test_missing_profile_is_reported_not_locked(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $this->enrol_and_login_student($course);
+
+        $result = get_plenumsphase_status::execute($cmid);
+
+        $this->assertFalse($result['locked']);
+        $this->assertSame(0, $result['lockeduntil']);
+    }
+
+    /**
+     * Issue #162 (spec #157 S13): an inactive (draft) Aufgabenprofil is part of
+     * the same short-circuit — even a stale lock flag on a profile that was
+     * never activated must report "not locked", since there is no active bot.
+     */
+    public function test_draft_profile_with_stale_lock_is_reported_not_locked(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $profile = new aufgabenprofil(0, (object) [
+            'cmid' => $cmid,
+            'prompt' => 'Hilf bei dieser Aufgabe.',
+        ]);
+        $profile->create();
+        $profile->lock();
+        $this->assertFalse($profile->is_active());
+        $this->enrol_and_login_student($course);
+
+        $result = get_plenumsphase_status::execute($cmid);
+
+        $this->assertFalse($result['locked']);
+        $this->assertSame(0, $result['lockeduntil']);
+    }
+
+    /**
+     * Issue #162 (spec #157 S13): deactivating a previously locked profile must
+     * flip the poll to "not locked" — the short-circuit covers inactive
+     * profiles regardless of their lingering lock state.
+     */
+    public function test_deactivated_profile_with_stale_lock_is_reported_not_locked(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $profile = $this->activate_profile_for($cmid);
+        $profile->lock();
+        $profile->deactivate();
+        $this->enrol_and_login_student($course);
+
+        $result = get_plenumsphase_status::execute($cmid);
+
+        $this->assertFalse($result['locked']);
+        $this->assertSame(0, $result['lockeduntil']);
+    }
 }
