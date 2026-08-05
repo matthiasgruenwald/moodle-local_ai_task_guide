@@ -26,7 +26,9 @@ namespace local_ai_task_guide;
 
 use core\persistent;
 use local_ai_task_guide\local\activity_context;
+use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\activity_context_image;
+use local_ai_task_guide\local\ai_result_guard;
 
 /**
  * image_check: one stored Bildverständnis-Check per activity.
@@ -34,9 +36,12 @@ use local_ai_task_guide\local\activity_context_image;
  * Exactly one record per cmid — a new check overwrites the previous one.
  * Stores hashes of the activity context at check time so that text and image
  * changes can be detected separately and stale checks surfaced to the teacher.
- * Owns the diagnosis prompt assembly and response parsing (Issue #154) so both
- * are testable without an AI round trip, and keeps the stored status in sync
- * with the current activity context whenever the check is shown.
+ * Owns the check generation as one domain operation (Issue #167, Spec #157
+ * Slice S5): hashes, AI request, error guard, response parsing and storage —
+ * the external function is only a thin adapter over it. Owns the diagnosis
+ * prompt assembly and response parsing (Issue #154) so both are testable
+ * without an AI round trip, and keeps the stored status in sync with the
+ * current activity context whenever the check is shown.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -87,6 +92,72 @@ class image_check extends persistent {
     }
 
     /**
+     * Generate and store the Bildverständnis-Check of one activity as a single
+     * domain operation (Issue #167, Spec #157 Slice S5): extract the activity
+     * context, compute its hashes, ask the AI for the diagnosis, guard the
+     * response, parse it and store the result.
+     *
+     * Uses the `itt` purpose when at least one readable image exists (sends the
+     * first image), otherwise falls back to `singleprompt` with text only —
+     * exactly the behaviour the external function orchestrated before.
+     *
+     * @param \cm_info $cm The activity's course module info.
+     * @param \context_module $context The validated module context of the activity.
+     * @param int $userid The teacher who triggered the check.
+     * @return self The stored check.
+     */
+    public static function generate_for_cmid(\cm_info $cm, \context_module $context, int $userid): self {
+        $activitycontext = activity_context_extractor::extract($cm);
+
+        $texthash = self::compute_texthash($activitycontext);
+        $imghashes = self::compute_imghashes($activitycontext);
+        $contexthash = self::compute_contexthash($texthash, $imghashes);
+
+        $result = self::request_diagnosis($activitycontext, $context->id);
+
+        ai_result_guard::require_success($result, 'imagecheck_error_generic');
+
+        [$diagnosis, $suggestions] = self::parse_response($result->get_content());
+
+        return self::store_for_cmid(
+            (int) $cm->id,
+            $userid,
+            $texthash,
+            $imghashes,
+            $contexthash,
+            $diagnosis,
+            json_encode($suggestions)
+        );
+    }
+
+    /**
+     * Send the diagnosis request through local_ai_manager (moved unchanged from
+     * the generate_image_check external function, Issue #167).
+     *
+     * @param activity_context $activitycontext The extracted activity context.
+     * @param int $contextid The Moodle context id.
+     * @return \local_ai_manager\local\prompt_response
+     */
+    private static function request_diagnosis(
+        activity_context $activitycontext,
+        int $contextid
+    ): \local_ai_manager\local\prompt_response {
+        $prompt = self::build_diagnosis_prompt($activitycontext);
+        $readableimages = $activitycontext->readable_images();
+
+        if (!empty($readableimages)) {
+            $firstimage = reset($readableimages);
+            $aimanager = new \local_ai_manager\manager('itt');
+            return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid, [
+                'image' => $firstimage->datauri,
+            ]);
+        }
+
+        $aimanager = new \local_ai_manager\manager('singleprompt');
+        return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid);
+    }
+
+    /**
      * Store or overwrite the image check for an activity.
      *
      * @param int    $cmid        The course module id.
@@ -95,7 +166,8 @@ class image_check extends persistent {
      * @param string $imghashes   JSON array of SHA1 image hashes.
      * @param string $contexthash SHA1 of combined texthash and imghashes.
      * @param string $diagnosis   The AI diagnosis text.
-     * @param string $suggestions JSON array of suggestion strings.
+     * @param string $suggestions JSON array of suggestion strings — write invariant:
+     *                            always a valid JSON array, see {@see get_suggestions()}.
      * @return self The stored record.
      */
     public static function store_for_cmid(
@@ -187,6 +259,21 @@ class image_check extends persistent {
             $this->set('status', self::STATUS_CURRENT);
             $this->update();
         }
+    }
+
+    /**
+     * The suggestion strings of this check.
+     *
+     * Write invariant (Issue #167): the suggestions column always holds a valid
+     * JSON array of strings — {@see store_for_cmid()} is the generating write path
+     * and only ever receives the json_encode()d parse result (backup/restore merely
+     * carries the stored value over). The table was created with the column, so no
+     * legacy rows without it exist. Reading therefore needs no decode fallback.
+     *
+     * @return string[] The suggestions in stored order.
+     */
+    public function get_suggestions(): array {
+        return array_values(json_decode((string) $this->get('suggestions'), true));
     }
 
     /**

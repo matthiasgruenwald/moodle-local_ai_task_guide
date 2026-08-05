@@ -15,7 +15,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Unit tests for the image_check module (Issue #11, V1.x; deepened per Issue #154).
+ * Unit tests for the image_check module (Issue #11, V1.x; deepened per Issue #154,
+ * generation domain operation per Issue #167).
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -24,14 +25,28 @@
 
 namespace local_ai_task_guide;
 
+use aitool_chatgpt\connector;
+use aitool_chatgpt\instance;
+use GuzzleHttp\Psr7\Stream;
+use local_ai_manager\local\config_manager;
+use local_ai_manager\local\connector_factory;
+use local_ai_manager\local\prompt_response;
+use local_ai_manager\local\request_response;
+use local_ai_manager\local\usage;
+use local_ai_task_guide\fixtures\multimodal_spike_image;
 use local_ai_task_guide\local\activity_context;
+use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\activity_context_image;
+
+require_once(__DIR__ . '/fixtures/multimodal_spike_image.php');
 
 /**
  * Tests for {@see image_check}: persistence and hash mechanics (prior art),
- * plus the Issue #154 interface — diagnosis prompt assembly, response parsing,
+ * the Issue #154 interface — diagnosis prompt assembly, response parsing,
  * staleness synchronization against the current activity context (text and
- * image changes detected separately) and revalidation.
+ * image changes detected separately) and revalidation — and the Issue #167
+ * generation domain operation (hashes → AI request → guard → parse → store)
+ * with a mocked AI round trip.
  *
  * @covers \local_ai_task_guide\image_check
  */
@@ -79,6 +94,137 @@ final class image_check_test extends \advanced_testcase {
             'Diagnose-Text',
             '["Vorschlag 1"]'
         );
+    }
+
+    /**
+     * Create a course with a page activity and enrol a teacher who both may manage
+     * the profile and use the AI manager; returns activity cm_info, module context
+     * and the logged-in teacher (Issue #167 generation domain operation tests).
+     *
+     * @param string $content The page body HTML.
+     * @return array{0: \cm_info, 1: \context_module, 2: \stdClass} cm, context, teacher
+     */
+    private function create_activity_and_login(string $content): array {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $page = $generator->create_module('page', [
+            'course' => $course->id,
+            'content' => $content,
+            'contentformat' => FORMAT_HTML,
+        ]);
+
+        $teacher = $generator->create_user();
+        $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $cm = get_fast_modinfo($course)->get_cm((int) $page->cmid);
+
+        return [$cm, \context_module::instance((int) $page->cmid), $teacher];
+    }
+
+    /**
+     * Attach a readable PNG to the page body filearea so the extractor reports one
+     * readable embedded image (same fixture approach as activity_context_extractor_test).
+     *
+     * @param \cm_info $cm The activity to attach the image to.
+     * @return string The data URI of the attached image.
+     */
+    private function attach_readable_image(\cm_info $cm): string {
+        $pngdata = multimodal_spike_image::render_png('GEHEIMNIS');
+        get_file_storage()->create_file_from_string([
+            'contextid' => $cm->context->id,
+            'component' => 'mod_' . $cm->modname,
+            'filearea' => 'content',
+            'itemid' => 0,
+            'filepath' => '/',
+            'filename' => 'aufgabe.png',
+        ], $pngdata);
+
+        return 'data:image/png;base64,' . base64_encode($pngdata);
+    }
+
+    /**
+     * Replace the AI manager's connector stack by mocks so the round trip returns the
+     * prepared responses without any real AI call — prior art is
+     * generate_prompt_improvement_test's mock (itself after local_ai_manager's
+     * manager_test). The factory resolves whichever purpose the code under test selects;
+     * the `itt` purpose additionally resolves its image option against the connector, so
+     * supported purposes and allowed mimetypes are stubbed too.
+     *
+     * @param request_response|null $requestresponse What the mocked connector's make_request returns.
+     * @param prompt_response|null $promptresponse What the mocked connector's execute_prompt_completion returns.
+     */
+    private function mock_ai_manager(?request_response $requestresponse, ?prompt_response $promptresponse): void {
+        set_config('restricttenants', false, 'local_ai_manager');
+        \core\di::get(config_manager::class)->set_config('tenantenabled', '1');
+
+        // Only is_enabled is stubbed (its real implementation probes the enabled-tool
+        // plugin list); the constructor runs harmlessly (no instance record for id 0).
+        // The final supported_purposes() resolves the connector name and model from the
+        // instance's own state, so those are seeded via the regular setters.
+        $instancemock = $this->getMockBuilder(instance::class)
+            ->onlyMethods(['is_enabled'])
+            ->getMock();
+        $instancemock->method('is_enabled')->willReturn(true);
+        $instancemock->set_connector('chatgpt');
+        $instancemock->set_model('gpt-4o');
+
+        $connectormock = $this->getMockBuilder(connector::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $connectormock->method('get_prompt_data')->willReturn([]);
+        $connectormock->method('get_instance')->willReturn($instancemock);
+        $connectormock->method('get_models_by_purpose')->willReturn([
+            'singleprompt' => ['gpt-4o'],
+            'itt' => ['gpt-4o'],
+        ]);
+        $connectormock->method('allowed_mimetypes')->willReturn(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+        if ($requestresponse !== null) {
+            $connectormock->method('make_request')->willReturn($requestresponse);
+        }
+        if ($promptresponse !== null) {
+            $connectormock->method('execute_prompt_completion')->willReturn($promptresponse);
+        }
+
+        $factorymock = $this->getMockBuilder(connector_factory::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $factorymock->method('get_connector_by_purpose')->willReturn($connectormock);
+        $factorymock->method('get_connector_by_connectorname')->willReturn($connectormock);
+        $factorymock->method('get_connector_instance_by_purpose')->willReturn($instancemock);
+        // Resolve whichever purpose the code under test requests, so the mock stays
+        // faithful to the purpose the domain operation actually selects.
+        $factorymock->method('get_purpose_by_purpose_string')->willReturnCallback(
+            static function (string $purpose): \local_ai_manager\base_purpose {
+                return $purpose === 'itt' ? new \aipurpose_itt\purpose() : new \aipurpose_singleprompt\purpose();
+            }
+        );
+
+        \core\di::set(connector_factory::class, $factorymock);
+    }
+
+    /**
+     * Prepare a successful AI round trip returning the given content.
+     *
+     * @param string $content The raw AI response content.
+     */
+    private function mock_ai_success(string $content): void {
+        $promptresponse = prompt_response::create_from_result('gpt-4o', new usage(50.0, 30.0, 20.0), $content);
+
+        $this->mock_ai_manager(
+            request_response::create_from_result(new Stream(fopen('php://temp', 'r+'))),
+            $promptresponse
+        );
+    }
+
+    /**
+     * Prepare a failing AI round trip on the transport level.
+     *
+     * @param int $code The HTTP status code of the failure.
+     * @param string $errormessage The error message of the failure.
+     */
+    private function mock_ai_failure(int $code, string $errormessage): void {
+        $this->mock_ai_manager(request_response::create_from_error($code, $errormessage, ''), null);
     }
 
     public function test_get_for_cmid_returns_null_when_no_record(): void {
@@ -318,5 +464,78 @@ final class image_check_test extends \advanced_testcase {
         $this->assertNull($new->get('revalidatedby'));
         $this->assertNull($new->get('revalidatedtime'));
         $this->assertNull($new->get('revalidatenote'));
+    }
+
+    /**
+     * The generation domain operation (Issue #167, Spec #157 Slice S5) runs the whole
+     * pipeline in one call — hashes → AI request → guard → parse → store — and stores
+     * the parsed diagnosis and suggestions together with the activity context hashes.
+     * The activity carries a readable embedded image, so the operation takes the `itt`
+     * purpose path, whose output formatting is identity and thus passes the mocked
+     * DIAGNOSE/VORSCHLAEGE response through to the parser unchanged.
+     */
+    public function test_generate_for_cmid_stores_diagnosis_suggestions_and_hashes(): void {
+        [$cm, $context, $teacher] = $this->create_activity_and_login(
+            '<p>Beschreibe das Diagramm.</p><img src="@@PLUGINFILE@@/aufgabe.png" alt="Aufgabe">'
+        );
+        $this->attach_readable_image($cm);
+        $this->mock_ai_success(
+            "DIAGNOSE: Das Bild zeigt ein Diagramm.\n\nVORSCHLAEGE:\n1. Achsen beschriften\n2. Legende ergänzen"
+        );
+
+        $check = image_check::generate_for_cmid($cm, $context, (int) $teacher->id);
+
+        $expectedcontext = activity_context_extractor::extract($cm);
+        // Guard the premise: a readable image must be present, otherwise the operation
+        // would silently take the `singleprompt` fallback instead of the `itt` path.
+        $this->assertNotEmpty($expectedcontext->readable_images());
+        $expectedtexthash = image_check::compute_texthash($expectedcontext);
+        $expectedimghashes = image_check::compute_imghashes($expectedcontext);
+
+        $this->assertSame((int) $cm->id, (int) $check->get('cmid'));
+        $this->assertSame((int) $teacher->id, (int) $check->get('userid'));
+        $this->assertSame($expectedtexthash, $check->get('texthash'));
+        $this->assertSame($expectedimghashes, $check->get('imghashes'));
+        $this->assertSame(
+            image_check::compute_contexthash($expectedtexthash, $expectedimghashes),
+            $check->get('contexthash')
+        );
+        $this->assertSame('Das Bild zeigt ein Diagramm.', $check->get('diagnosis'));
+        $this->assertSame(['Achsen beschriften', 'Legende ergänzen'], $check->get_suggestions());
+        $this->assertSame(image_check::STATUS_CURRENT, $check->get('status'));
+        $this->assertSame((int) $check->get('id'), (int) image_check::get_for_cmid((int) $cm->id)->get('id'));
+    }
+
+    /**
+     * An unsuccessful AI response is mapped by the guard inside the domain operation
+     * itself — the localized Fehlerkennzeichen surfaces as API exception with the AI
+     * error message as debuginfo, and nothing is stored (Spec #157 Slice S5).
+     */
+    public function test_generate_for_cmid_propagates_ai_error_and_stores_nothing(): void {
+        [$cm, $context, $teacher] = $this->create_activity_and_login('<p>Nur eine Textaufgabe ohne Bilder.</p>');
+        $this->mock_ai_failure(500, 'AI backend unavailable');
+
+        try {
+            image_check::generate_for_cmid($cm, $context, (int) $teacher->id);
+            $this->fail('Expected the AI error to propagate as an API error.');
+        } catch (\moodle_exception $e) {
+            $this->assertStringContainsString(
+                get_string('imagecheck_error_generic', 'local_ai_task_guide'),
+                $e->getMessage()
+            );
+            $this->assertSame('AI backend unavailable', $e->debuginfo);
+        }
+
+        $this->assertNull(image_check::get_for_cmid((int) $cm->id));
+    }
+
+    /**
+     * get_suggestions reads the stored column without a decode fallback (Issue #167):
+     * the write invariant guarantees a valid JSON array of strings.
+     */
+    public function test_get_suggestions_returns_the_stored_json_array(): void {
+        $check = image_check::store_for_cmid(42, 7, 'h', '[]', 'c', 'Diagnose', '["Vorschlag 1","Vorschlag 2"]');
+
+        $this->assertSame(['Vorschlag 1', 'Vorschlag 2'], $check->get_suggestions());
     }
 }
