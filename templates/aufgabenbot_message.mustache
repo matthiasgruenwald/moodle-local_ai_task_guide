@@ -49,6 +49,7 @@
     * isstudent - bool - whether the sender is the student
     * isbot - bool - whether the sender is the Aufgabenbot
     * copytitle - string - accessible label for the message copy button
+    * orphanednote - string - optional, localized note for an orphaned student message no bot reply followed (issue #169)
     * loading - bool - optional, render the transient loading variant instead of message content
 
     Example context (json):
@@ -84,6 +85,9 @@
                 <img class="aufgabenbot-message-attachment img-fluid rounded" src="{{attachment}}" alt="">
             {{/hasattachment}}
             <div id="aufgabenbot-message-content-{{id}}" class="aufgabenbot-message-text{{#isbot}} filter_mathjaxloader_equation{{/isbot}}">{{#isbot}}{{{message}}}{{/isbot}}{{^isbot}}{{message}}{{/isbot}}</div>
+            {{#orphanednote}}
+                <div class="aufgabenbot-message-orphanednote">{{orphanednote}}</div>
+            {{/orphanednote}}
             {{/loading}}
         </div>
         {{^loading}}

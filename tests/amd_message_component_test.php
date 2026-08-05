@@ -150,4 +150,24 @@ final class amd_message_component_test extends \basic_testcase {
         $chat = file_get_contents($this->plugin_root() . '/amd/src/components/chat.js');
         $this->assertStringContainsString('sending.active', $chat, 'The send guard must read the reactive state');
     }
+
+    /**
+     * The orphaned note (issue #169) is a reload-projection concern: the
+     * message template owns the note markup, exactly the messages component
+     * passes the note from the start-state messages through, and the live
+     * send path (optimistic message, bot reply) never carries it.
+     */
+    public function test_the_orphaned_note_lives_in_the_reload_projection_only(): void {
+        $template = file_get_contents($this->plugin_root() . '/templates/aufgabenbot_message.mustache');
+        $this->assertStringContainsString('orphanednote', $template, 'The message template owns the note markup');
+
+        $this->assertSame(
+            [$this->plugin_root() . '/amd/src/components/message.js'],
+            $this->files_containing('orphanednote'),
+            'Exactly the messages component handles the note; the live send path never carries it'
+        );
+
+        $message = file_get_contents($this->plugin_root() . '/amd/src/components/message.js');
+        $this->assertStringContainsString('message.orphanednote', $message, 'The note comes from the message state');
+    }
 }
