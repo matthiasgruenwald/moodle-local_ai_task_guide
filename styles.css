@@ -436,6 +436,15 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
     display: block;
 }
 
+/* Orphan note (Issue #169): student message no bot reply followed — reload
+   projection only, the live send path never carries it. */
+.local-ai-task-guide-aufgabenbot .aufgabenbot-message-orphanednote {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: #6c757d;
+}
+
 /* Student: gray bubble right-aligned (aichat: #dee2e6), but not flush against
    the panel edge — margin-right keeps a gap so the bubble (and its copy
    button) doesn't dock all the way right.
@@ -804,6 +813,16 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
     border-radius: 0.375rem;
     display: block;
     margin-bottom: 0.25rem;
+}
+
+/* Orphan note (Issue #169): student message no bot reply followed. Inherits
+   the white bubble text; opacity keeps it visually subordinate to the text. */
+.local-ai-task-guide-dashboard-chats .dashboard-chats-message-orphanednote {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-style: italic;
+    opacity: 0.8;
 }
 
 .local-ai-task-guide-dashboard-summary .dashboard-summary-content {

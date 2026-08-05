@@ -59,11 +59,12 @@
         * studentname - string - the student's full name
         * messagecount - string - localized "N message(s)" label
         * backurl - string - URL back to the list (no `studentid`)
-        * messages - array - list of {isbot, senderlabel, formattedtext|text, hasattachment, attachment, attachmentlabel}
+        * messages - array - list of {isbot, senderlabel, formattedtext|text, orphanednote, hasattachment, attachment, attachmentlabel}
             * isbot - bool - whether the message was sent by the Aufgabenbot
             * senderlabel - string - localized turn label ("Student"/"Aufgabenbot")
             * formattedtext - string - bot only: pre-formatted display HTML, rendered unescaped (Issue #136)
             * text - string - student only: raw message text, escaped on output
+            * orphanednote - string - student only, optional: localized note for an orphaned message no bot reply followed (Issue #169)
             * hasattachment - bool - whether the message carries an attachment
             * attachment - string - the attachment as a `data:<mimetype>;base64,...` URI
             * attachmentlabel - string - localized attachment kind label ("Image"/"PDF (as image)")
@@ -157,6 +158,9 @@
                             {{/isbot}}
                             {{^isbot}}
                                 <p class="dashboard-chats-message-text">{{text}}</p>
+                                {{#orphanednote}}
+                                    <span class="dashboard-chats-message-orphanednote">{{orphanednote}}</span>
+                                {{/orphanednote}}
                             {{/isbot}}
                         </li>
                     {{/selectedgroup.messages}}

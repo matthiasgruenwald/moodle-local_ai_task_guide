@@ -205,7 +205,10 @@ final class message_export_test extends \advanced_testcase {
      * Send webservice and start-state webservice consume the single exporter:
      * their return definitions reference the canonical structure, and neither
      * declares its own message structure or conversion anymore (issue #142 —
-     * the previously byte-identical duplicates exist only once now).
+     * the previously byte-identical duplicates exist only once now). The live
+     * send path stays exactly canonical — the canonical export of the running
+     * request never carries the orphaned note (issue #169); only the reload
+     * projection extends the shape with exactly that note.
      */
     public function test_the_webservices_consume_the_single_exporter(): void {
         $canonical = array_keys(message::export_structure()->keys);
@@ -213,9 +216,13 @@ final class message_export_test extends \advanced_testcase {
         $sendreturns = send_message::execute_returns();
         $this->assertSame($canonical, array_keys($sendreturns->keys['studentmessage']->keys));
         $this->assertSame($canonical, array_keys($sendreturns->keys['botmessage']->keys));
+        $this->assertNotContains('orphanednote', array_keys($sendreturns->keys['studentmessage']->keys));
 
         $initialstatereturns = get_initial_state::execute_returns();
-        $this->assertSame($canonical, array_keys($initialstatereturns->keys['messages']->content->keys));
+        $this->assertSame(
+            array_merge($canonical, ['orphanednote']),
+            array_keys($initialstatereturns->keys['messages']->content->keys)
+        );
 
         // The duplicated structure and conversion definitions are gone from the
         // webservices — the message persistent is the only place that defines them.

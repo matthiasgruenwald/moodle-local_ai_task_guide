@@ -210,6 +210,10 @@ class dashboard_chats implements renderable, templatable {
     /**
      * Export the selected group's detail data.
      *
+     * The "KI-Antwort ausgeblieben" note (issue #169) is derived on read from the
+     * chronological message list — no stored flag — and handed to each message
+     * export alongside the message itself.
+     *
      * @param stdClass $group `{user, conversation, messages, lastactivity, studentmessagecount}`.
      * @return stdClass
      */
@@ -217,7 +221,14 @@ class dashboard_chats implements renderable, templatable {
         $data = new stdClass();
         $data->studentname = fullname($group->user);
         $data->messagecount = get_string('dashboard_chats_messagecount', 'local_ai_task_guide', count($group->messages));
-        $data->messages = array_map([$this, 'export_message'], $group->messages);
+
+        $messages = array_values($group->messages);
+        $data->messages = array_map(
+            fn(message $message, bool $orphaned) => $this->export_message($message, $orphaned),
+            $messages,
+            message::orphaned_flags($messages)
+        );
+
         $data->backurl = $this->baseurl->out(false);
 
         return $data;
@@ -229,12 +240,14 @@ class dashboard_chats implements renderable, templatable {
      * Bot messages are pre-formatted display HTML via {@see message::format_for_display()}
      * (exported as `formattedtext`, rendered unescaped — same path as the Aufgabenchat
      * widget, Issue #136); student messages stay raw text (`text`, escaped by the
-     * template on output).
+     * template on output). An orphaned student message — no bot reply follows it —
+     * additionally carries the localized "KI-Antwort ausgeblieben" note (issue #169).
      *
      * @param message $message The message to export.
+     * @param bool $orphaned Whether the message is an orphaned student message ({@see message::orphaned_flags()}).
      * @return stdClass The exported message.
      */
-    private function export_message(message $message): stdClass {
+    private function export_message(message $message, bool $orphaned): stdClass {
         $isbot = $message->get('sender') === message::SENDER_BOT;
 
         $data = new stdClass();
@@ -246,6 +259,9 @@ class dashboard_chats implements renderable, templatable {
             $data->formattedtext = message::format_for_display((string) $message->get('message'), $this->context);
         } else {
             $data->text = (string) $message->get('message');
+        }
+        if ($orphaned) {
+            $data->orphanednote = get_string('aufgabenbot_orphanednote', 'local_ai_task_guide');
         }
 
         $attachmenttype = (string) $message->get('attachmenttype');

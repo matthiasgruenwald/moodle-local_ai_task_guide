@@ -115,7 +115,7 @@ export default class extends BaseComponent {
     /**
      * Build the shared projection context for a message of the reactive state.
      *
-     * @param {object} message The message state ({id, sender, message, attachment}).
+     * @param {object} message The message state ({id, sender, message, attachment, orphanednote}).
      * @param {Element} container The message list element (placeholder-id fallback).
      * @returns {object} The template context.
      */
@@ -127,6 +127,10 @@ export default class extends BaseComponent {
             message: message.message,
             attachment,
             hasattachment: attachment !== '',
+            // The orphaned note (Issue #169) only ever arrives with the reload
+            // projection (start-state messages); optimistic live messages and
+            // live bot replies carry no such field, so the live path stays clean.
+            orphanednote: message.orphanednote ?? '',
             isstudent: message.sender === SENDERS.STUDENT,
             isbot: message.sender === SENDERS.BOT,
             copytitle: this.copytitle,
