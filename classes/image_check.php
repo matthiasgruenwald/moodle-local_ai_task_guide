@@ -167,7 +167,7 @@ class image_check extends persistent {
      * @param string $contexthash SHA1 of combined texthash and imghashes.
      * @param string $diagnosis   The AI diagnosis text.
      * @param string $suggestions JSON array of suggestion strings — write invariant:
-     *                            always a valid JSON array, see {@see get_suggestions()}.
+     *                            always a valid JSON array, see {@see suggestions()}.
      * @return self The stored record.
      */
     public static function store_for_cmid(
@@ -272,7 +272,7 @@ class image_check extends persistent {
      *
      * @return string[] The suggestions in stored order.
      */
-    public function get_suggestions(): array {
+    public function suggestions(): array {
         return array_values(json_decode((string) $this->get('suggestions'), true));
     }
 

@@ -38,6 +38,8 @@ use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\activity_context_image;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/fixtures/multimodal_spike_image.php');
 
 /**
@@ -501,7 +503,7 @@ final class image_check_test extends \advanced_testcase {
             $check->get('contexthash')
         );
         $this->assertSame('Das Bild zeigt ein Diagramm.', $check->get('diagnosis'));
-        $this->assertSame(['Achsen beschriften', 'Legende ergänzen'], $check->get_suggestions());
+        $this->assertSame(['Achsen beschriften', 'Legende ergänzen'], $check->suggestions());
         $this->assertSame(image_check::STATUS_CURRENT, $check->get('status'));
         $this->assertSame((int) $check->get('id'), (int) image_check::get_for_cmid((int) $cm->id)->get('id'));
     }
@@ -530,12 +532,12 @@ final class image_check_test extends \advanced_testcase {
     }
 
     /**
-     * get_suggestions reads the stored column without a decode fallback (Issue #167):
+     * suggestions reads the stored column without a decode fallback (Issue #167):
      * the write invariant guarantees a valid JSON array of strings.
      */
-    public function test_get_suggestions_returns_the_stored_json_array(): void {
+    public function test_suggestions_returns_the_stored_json_array(): void {
         $check = image_check::store_for_cmid(42, 7, 'h', '[]', 'c', 'Diagnose', '["Vorschlag 1","Vorschlag 2"]');
 
-        $this->assertSame(['Vorschlag 1', 'Vorschlag 2'], $check->get_suggestions());
+        $this->assertSame(['Vorschlag 1', 'Vorschlag 2'], $check->suggestions());
     }
 }

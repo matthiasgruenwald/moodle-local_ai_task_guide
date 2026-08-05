@@ -105,7 +105,7 @@ class generate_image_check extends external_api {
      * {@see image_check::format_diagnosis_for_display()} (same path as the bot
      * messages, Issue #136) — the image_check_result template renders it
      * unescaped, so raw Markdown markers never reach the teacher. The
-     * suggestions are read through {@see image_check::get_suggestions()},
+     * suggestions are read through {@see image_check::suggestions()},
      * which relies on the documented write invariant (Issue #167).
      *
      * @param image_check $check The stored check.
@@ -117,7 +117,7 @@ class generate_image_check extends external_api {
             'id' => (int) $check->get('id'),
             'cmid' => (int) $check->get('cmid'),
             'diagnosis' => image_check::format_diagnosis_for_display((string) $check->get('diagnosis'), $context),
-            'suggestions' => $check->get_suggestions(),
+            'suggestions' => $check->suggestions(),
             'status' => (string) $check->get('status'),
             'timecreated' => (int) $check->get('timecreated'),
         ];

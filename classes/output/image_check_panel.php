@@ -92,7 +92,7 @@ class image_check_panel implements renderable, templatable {
             context_module::instance($this->cmid)
         );
 
-        foreach ($this->check->get_suggestions() as $index => $suggestion) {
+        foreach ($this->check->suggestions() as $index => $suggestion) {
             $data->suggestions[] = [
                 'text' => (string) $suggestion,
                 'id' => 'imagecheck-suggestion-' . $index,
