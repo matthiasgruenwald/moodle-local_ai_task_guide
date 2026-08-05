@@ -30,6 +30,7 @@ use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\local\activity_context_extractor;
+use local_ai_task_guide\local\ai_result_guard;
 use local_ai_task_guide\local\cm_resolver;
 use local_ai_task_guide\local\prompt_builder;
 use moodle_exception;
@@ -85,15 +86,7 @@ class generate_prompt_improvement extends external_api {
 
         $result = self::request_improvement($cm, $context->id, $currentprompt);
 
-        if ($result->get_code() !== 200) {
-            throw new moodle_exception(
-                'improve_prompt_error_generic',
-                'local_ai_task_guide',
-                '',
-                null,
-                $result->get_errormessage()
-            );
-        }
+        ai_result_guard::require_success($result, 'improve_prompt_error_generic');
 
         return [
             'originalprompt' => $currentprompt,

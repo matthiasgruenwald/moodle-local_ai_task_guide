@@ -34,6 +34,7 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_extractor;
+use local_ai_task_guide\local\ai_result_guard;
 use local_ai_task_guide\local\attachment_policy;
 use local_ai_task_guide\local\cm_resolver;
 use local_ai_task_guide\local\prompt_builder;
@@ -185,9 +186,7 @@ class send_message extends external_api {
             ? self::request_image_aware_reply($activitycontext, $profile, $history, $message, $context->id, $image)
             : self::request_text_reply($activitycontext, $profile, $history, $message, $context->id);
 
-        if ($result->get_code() !== 200) {
-            throw new moodle_exception('aufgabenbot_error_generic', 'local_ai_task_guide', '', null, $result->get_errormessage());
-        }
+        ai_result_guard::require_success($result, 'aufgabenbot_error_generic');
 
         $botmessage = $conversation->append_message(message::SENDER_BOT, $result->get_content());
 
