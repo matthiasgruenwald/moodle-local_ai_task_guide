@@ -31,8 +31,8 @@ use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\image_check;
 use local_ai_task_guide\local\activity_context_extractor;
+use local_ai_task_guide\local\ai_result_guard;
 use local_ai_task_guide\local\cm_resolver;
-use moodle_exception;
 
 /**
  * generate_image_check: triggers an AI diagnosis of how the AI interprets
@@ -85,15 +85,7 @@ class generate_image_check extends external_api {
 
         $result = self::request_diagnosis($activitycontext, $context->id);
 
-        if ($result->get_code() !== 200) {
-            throw new moodle_exception(
-                'imagecheck_error_generic',
-                'local_ai_task_guide',
-                '',
-                null,
-                $result->get_errormessage()
-            );
-        }
+        ai_result_guard::require_success($result, 'imagecheck_error_generic');
 
         [$diagnosis, $suggestions] = image_check::parse_response($result->get_content());
 

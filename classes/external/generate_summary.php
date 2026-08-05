@@ -29,6 +29,7 @@ use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\local\ai_result_guard;
 use local_ai_task_guide\local\cm_resolver;
 use local_ai_task_guide\local\schuelerchat_overview;
 use local_ai_task_guide\local\summary_builder;
@@ -102,15 +103,7 @@ class generate_summary extends external_api {
         $summaryfocus = self::resolve_effective_summaryfocus($cmid, $summaryfocusoverride);
         $result = self::request_summary($cm->name, $groups, $context->id, $summaryfocus);
 
-        if ($result->get_code() !== 200) {
-            throw new moodle_exception(
-                'dashboard_summary_error_generic',
-                'local_ai_task_guide',
-                '',
-                null,
-                $result->get_errormessage()
-            );
-        }
+        ai_result_guard::require_success($result, 'dashboard_summary_error_generic');
 
         $summary = summary::store_for_cmid($cmid, $result->get_content(), $summaryfocus);
 
