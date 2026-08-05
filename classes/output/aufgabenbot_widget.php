@@ -40,9 +40,11 @@ use stdClass;
  * title/opener empty, since both fields are optional even on an active profile.
  *
  * The widget exports static chrome only (issue #151): identity, lang strings,
- * icon/avatar, upload-mode flags and the session-stable capability flags.
- * Nachrichten, Tageslimit, Plenumsphase-Lock und Kontextlänge kommen
- * ausschließlich aus dem Startzustand-Webservice {@see \local_ai_task_guide\external\get_initial_state}.
+ * the resolved avatar URL, the upload-affordance layout and the session-stable
+ * capability flags. Nachrichten, Tageslimit, Plenumsphase-Lock, Kontextlänge
+ * und der Upload-Modus-Wert kommen ausschließlich aus dem
+ * Startzustand-Webservice {@see \local_ai_task_guide\external\get_initial_state}
+ * (issue #161).
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -75,7 +77,6 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->cmid = $this->cmid;
         $data->title = $title !== '' ? $title : get_string('aufgabenbot_defaulttitle', 'local_ai_task_guide');
         $data->hint = $hint !== '' ? $hint : get_string('aufgabenbot_defaulthint', 'local_ai_task_guide');
-        $data->icon = $icon !== '' ? $icon : null;
         $data->iconurl = avatar_library::get_url($icon, $output)->out(false);
         $data->opentitle = get_string('aufgabenbot_opentitle', 'local_ai_task_guide');
         $data->closetitle = get_string('aufgabenbot_close', 'local_ai_task_guide');
@@ -95,13 +96,11 @@ class aufgabenbot_widget implements renderable, templatable {
         $data->viewdockright = get_string('aufgabenbot_view_dockright', 'local_ai_task_guide');
         $data->viewdockleft = get_string('aufgabenbot_view_dockleft', 'local_ai_task_guide');
         $data->messageplaceholder = get_string('aufgabenbot_messageplaceholder', 'local_ai_task_guide');
-        $data->uploadmode = $uploadmode;
         $data->showupload = $uploadmode !== aufgabenprofil::UPLOADMODE_OFF;
         $data->uploadaccept = $uploadmode === aufgabenprofil::UPLOADMODE_FILES ? 'image/*,application/pdf' : 'image/*';
         $data->uploadtitle = $uploadmode === aufgabenprofil::UPLOADMODE_FILES
             ? get_string('aufgabenbot_upload_title_files', 'local_ai_task_guide')
             : get_string('aufgabenbot_upload_title_images', 'local_ai_task_guide');
-        $data->uploadallowspdf = $uploadmode === aufgabenprofil::UPLOADMODE_FILES;
         $data->attachmentremovetitle = get_string('aufgabenbot_attachment_remove', 'local_ai_task_guide');
 
         // Plenumsphase (issue #7): "Chat-Oberflaeche vollstaendig verdeckt, wie in

@@ -28,17 +28,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {SENDERS, VIEW_MODES} from 'local_ai_task_guide/constants';
+import {PLENUMSPHASE_LOCKED_ERRORCODE, SENDERS, VIEW_MODES} from 'local_ai_task_guide/constants';
 import {isLimitReached} from 'local_ai_task_guide/limit';
 import {callExternalFunction} from 'local_ai_task_guide/utils';
 import {processUploadFile} from 'local_ai_task_guide/upload';
-
-/**
- * Errorcode {@see send_message::execute()} throws while the Plenumsphase locks the
- * Aufgabenbot — a business error folded into the lock state (no error display),
- * unlike any other failure which the adapter surfaces as an exception dialog.
- */
-const LOCKED_ERRORCODE = 'aufgabenbot_error_locked';
 
 /** Sequence counter for client-side placeholder message ids (unique per session). */
 let clientSeq = 0;
@@ -93,7 +86,7 @@ const mutations = {
             contextlength: state.config.contextlength,
         }, {
             onError: (error) => {
-                locked = error?.errorcode === LOCKED_ERRORCODE;
+                locked = error?.errorcode === PLENUMSPHASE_LOCKED_ERRORCODE;
                 return locked;
             },
         });
@@ -228,7 +221,7 @@ const mutations = {
      * Aufgabenchatbot-Dashboard) into the config state, so the lock overlay and the
      * chat controls react on their own instead of only on the next send attempt or a
      * page reload. The lock path is already covered immediately by {@see sendMessage}
-     * (aufgabenbot_error_locked); this poll drives the unlock path. The periodic
+     * ({@see PLENUMSPHASE_LOCKED_ERRORCODE}); this poll drives the unlock path. The periodic
      * schedule itself — start, stop and cleanup — is owned by the lock-overlay
      * component which dispatches this mutation (Issue #152). Ported 1:1 from the
      * legacy local_ai_task_guide/aufgabenbot watchPlenumsphaseStatus.
