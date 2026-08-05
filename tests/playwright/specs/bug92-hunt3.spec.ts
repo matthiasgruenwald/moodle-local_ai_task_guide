@@ -31,7 +31,7 @@ test.describe('Bug-Jagd #92 Runde 3 @hunt3', () => {
             const prompt = page.locator('#id_prompt').first();
             await expect(prompt).toBeVisible({timeout: 20000});
             await expect(
-                page.locator('.local-ai-task-guide-promptimprove-button[data-promptimprove-initialised="1"]').first()
+                page.locator('.local-ai-task-guide-improve-button[data-improve-button-initialised="1"]').first()
             ).toBeAttached({timeout: 60000});
             const original = await prompt.inputValue();
             expect(original.trim()).not.toBe('');

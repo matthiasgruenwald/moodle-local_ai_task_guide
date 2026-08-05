@@ -119,12 +119,12 @@ test.describe('Bug-Jagd #92 Runde 2 @hunt2', () => {
             });
             const prompt = page.locator('#id_prompt').first();
             await expect(prompt).toBeVisible({timeout: 20000});
-            // promptimprove.js init laeuft asynchron ueber RequireJS — erst auf
+            // improve_button_gating.js init laeuft asynchron ueber RequireJS — erst auf
             // den Init-Marker warten, sonst verpuffen die Input-Events (RACE).
             await expect(
-                page.locator('.local-ai-task-guide-promptimprove-button[data-promptimprove-initialised="1"]').first()
+                page.locator('.local-ai-task-guide-improve-button[data-improve-button-initialised="1"]').first()
             ).toBeAttached({timeout: 60000});
-            const button = page.locator('.local-ai-task-guide-promptimprove-button [type="submit"]').first();
+            const button = page.locator('.local-ai-task-guide-improve-button [type="submit"]').first();
 
             const original = await prompt.inputValue();
             await prompt.fill('');

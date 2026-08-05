@@ -1,7 +1,7 @@
 /**
- * Bug-Verifikation Issue #92: promptimprove Loading-Stuck.
+ * Bug-Verifikation Issue #92: improve_button_gating Loading-Stuck.
  *
- * Bug 3: promptimprove.js addiert 'is-loading' auf Click, entfernt es aber nie.
+ * Bug 3: improve_button_gating.js addiert 'is-loading' auf Click, entfernt es aber nie.
  *         Blockiert Moodle die Formular-Validierung (Pflichtfeld leer), bleibt
  *         der Button permanent im Lade-Zustand.
  */
@@ -13,7 +13,7 @@ import path from 'path';
 
 const CMID = activityIds()[0];
 
-test.describe('Bug-Jagd #92: Promptimprove @bug92', () => {
+test.describe('Bug-Jagd #92: Improve-Button-Gating @bug92', () => {
 
     test('BUG3: is-loading bleibt nach Form-Validation-Block stehen', async ({browser}) => {
         const context = await newRoleContext(browser, 'teacher');
@@ -22,8 +22,8 @@ test.describe('Bug-Jagd #92: Promptimprove @bug92', () => {
             await page.goto(`/local/ai_task_guide/manage_profile.php?cmid=${CMID}`, {waitUntil: 'domcontentloaded'});
             await page.waitForTimeout(2000);
 
-            const wrapper = page.locator('.local-ai-task-guide-promptimprove-button').first();
-            test.skip(await wrapper.count() === 0, 'Promptimprove-Button nicht auf der Seite');
+            const wrapper = page.locator('.local-ai-task-guide-improve-button').first();
+            test.skip(await wrapper.count() === 0, 'Improve-Button nicht auf der Seite');
 
             const button = wrapper.locator('input[type="submit"], button[type="submit"]').first();
             const prompt = page.locator('#id_prompt').first();

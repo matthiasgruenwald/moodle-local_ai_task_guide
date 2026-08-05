@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Prompt-Werkzeug page: „Pruefen & verbessern" comparison view (Issue #155).
+ * Prompt-Werkzeug page: „Pruefen & verbessern" comparison view (Issue #155;
+ * Issue #163).
  *
  * The generation runs client-side through the generate_prompt_improvement
  * external function via the callExternalFunction adapter (Issue #152), so a
@@ -23,7 +24,7 @@
  * region; the sesskey-guarded accept flow stays with the improve_prompt.php
  * page script.
  *
- * @module     local_ai_task_guide/improve_prompt
+ * @module     local_ai_task_guide/improvement_comparison
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -52,7 +52,7 @@ $PAGE->set_context($context);
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('profile_editortitle', 'local_ai_task_guide'));
 $PAGE->set_heading($cm->name);
-$PAGE->requires->js_call_amd('local_ai_task_guide/promptimprove', 'init');
+$PAGE->requires->js_call_amd('local_ai_task_guide/improve_button_gating', 'init');
 
 // The context preview below the form already shows the task text and images.
 $PAGE->activityheader->disable();
