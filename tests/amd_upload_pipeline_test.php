@@ -93,22 +93,32 @@ final class amd_upload_pipeline_test extends \basic_testcase {
     }
 
     /**
-     * The upload pipeline module exists and owns the pipeline exports: the
-     * entry point, the error class and the localized error message.
+     * The upload pipeline module exists and owns the pipeline: the exported
+     * entry point plus the module-internal error class and localized error
+     * message (issue #166 narrowed the exports to the entry point).
      */
     public function test_the_upload_module_owns_the_pipeline(): void {
         $upload = $this->plugin_root() . '/amd/src/upload.js';
         $this->assertFileExists($upload);
         $source = file_get_contents($upload);
 
-        foreach (['processUploadFile', 'uploadErrorMessage'] as $export) {
-            $this->assertMatchesRegularExpression(
-                '/export const ' . $export . '\b/',
-                $source,
-                "upload.js must export {$export}"
-            );
-        }
-        $this->assertMatchesRegularExpression('/export class UploadError\b/', $source, 'upload.js must export UploadError');
+        $this->assertMatchesRegularExpression(
+            '/export const processUploadFile\b/',
+            $source,
+            'upload.js must export processUploadFile'
+        );
+        $this->assertMatchesRegularExpression('/class UploadError\b/', $source, 'upload.js must hold the UploadError class');
+        $this->assertMatchesRegularExpression('/const uploadErrorMessage\b/', $source, 'upload.js must hold uploadErrorMessage');
+        $this->assertDoesNotMatchRegularExpression(
+            '/export\s+class\s+UploadError\b/',
+            $source,
+            'The UploadError class must stay module-internal'
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/export\s+const\s+uploadErrorMessage\b/',
+            $source,
+            'uploadErrorMessage must stay module-internal'
+        );
 
         foreach (self::PIPELINE_MARKERS as $marker) {
             $this->assertStringContainsString($marker, $source, "upload.js must contain the pipeline marker '{$marker}'");

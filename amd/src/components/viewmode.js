@@ -23,9 +23,9 @@
  * it watches the fine config.viewmode and config.panelopen properties and derives the
  * open/close and view-mode classes from the reactive state alone — the launcher toggle
  * (reactive_init) only flips the panel's hidden state and dispatches setPanelOpen.
- * The static Viewmode.applyPanelBodyClasses is the one implementation behind the
- * watcher and the degraded launcher toggle (initial-state failure: no Reactive
- * instance exists).
+ * The static Viewmode.applyPanelBodyClasses is the one implementation behind both
+ * watchers (view-mode switch and panel open/close delegate to it, Issue #166) and
+ * the degraded launcher toggle (initial-state failure: no Reactive instance exists).
  *
  * @module     local_ai_task_guide/components/viewmode
  * @copyright  2026 Matthias Grünwald
@@ -59,9 +59,11 @@ export default class Viewmode extends BaseComponent {
     }
 
     /**
-     * Reflect a view-mode change: sync the root marker, the body classes (open
-     * panel only) and the dropdown entry visibility. The fine watcher only fires
-     * on actual view-mode changes, so no change guard is needed (Issue #153).
+     * Reflect a view-mode change: sync the root marker, delegate the body
+     * classes to the single panel-body-class implementation (which keeps them
+     * off while the panel is closed) and update the dropdown entry visibility.
+     * The fine watcher only fires on actual view-mode changes, so no change
+     * guard is needed (Issue #153).
      *
      * @param {object} args The watcher arguments.
      * @param {object} args.element The config state.
@@ -69,10 +71,7 @@ export default class Viewmode extends BaseComponent {
     _updateViewMode({element}) {
         this.element.dataset.viewMode = element.viewmode;
 
-        if (element.panelopen) {
-            Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
-            document.body.classList.add(VIEW_MODE_BODY_CLASSES[element.viewmode]);
-        }
+        Viewmode.applyPanelBodyClasses(element.panelopen, element.viewmode);
 
         this.getElements(this.selectors.VIEW).forEach((button) => {
             button.hidden = button.dataset.viewMode === element.viewmode && DOCK_MODES.includes(element.viewmode);
