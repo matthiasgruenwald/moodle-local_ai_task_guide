@@ -44,6 +44,9 @@ final class avatar_library {
     /**
      * Return the selectable avatar values and labels.
      *
+     * Filled admin slots carry the uploaded filename without extension so the
+     * picker can tell the images apart; empty slots keep their slot label.
+     *
      * @return array<string, string>
      */
     public static function get_options(): array {
@@ -53,7 +56,10 @@ final class avatar_library {
         ];
 
         foreach (self::get_admin_fileareas() as $slot => $filearea) {
-            $options[$slot] = get_string('avatar_adminslot', self::COMPONENT, substr($slot, 4));
+            $filename = self::get_slot_filename($filearea);
+            $options[$slot] = $filename === null
+                ? get_string('avatar_adminslot', self::COMPONENT, substr($slot, 4))
+                : pathinfo($filename, PATHINFO_FILENAME);
         }
 
         return $options;
@@ -85,25 +91,11 @@ final class avatar_library {
         }
 
         $filearea = self::get_admin_fileareas()[$selection] ?? null;
-        if ($filearea === null) {
+        if ($filearea === null || self::get_slot_filename($filearea) === null) {
             return self::FALLBACK_1;
         }
 
-        $filename = ltrim((string) get_config(self::COMPONENT, $filearea), '/');
-        if ($filename === '') {
-            return self::FALLBACK_1;
-        }
-
-        $file = get_file_storage()->get_file(
-            context_system::instance()->id,
-            self::COMPONENT,
-            $filearea,
-            0,
-            '/',
-            $filename
-        );
-
-        return $file && !$file->is_directory() ? $selection : self::FALLBACK_1;
+        return $selection;
     }
 
     /**
@@ -120,7 +112,6 @@ final class avatar_library {
         }
 
         $filearea = self::get_admin_fileareas()[$selection];
-        $filename = ltrim((string) get_config(self::COMPONENT, $filearea), '/');
 
         return moodle_url::make_pluginfile_url(
             context_system::instance()->id,
@@ -128,7 +119,31 @@ final class avatar_library {
             $filearea,
             0,
             '/',
+            (string) self::get_slot_filename($filearea)
+        );
+    }
+
+    /**
+     * Return the stored filename of an admin slot whose file actually exists.
+     *
+     * @param string $filearea Admin slot filearea name.
+     * @return string|null Filename, or null when the slot is empty or its file is missing.
+     */
+    private static function get_slot_filename(string $filearea): ?string {
+        $filename = ltrim((string) get_config(self::COMPONENT, $filearea), '/');
+        if ($filename === '') {
+            return null;
+        }
+
+        $file = get_file_storage()->get_file(
+            context_system::instance()->id,
+            self::COMPONENT,
+            $filearea,
+            0,
+            '/',
             $filename
         );
+
+        return $file && !$file->is_directory() ? $filename : null;
     }
 }

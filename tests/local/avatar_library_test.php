@@ -51,6 +51,38 @@ final class avatar_library_test extends \advanced_testcase {
     }
 
     /**
+     * Filled admin slots are labelled by the uploaded filename without extension,
+     * while empty slots keep their neutral slot label.
+     */
+    public function test_options_label_filled_slots_with_uploaded_filename(): void {
+        get_file_storage()->create_file_from_string([
+            'contextid' => context_system::instance()->id,
+            'component' => 'local_ai_task_guide',
+            'filearea' => 'avatar_slot_2',
+            'itemid' => 0,
+            'filepath' => '/',
+            'filename' => 'freundlicher-lernbegleiter.png',
+        ], 'image');
+        set_config('avatar_slot_2', '/freundlicher-lernbegleiter.png', 'local_ai_task_guide');
+
+        $options = avatar_library::get_options();
+        $this->assertSame('freundlicher-lernbegleiter', $options['slot2']);
+        $this->assertSame(get_string('avatar_adminslot', 'local_ai_task_guide', '1'), $options['slot1']);
+        $this->assertSame(get_string('avatar_fallback1', 'local_ai_task_guide'), $options['fallback1']);
+        $this->assertSame(get_string('avatar_fallback2', 'local_ai_task_guide'), $options['fallback2']);
+    }
+
+    /**
+     * A slot whose configured file is missing keeps the neutral slot label.
+     */
+    public function test_options_label_broken_slot_keeps_slot_label(): void {
+        set_config('avatar_slot_3', '/verschwunden.png', 'local_ai_task_guide');
+
+        $options = avatar_library::get_options();
+        $this->assertSame(get_string('avatar_adminslot', 'local_ai_task_guide', '3'), $options['slot3']);
+    }
+
+    /**
      * A selected slot with no stored file reliably resolves to the shipped fallback.
      */
     public function test_missing_admin_avatar_falls_back(): void {
