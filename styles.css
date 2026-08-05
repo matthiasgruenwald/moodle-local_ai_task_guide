@@ -806,6 +806,16 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
     margin-bottom: 0.25rem;
 }
 
+/* Orphan note (Issue #169): student message no bot reply followed. Inherits
+   the white bubble text; opacity keeps it visually subordinate to the text. */
+.local-ai-task-guide-dashboard-chats .dashboard-chats-message-orphanednote {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    font-style: italic;
+    opacity: 0.8;
+}
+
 .local-ai-task-guide-dashboard-summary .dashboard-summary-content {
     white-space: pre-wrap;
 }

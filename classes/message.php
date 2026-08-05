@@ -190,6 +190,41 @@ class message extends persistent {
     }
 
     /**
+     * Flag the orphaned student messages in a chronological message list.
+     *
+     * Read-time derivation for the "KI-Antwort ausgeblieben" note (issue #169):
+     * a student message is orphaned when no bot message follows it — the visible
+     * consequence of the "student message is persisted before the AI request"
+     * order when the AI request fails. Nothing is stored: the reload projections
+     * ({@see \local_ai_task_guide\external\get_initial_state} and
+     * {@see \local_ai_task_guide\output\dashboard_chats}) derive the note from
+     * the current message list on every read; the live send path and the
+     * canonical message export ({@see export()}) never consult it.
+     *
+     * @param self[] $messages The messages in chronological order (oldest first).
+     * @return bool[] One flag per message as a 0-based list, same order as the input:
+     *                true for a student message no bot message follows.
+     */
+    public static function orphaned_flags(array $messages): array {
+        $flags = [];
+        $pending = [];
+        foreach (array_values($messages) as $index => $message) {
+            $flags[$index] = false;
+            if ($message->get('sender') === self::SENDER_BOT) {
+                // A bot reply answers all student messages still awaiting one.
+                $pending = [];
+            } else {
+                $pending[] = $index;
+            }
+        }
+        foreach ($pending as $index) {
+            $flags[$index] = true;
+        }
+
+        return $flags;
+    }
+
+    /**
      * Describe the canonical external return structure of a single message.
      *
      * The one definition of how an Aufgabenchat message looks for the outside

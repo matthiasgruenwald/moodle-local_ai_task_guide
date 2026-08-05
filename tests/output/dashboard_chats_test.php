@@ -460,6 +460,87 @@ final class dashboard_chats_test extends \advanced_testcase {
     }
 
     /**
+     * An orphaned student message — no bot reply follows it — carries the
+     * localized "KI-Antwort ausgeblieben" note in the detail export, derived
+     * on read; answered student messages and bot messages carry none (issue #169).
+     */
+    public function test_orphaned_student_message_exports_the_orphaned_note(): void {
+        global $PAGE;
+
+        $group = $this->fake_group(7, 'Anna Beispiel', [
+            $this->fake_message(message::SENDER_STUDENT, 'Frage 1'),
+            $this->fake_message(message::SENDER_BOT, 'Antwort'),
+            $this->fake_message(message::SENDER_STUDENT, 'Frage 2 ohne Antwort'),
+        ], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$group], null, $baseurl, context_system::instance());
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        [$answered, $bot, $orphaned] = $data->selectedgroup->messages;
+
+        $this->assertFalse(isset($answered->orphanednote));
+        $this->assertFalse(isset($bot->orphanednote));
+        $this->assertSame(
+            get_string('aufgabenbot_orphanednote', 'local_ai_task_guide'),
+            $orphaned->orphanednote
+        );
+    }
+
+    /**
+     * A fully answered chat exports no orphaned note at all (issue #169):
+     * answered student messages stay clean.
+     */
+    public function test_answered_chat_exports_no_orphaned_note(): void {
+        global $PAGE;
+
+        $group = $this->fake_group(7, 'Anna Beispiel', [
+            $this->fake_message(message::SENDER_STUDENT, 'Frage 1'),
+            $this->fake_message(message::SENDER_BOT, 'Antwort'),
+        ], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $widget = new dashboard_chats([$group], null, $baseurl, context_system::instance());
+        $data = $widget->export_for_template($PAGE->get_renderer('core'));
+
+        foreach ($data->selectedgroup->messages as $exported) {
+            $this->assertFalse(isset($exported->orphanednote));
+        }
+    }
+
+    /**
+     * Rendered dashboard HTML (issue #169): the orphaned note appears exactly
+     * once — at the orphaned student message — and never at an answered one.
+     */
+    public function test_rendered_html_shows_the_orphaned_note_only_for_orphaned_student_messages(): void {
+        global $PAGE;
+
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $context = context_module::instance((int) $activity->cmid);
+
+        $group = $this->fake_group(7, 'Anna Beispiel', [
+            $this->fake_message(message::SENDER_STUDENT, 'Beantwortete Frage'),
+            $this->fake_message(message::SENDER_BOT, 'Antwort'),
+            $this->fake_message(message::SENDER_STUDENT, 'Verwaiste Frage'),
+        ], 100);
+
+        $baseurl = new moodle_url('/local/ai_task_guide/dashboard.php', ['cmid' => 5]);
+        $html = $PAGE->get_renderer('local_ai_task_guide')->render_teacher_chats(
+            [$group],
+            null,
+            $baseurl,
+            $context,
+            schuelerchat_overview::SORTBY_LASTACTIVITY,
+            schuelerchat_overview::SORTDIR_DESC
+        );
+
+        $note = get_string('aufgabenbot_orphanednote', 'local_ai_task_guide');
+        $this->assertSame(1, substr_count($html, $note));
+        $this->assertStringContainsString('dashboard-chats-message-orphanednote', $html);
+    }
+
+    /**
      * Rendered dashboard HTML (Issue #136): bot messages appear as unescaped,
      * filter-formatted HTML with the MathJax container class (same pattern as
      * the Aufgabenchat widget projection), while student messages stay escaped.

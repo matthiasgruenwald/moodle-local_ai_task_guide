@@ -122,12 +122,15 @@ class get_initial_state extends external_api {
      * Each message goes through the canonical exporter {@see message::export()}
      * (issue #142): bot text rendered through the display formatting, attachments
      * resolved through the Anhangablage — so the reloaded history looks identical
-     * to freshly received messages from {@see send_message}.
+     * to freshly received messages from {@see send_message}. On top of the
+     * canonical shape the reload projection derives the "KI-Antwort ausgeblieben"
+     * note for orphaned student messages (issue #169) — read-time only; the live
+     * send path stays canonical and never carries the note.
      *
      * @param int $cmid The course module id of the activity.
      * @param int $userid The current Moodle user id.
      * @param context_module $context The activity's module context (drives display formatting).
-     * @return array[] Message external structures.
+     * @return array[] Message external structures plus the orphaned note.
      */
     private static function export_messages(int $cmid, int $userid, context_module $context): array {
         $conversation = conversation::get_for_cmid_and_user($cmid, $userid);
@@ -135,9 +138,19 @@ class get_initial_state extends external_api {
             return [];
         }
 
+        $messages = array_values(message::get_for_conversation((int) $conversation->get('id')));
+
         return array_map(
-            fn(message $message): array => $message->export($context),
-            message::get_for_conversation((int) $conversation->get('id'))
+            function (message $message, bool $orphaned) use ($context): array {
+                $export = $message->export($context);
+                $export['orphanednote'] = $orphaned
+                    ? get_string('aufgabenbot_orphanednote', 'local_ai_task_guide')
+                    : '';
+
+                return $export;
+            },
+            $messages,
+            message::orphaned_flags($messages)
         );
     }
 
@@ -157,7 +170,21 @@ class get_initial_state extends external_api {
             'dailyused' => new external_value(PARAM_INT, 'Number of student messages sent today'),
             'dailylimit' => new external_value(PARAM_INT, 'Configured daily message limit'),
             'contextlength' => new external_value(PARAM_INT, 'Default number of prior messages sent as context'),
-            'messages' => new external_multiple_structure(message::export_structure(), 'Existing conversation messages'),
+            // The reload projection extends the canonical message shape (issue #142)
+            // with exactly the read-time derived orphaned note (issue #169); the live
+            // send path returns the canonical structure unchanged.
+            'messages' => new external_multiple_structure(
+                new external_single_structure(array_merge(
+                    message::export_structure()->keys,
+                    [
+                        'orphanednote' => new external_value(
+                            PARAM_RAW,
+                            'Localized note for an orphaned student message (no bot reply followed), empty for none'
+                        ),
+                    ]
+                )),
+                'Existing conversation messages'
+            ),
         ]);
     }
 }

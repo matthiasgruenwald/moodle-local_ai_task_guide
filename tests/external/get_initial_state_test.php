@@ -236,6 +236,50 @@ final class get_initial_state_test extends \advanced_testcase {
     }
 
     /**
+     * An orphaned student message — no bot reply follows it — carries the
+     * localized "KI-Antwort ausgeblieben" note in the reload projection,
+     * derived on read; answered student messages and bot messages carry an
+     * empty note (issue #169).
+     */
+    public function test_orphaned_student_message_carries_the_orphaned_note(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $this->activate_profile_for($cmid);
+        $student = $this->enrol_and_login_student($course);
+
+        $this->insert_message($cmid, $student->id, message::SENDER_STUDENT, 'Erste Frage');
+        $this->insert_message($cmid, $student->id, message::SENDER_BOT, 'Erste Antwort');
+        $this->insert_message($cmid, $student->id, message::SENDER_STUDENT, 'Zweite Frage ohne Antwort');
+
+        $result = get_initial_state::execute($cmid);
+
+        $this->assertCount(3, $result['messages']);
+        $this->assertSame('', $result['messages'][0]['orphanednote']);
+        $this->assertSame('', $result['messages'][1]['orphanednote']);
+        $this->assertSame(
+            get_string('aufgabenbot_orphanednote', 'local_ai_task_guide'),
+            $result['messages'][2]['orphanednote']
+        );
+    }
+
+    /**
+     * A fully answered conversation carries no orphaned note at all (issue #169):
+     * the note only ever appears for messages no bot reply followed.
+     */
+    public function test_answered_conversation_carries_no_orphaned_note(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $this->activate_profile_for($cmid);
+        $student = $this->enrol_and_login_student($course);
+
+        $this->insert_message($cmid, $student->id, message::SENDER_STUDENT, 'Eine Frage');
+        $this->insert_message($cmid, $student->id, message::SENDER_BOT, 'Eine Antwort');
+
+        $result = get_initial_state::execute($cmid);
+
+        $this->assertSame('', $result['messages'][0]['orphanednote']);
+        $this->assertSame('', $result['messages'][1]['orphanednote']);
+    }
+
+    /**
      * The daily limit reflects the admin setting and counts only today's student messages.
      */
     public function test_daily_usage_reflects_setting_and_todays_messages(): void {

@@ -55,6 +55,7 @@ $string['aufgabenbot_messageplaceholder'] = 'Your question about the task …';
 $string['aufgabenbot_messagetoolong'] = 'The message is too long (maximum {$a} characters).';
 $string['aufgabenbot_newchat'] = 'New chat (available later)';
 $string['aufgabenbot_opentitle'] = 'Open Aufgabenbot';
+$string['aufgabenbot_orphanednote'] = 'AI response missing';
 $string['aufgabenbot_send'] = 'Send';
 $string['aufgabenbot_systemprompt_description'] = 'Activity description/instruction:
 {$a}';
