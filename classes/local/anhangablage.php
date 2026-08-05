@@ -45,8 +45,9 @@ use stored_file;
  * Issue #115 resolves them.
  *
  * The existing attachment rule (at most one attachment per message, allowed kinds
- * per Upload-Modus) does NOT live here — it stays in {@see attachment_policy} and
- * the {@see message} persistent. This module only stores and serves the bytes.
+ * per Upload-Modus, maximum decodable size and allowed mimetypes) does NOT live
+ * here — it stays in {@see attachment_policy} and the {@see message} persistent.
+ * This module only stores and serves the bytes.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

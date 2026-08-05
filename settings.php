@@ -61,5 +61,23 @@ if ($hassiteconfig) {
         PARAM_INT
     ));
 
+    $settings->add(new admin_setting_heading(
+        'local_ai_task_guide/attachment_heading',
+        get_string('settings_attachment_heading', 'local_ai_task_guide'),
+        ''
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'local_ai_task_guide/attachment_maxsize',
+        get_string('settings_attachment_maxsize', 'local_ai_task_guide'),
+        get_string(
+            'settings_attachment_maxsize_help',
+            'local_ai_task_guide',
+            \local_ai_task_guide\local\attachment_policy::DEFAULT_MAX_ATTACHMENT_SIZE_MB
+        ),
+        \local_ai_task_guide\local\attachment_policy::DEFAULT_MAX_ATTACHMENT_SIZE_MB,
+        PARAM_INT
+    ));
+
     $ADMIN->add('localplugins', $settings);
 }
