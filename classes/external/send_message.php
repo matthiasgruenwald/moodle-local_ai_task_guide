@@ -54,29 +54,6 @@ use moodle_exception;
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class send_message extends external_api {
-    /** Default number of prior messages sent as conversation context. */
-    public const DEFAULT_CONTEXT_LENGTH = 8;
-
-    /**
-     * Upper bound for the teacher-chosen context length (issue #147): no
-     * pathologically large history is sent to the AI (spec #138 story 13).
-     */
-    public const MAX_CONTEXT_LENGTH = 20;
-
-    /**
-     * Cap a teacher-supplied context length into the allowed window (issue #147).
-     *
-     * The lower bound stays 1 (a context-free request makes no sense), the upper
-     * bound is {@see MAX_CONTEXT_LENGTH} — pathological values are cut silently,
-     * mirroring how the lower bound was already enforced before the cap existed.
-     *
-     * @param int $contextlength The teacher-supplied context length.
-     * @return int The capped context length within [1, MAX_CONTEXT_LENGTH].
-     */
-    public static function cap_context_length(int $contextlength): int {
-        return min(self::MAX_CONTEXT_LENGTH, max(1, $contextlength));
-    }
-
     /**
      * Describes the input parameters.
      *
@@ -92,7 +69,7 @@ class send_message extends external_api {
                 PARAM_INT,
                 'Maximum number of prior messages sent as conversation context',
                 VALUE_DEFAULT,
-                self::DEFAULT_CONTEXT_LENGTH
+                conversation::DEFAULT_CONTEXT_LENGTH
             ),
         ]);
     }
@@ -108,7 +85,8 @@ class send_message extends external_api {
      * #22/#46 — plus active profile and Moodle visibility/availability, "keine
      * zweite Zugangsschiene", issue #149), non-empty/length-bounded input, and
      * — for teachers — the context length capped into
-     * [1, {@see MAX_CONTEXT_LENGTH}] (issue #147).
+     * [1, {@see conversation::MAX_CONTEXT_LENGTH}] by the Gesprächsspeicher rule
+     * (issue #147/#168).
      *
      * @param int $cmid The course module id of the activity.
      * @param string $message The text message to send.
@@ -123,7 +101,7 @@ class send_message extends external_api {
         string $message,
         string $attachment = '',
         string $attachmenttype = '',
-        int $contextlength = self::DEFAULT_CONTEXT_LENGTH
+        int $contextlength = conversation::DEFAULT_CONTEXT_LENGTH
     ): array {
         global $USER;
 
@@ -147,8 +125,8 @@ class send_message extends external_api {
         [$cm, $context] = cm_resolver::resolve($cmid);
 
         $contextlength = has_capability('local/ai_task_guide:manageprofile', $context)
-            ? self::cap_context_length($contextlength)
-            : self::DEFAULT_CONTEXT_LENGTH;
+            ? conversation::cap_context_length($contextlength)
+            : conversation::DEFAULT_CONTEXT_LENGTH;
 
         // The single "Aufgabenbot nutzbar?" gate (issue #149): capability, active
         // profile and Moodle visibility in one decision that hands over the

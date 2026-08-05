@@ -111,7 +111,7 @@ class get_initial_state extends external_api {
             'uploadmode' => (string) $profile->get('uploadmode'),
             'dailyused' => $dailyusage['used'],
             'dailylimit' => $dailyusage['limit'],
-            'contextlength' => send_message::DEFAULT_CONTEXT_LENGTH,
+            'contextlength' => conversation::DEFAULT_CONTEXT_LENGTH,
             'messages' => self::export_messages($cmid, (int) $USER->id, $context),
         ];
     }

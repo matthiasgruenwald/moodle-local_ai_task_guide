@@ -563,59 +563,30 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
-     * The context length has a named upper bound (issue #147) that is a real cap:
-     * strictly above the default, so ordinary teacher choices stay untouched.
+     * Issue #168: the send webservice references the context-length rules only —
+     * the teacher branch of execute() routes through the Gesprächsspeicher rule
+     * {@see conversation::cap_context_length()}, and no rule constant or cap
+     * implementation remains in the external layer (no rule duplicates).
      */
-    public function test_context_length_has_a_named_upper_bound(): void {
-        $this->assertTrue(defined(send_message::class . '::MAX_CONTEXT_LENGTH'));
-        $this->assertGreaterThan(send_message::DEFAULT_CONTEXT_LENGTH, send_message::MAX_CONTEXT_LENGTH);
-    }
-
-    /**
-     * Teacher context-length input is capped into [1, MAX_CONTEXT_LENGTH] (issue #147):
-     * pathological values are cut at the named upper bound, the lower bound 1 remains.
-     *
-     * @param int $input The teacher-supplied context length.
-     * @param int $expected The capped value.
-     * @dataProvider context_length_cap_provider
-     */
-    public function test_teacher_context_length_is_capped_between_one_and_the_upper_bound(int $input, int $expected): void {
-        $this->assertSame($expected, send_message::cap_context_length($input));
-    }
-
-    /**
-     * Data provider for the context-length cap: below/at/above both bounds.
-     *
-     * @return array[]
-     */
-    public static function context_length_cap_provider(): array {
-        $max = send_message::MAX_CONTEXT_LENGTH;
-
-        return [
-            'pathologically large is cut at the upper bound' => [999999, $max],
-            'one above the upper bound is cut' => [$max + 1, $max],
-            'the upper bound itself stays' => [$max, $max],
-            'an ordinary teacher choice stays' => [8, 8],
-            'the lower bound itself stays' => [1, 1],
-            'zero is raised to the lower bound' => [0, 1],
-            'negative values are raised to the lower bound' => [-5, 1],
-        ];
-    }
-
-    /**
-     * The send webservice applies the cap on its own path (issue #147): the
-     * teacher branch of execute() routes through {@see send_message::cap_context_length()},
-     * keeping the lower bound 1 and the named upper bound in exactly one place.
-     */
-    public function test_execute_applies_the_context_length_cap(): void {
+    public function test_execute_references_the_context_length_rules_from_the_conversation_store(): void {
         global $CFG;
 
         $content = file_get_contents($CFG->dirroot . '/local/ai_task_guide/classes/external/send_message.php');
 
         $this->assertSame(
             1,
-            substr_count($content, 'self::cap_context_length('),
-            'execute() must apply the cap through cap_context_length()'
+            substr_count($content, 'conversation::cap_context_length('),
+            'execute() must apply the cap through the Gesprächsspeicher rule'
+        );
+        $this->assertStringNotContainsString(
+            'CONTEXT_LENGTH =',
+            $content,
+            'the context-length rule constants must live in the Gesprächsspeicher, not the external layer'
+        );
+        $this->assertStringNotContainsString(
+            'function cap_context_length(',
+            $content,
+            'the cap implementation must live in the Gesprächsspeicher, not the external layer'
         );
     }
 }
