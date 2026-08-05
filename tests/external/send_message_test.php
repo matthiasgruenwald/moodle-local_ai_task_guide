@@ -94,8 +94,9 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
-     * A minimal PDF data URI, usable as a stand-in attachment payload (already client-side rendered to an image
-     * in the real flow — the backend only needs to gate on `attachmenttype`, not decode the payload).
+     * A minimal PDF data URI, usable as a stand-in attachment payload. In the real flow a
+     * single-page PDF is client-side rendered to an image before sending (issue #159: the
+     * policy accepts both `application/pdf` and `image/*` payloads for a declared PDF).
      *
      * @return string
      */
@@ -511,6 +512,54 @@ final class send_message_test extends \advanced_testcase {
             '/' . preg_quote(get_string('aufgabenbot_upload_error_unsupportedtype', 'local_ai_task_guide'), '/') . '/'
         );
         send_message::execute($cmid, 'Hier ist mein Anhang.', $this->image_data_uri(), 'video');
+    }
+
+    /**
+     * Issue #159: an attachment larger than the configured maximum is rejected with the
+     * dedicated too-large error before any conversation or message is persisted.
+     */
+    public function test_oversized_attachment_is_rejected_before_persistence(): void {
+        global $USER;
+
+        set_config('attachment_maxsize', 1, 'local_ai_task_guide');
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
+        // ~1.05 MB decoded payload, over the 1 MB limit configured above.
+        $oversized = 'data:image/png;base64,' . str_repeat('A', 1400000);
+
+        try {
+            send_message::execute($cmid, 'Hier ist mein Bild.', $oversized, message::ATTACHMENTTYPE_IMAGE);
+            $this->fail('An oversized attachment must be rejected.');
+        } catch (\moodle_exception $e) {
+            $this->assertStringContainsString(
+                get_string('aufgabenbot_attachment_error_toobig', 'local_ai_task_guide', 1),
+                $e->getMessage()
+            );
+        }
+
+        $this->assertNull(conversation::get_for_cmid_and_user($cmid, (int) $USER->id));
+    }
+
+    /**
+     * Issue #159: an attachment whose actual data-URI mimetype does not fit the declared
+     * attachment type is rejected with the dedicated wrong-mimetype error before any
+     * conversation or message is persisted.
+     */
+    public function test_mismatched_attachment_mimetype_is_rejected_before_persistence(): void {
+        global $USER;
+
+        $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_FILES);
+
+        try {
+            send_message::execute($cmid, 'Hier ist mein Bild.', $this->pdf_data_uri(), message::ATTACHMENTTYPE_IMAGE);
+            $this->fail('An attachment whose mimetype contradicts its declared type must be rejected.');
+        } catch (\moodle_exception $e) {
+            $this->assertStringContainsString(
+                get_string('aufgabenbot_attachment_error_wrongmimetype', 'local_ai_task_guide'),
+                $e->getMessage()
+            );
+        }
+
+        $this->assertNull(conversation::get_for_cmid_and_user($cmid, (int) $USER->id));
     }
 
     /**
