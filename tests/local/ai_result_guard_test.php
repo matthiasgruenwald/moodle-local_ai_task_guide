@@ -70,7 +70,8 @@ final class ai_result_guard_test extends \advanced_testcase {
             ai_result_guard::require_success($result, 'aufgabenbot_error_generic');
             $this->fail('Expected a moodle_exception for an unsuccessful AI response.');
         } catch (\moodle_exception $e) {
-            $this->assertSame(get_string('aufgabenbot_error_generic', 'local_ai_task_guide'), $e->getMessage());
+            // getMessage() appends the debuginfo in this Moodle version, so only check the substring.
+            $this->assertStringContainsString(get_string('aufgabenbot_error_generic', 'local_ai_task_guide'), $e->getMessage());
             $this->assertSame('AI backend exploded', $e->debuginfo);
         }
     }
