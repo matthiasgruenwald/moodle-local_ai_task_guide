@@ -163,15 +163,16 @@ final class services_declaration_test extends \basic_testcase {
     }
 
     /**
-     * The daily-usage counter deliberately declares no capability at all — it
-     * is a self-service read of the current user's own numbers where
-     * require_login suffices.
+     * The daily-usage endpoint was removed without replacement (issue #165,
+     * spec #157 S12): the start state already carries the daily limit and the
+     * usage model serves it, so neither the service entry nor the external
+     * class may come back.
      */
-    public function test_daily_usage_declares_no_capability(): void {
+    public function test_daily_usage_endpoint_is_removed(): void {
         $functions = $this->load_declared_functions();
 
-        $this->assertArrayNotHasKey('capabilities', $functions['local_ai_task_guide_get_daily_usage']);
-        $this->assertTrue($functions['local_ai_task_guide_get_daily_usage']['loginrequired']);
+        $this->assertArrayNotHasKey('local_ai_task_guide_get_daily_usage', $functions);
+        $this->assertFileDoesNotExist(dirname(__DIR__, 2) . '/classes/external/get_daily_usage.php');
     }
 
     /**
@@ -184,7 +185,6 @@ final class services_declaration_test extends \basic_testcase {
             'local_ai_task_guide_generate_summary',
             'local_ai_task_guide_generate_image_check',
             'local_ai_task_guide_generate_prompt_improvement',
-            'local_ai_task_guide_get_daily_usage',
         ];
 
         foreach ($deviating as $name) {
