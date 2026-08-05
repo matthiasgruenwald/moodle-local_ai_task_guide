@@ -24,13 +24,13 @@
 
 namespace local_ai_task_guide\external;
 
-use context_module;
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\local\activity_context_extractor;
+use local_ai_task_guide\local\cm_resolver;
 use local_ai_task_guide\local\prompt_builder;
 use moodle_exception;
 
@@ -68,18 +68,12 @@ class generate_prompt_improvement extends external_api {
      * @return array Original and sanitized improvement suggestion in external structure shape.
      */
     public static function execute(int $cmid): array {
-        global $DB;
-
         ['cmid' => $cmid] = self::validate_parameters(
             self::execute_parameters(),
             ['cmid' => $cmid]
         );
 
-        $cmrecord = $DB->get_record('course_modules', ['id' => $cmid], 'id, course', MUST_EXIST);
-        $modinfo = get_fast_modinfo($cmrecord->course);
-        $cm = $modinfo->get_cm($cmid);
-        $context = context_module::instance($cm->id);
-        self::validate_context($context);
+        [$cm, $context] = cm_resolver::resolve($cmid);
 
         require_capability('local/ai_task_guide:manageprofile', $context);
 

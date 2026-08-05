@@ -24,7 +24,6 @@
 
 namespace local_ai_task_guide\external;
 
-use context_module;
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
@@ -36,6 +35,7 @@ use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\attachment_policy;
+use local_ai_task_guide\local\cm_resolver;
 use local_ai_task_guide\local\prompt_builder;
 use local_ai_task_guide\message;
 use moodle_exception;
@@ -143,12 +143,7 @@ class send_message extends external_api {
         $message = trim($message);
         $attachment = trim($attachment);
 
-        $course = self::get_course_module($cmid)->get_course();
-        $modinfo = get_fast_modinfo($course, $USER->id);
-        $cm = $modinfo->get_cm($cmid);
-
-        $context = context_module::instance($cm->id);
-        self::validate_context($context);
+        [$cm, $context] = cm_resolver::resolve($cmid);
 
         $contextlength = has_capability('local/ai_task_guide:manageprofile', $context)
             ? self::cap_context_length($contextlength)
@@ -200,21 +195,6 @@ class send_message extends external_api {
             'studentmessage' => $studentmessage->export(),
             'botmessage' => $botmessage->export($context),
         ];
-    }
-
-    /**
-     * Resolve the course module for a cmid without a user context (used to fetch the course only).
-     *
-     * @param int $cmid The course module id.
-     * @return \cm_info The course module info object (resolved for the current user's course view).
-     */
-    private static function get_course_module(int $cmid): \cm_info {
-        global $DB;
-
-        $cmrecord = $DB->get_record('course_modules', ['id' => $cmid], 'id, course', MUST_EXIST);
-        $modinfo = get_fast_modinfo($cmrecord->course);
-
-        return $modinfo->get_cm($cmid);
     }
 
     /**
