@@ -107,13 +107,11 @@
 
     <div class="context-diagnosis-body">
         {{#diagnosis}}
-        {{#findings}}
         <ul class="context-diagnosis-findings list-group mt-2">
             {{#findings}}
             <li class="context-diagnosis-finding list-group-item {{#isyellow}}list-group-item-warning{{/isyellow}}{{#isred}}list-group-item-danger{{/isred}}">{{text}}</li>
             {{/findings}}
         </ul>
-        {{/findings}}
         {{/diagnosis}}
     </div>
 </div>
