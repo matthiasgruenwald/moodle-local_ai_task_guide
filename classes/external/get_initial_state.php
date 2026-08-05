@@ -33,6 +33,7 @@ use core_external\external_value;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\avatar_library;
+use local_ai_task_guide\local\cm_resolver;
 use local_ai_task_guide\message;
 use local_ai_task_guide\message_limit;
 
@@ -78,15 +79,11 @@ class get_initial_state extends external_api {
      *               context-length default and the existing messages.
      */
     public static function execute(int $cmid): array {
-        global $DB, $USER, $PAGE;
+        global $USER, $PAGE;
 
         ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
 
-        $context = context_module::instance($cmid);
-        self::validate_context($context);
-
-        $cmrecord = $DB->get_record('course_modules', ['id' => $cmid], 'id, course', MUST_EXIST);
-        $cm = get_fast_modinfo($cmrecord->course, (int) $USER->id)->get_cm($cmid);
+        [$cm, $context] = cm_resolver::resolve($cmid);
 
         $profile = aufgabenbot::gate($cm, (int) $USER->id);
 
