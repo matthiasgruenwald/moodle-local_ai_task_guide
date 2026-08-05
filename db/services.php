@@ -93,17 +93,6 @@ $functions = [
         // (require_capability) — use/viewstudentchats are not sufficient.
         'capabilities' => 'local/ai_task_guide:manageprofile, local/ai_manager:use',
     ],
-    'local_ai_task_guide_get_daily_usage' => [
-        'classname' => 'local_ai_task_guide\external\get_daily_usage',
-        'methodname' => 'execute',
-        'description' => 'Return the current student\'s message count for today and the configured daily limit.',
-        'type' => 'read',
-        'ajax' => true,
-        // Deliberate deviation from the Aufgabenbot gate: no capability at all —
-        // a self-service counter of the current user's own messages where
-        // require_login suffices (message_limit::get_usage() scopes to self).
-        'loginrequired' => true,
-    ],
     'local_ai_task_guide_get_initial_state' => [
         'classname' => 'local_ai_task_guide\external\get_initial_state',
         'methodname' => 'execute',
