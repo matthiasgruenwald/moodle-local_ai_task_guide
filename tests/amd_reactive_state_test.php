@@ -67,6 +67,9 @@ final class amd_reactive_state_test extends \basic_testcase {
         'components/lockoverlay.js' => [
             "'config.locked:updated'",
         ],
+        'components/attachment.js' => [
+            "'attachment:updated'",
+        ],
     ];
 
     /**
@@ -279,7 +282,7 @@ final class amd_reactive_state_test extends \basic_testcase {
         $consumers = [
             'amd/src/mutations.js' => 'SENDERS.STUDENT',
             'amd/src/components/message.js' => 'SENDERS.',
-            'amd/src/components/chat.js' => 'ATTACHMENT_TYPES.',
+            'amd/src/components/attachment.js' => 'ATTACHMENT_TYPES.',
             'amd/src/upload.js' => 'ATTACHMENT_TYPES.',
         ];
         foreach ($consumers as $module => $vocabulary) {

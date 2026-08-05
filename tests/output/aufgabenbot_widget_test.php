@@ -489,10 +489,12 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         // View modes are body classes applied to document.body.
         $this->assertStringContainsString('document.body.classList.add(VIEW_MODE_BODY_CLASSES', $src);
 
-        // The _updateViewMode path restyles only: classList + view-button hidden flag.
+        // The _updateViewMode path restyles only: it delegates the body classes
+        // to the single panel-body-class implementation (issue #166) and flips
+        // the view-button hidden flag.
         $this->assertSame(1, preg_match('/_updateViewMode\(\{element\}\) \{(.*?)\n    \}/s', $src, $matches));
         $updatebody = $matches[1];
-        $this->assertStringContainsString('classList', $updatebody);
+        $this->assertStringContainsString('applyPanelBodyClasses', $updatebody);
         $this->assertStringNotContainsString('innerHTML', $updatebody);
         $this->assertStringNotContainsString('removeChild', $updatebody);
         $this->assertStringNotContainsString('replaceChildren', $updatebody);

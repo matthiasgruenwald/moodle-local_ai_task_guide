@@ -19,7 +19,9 @@
  * upload error and its localized error display. The uploadAttachment mutation
  * consumes this module; all behaviour is ported 1:1 from the legacy
  * local_ai_task_guide/aufgabenbot module so the "lebende Referenz" moo-bot.js
- * algorithms stay identical (Issue #145).
+ * algorithms stay identical (Issue #145). Since Issue #166 the module exports
+ * only the pipeline entry point processUploadFile — the typed error and the
+ * localized message stay module-internal.
  *
  * @module     local_ai_task_guide/upload
  * @copyright  2026 Matthias Grünwald
@@ -53,7 +55,7 @@ const UPLOAD_ERROR_STRINGKEYS = {
  * A typed, user-facing upload validation/processing error — mapped to a localized
  * message via {@see uploadErrorMessage} instead of carrying raw English text.
  */
-export class UploadError extends Error {
+class UploadError extends Error {
     /**
      * @param {string} kind One of the keys of {@see UPLOAD_ERROR_STRINGKEYS}.
      * @param {*} [data] Optional `{$a}` placeholder data for the localized message (e.g. page count).
@@ -121,7 +123,7 @@ const loadPdfJs = async() => {
  * @param {Error} error The error thrown while validating/processing the upload.
  * @returns {Promise<string>} the localized message
  */
-export const uploadErrorMessage = (error) => {
+const uploadErrorMessage = (error) => {
     if (error instanceof UploadError) {
         return getString(UPLOAD_ERROR_STRINGKEYS[error.kind], 'local_ai_task_guide', error.data);
     }

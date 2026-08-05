@@ -16,10 +16,10 @@
 /**
  * Reactive initialization for the Aufgabenchat widget: loads the initial state
  * through the callExternalFunction adapter (Issue #152) and creates the
- * Reactive instance with the chat, lock-overlay, input-gate, usage-info,
- * view-mode and messages components. The messages component is registered
- * last: its stateReady renders the initial messages and then marks the widget
- * ready (Issue #146).
+ * Reactive instance with the chat, attachment, context-length, lock-overlay,
+ * input-gate, usage-info, view-mode and messages components (Issue #166). The
+ * messages component is registered last: its stateReady renders the initial
+ * messages and then marks the widget ready (Issue #146).
  *
  * The reactive state is the single truth of the widget (Issue #153): the panel
  * visibility is tracked in config.panelopen and the derived config.limitreached
@@ -38,7 +38,9 @@
 
 import {Reactive} from 'core/reactive';
 import {dispatchEvent} from 'core/event_dispatcher';
+import Attachment from 'local_ai_task_guide/components/attachment';
 import Chat from 'local_ai_task_guide/components/chat';
+import Contextlength from 'local_ai_task_guide/components/contextlength';
 import Inputgate from 'local_ai_task_guide/components/inputgate';
 import LockOverlay from 'local_ai_task_guide/components/lockoverlay';
 import Message from 'local_ai_task_guide/components/message';
@@ -162,6 +164,16 @@ export const init = async(cmid) => {
     }
 
     new Chat({
+        element: root,
+        reactive,
+    });
+
+    new Attachment({
+        element: root,
+        reactive,
+    });
+
+    new Contextlength({
         element: root,
         reactive,
     });
