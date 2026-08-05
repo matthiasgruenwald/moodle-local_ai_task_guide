@@ -150,6 +150,63 @@ final class context_preview_test extends \advanced_testcase {
     }
 
     /**
+     * N Befunde rendern genau eine Befund-Liste mit N Einträgen (Issue #158:
+     * die verschachtelte Findings-Schleife renderte N Listen mit je N Einträgen).
+     *
+     * @dataProvider findings_count_provider
+     * @param string $description The activity description (empty triggers diagnosis_noinstruction).
+     * @param string $prompt The Aufgabenprofil prompt (empty triggers diagnosis_noprompt).
+     * @param bool $available Whether the activity record exists (false triggers diagnosis_unavailable).
+     * @param bool $unreadableimage Whether an unreadable image is present (triggers diagnosis_unreadableimage).
+     * @param int $expectedfindings The number of findings the diagnosis must produce.
+     */
+    public function test_render_shows_one_findings_list_with_exactly_n_items(
+        string $description,
+        string $prompt,
+        bool $available,
+        bool $unreadableimage,
+        int $expectedfindings
+    ): void {
+        $images = $unreadableimage
+            ? [activity_context_image::unreadable('activitycontext_image_unreadable')]
+            : [];
+        $ctx  = new activity_context('T', $description, $images);
+        // Titel/Opener/Icon leer, damit diagnosis_noidentity in jedem Fall zaehlt.
+        $diag = context_diagnosis::build($ctx, $prompt, $available, '', '', '');
+        $this->assertCount($expectedfindings, $diag->findings());
+
+        $renderer = $this->renderer();
+        $data = (new context_preview($ctx, $diag))->export_for_template($renderer);
+        $html = $renderer->render_from_template('local_ai_task_guide/context_preview', $data);
+
+        $this->assertSame(
+            1,
+            substr_count($html, 'context-diagnosis-findings list-group'),
+            'Exactly one findings list must be rendered'
+        );
+        $this->assertSame(
+            $expectedfindings,
+            substr_count($html, 'context-diagnosis-finding list-group-item'),
+            'Exactly one list item per finding must be rendered'
+        );
+    }
+
+    /**
+     * Befund-Kombinationen von 1 bis 5 — deckt jede Diagnose-Regel ab.
+     *
+     * @return array
+     */
+    public static function findings_count_provider(): array {
+        return [
+            '1 Befund (nur noidentity)' => ['D', 'Prompt.', true, false, 1],
+            '2 Befunde (noprompt, noidentity)' => ['D', '', true, false, 2],
+            '3 Befunde (noprompt, unreadableimage, noidentity)' => ['D', '', true, true, 3],
+            '4 Befunde (noprompt, noinstruction, unreadableimage, noidentity)' => ['', '', true, true, 4],
+            '5 Befunde (unavailable, noprompt, noinstruction, unreadableimage, noidentity)' => ['', '', false, true, 5],
+        ];
+    }
+
+    /**
      * Die Diagnoselevel-Booleans sind wechselseitig exklusiv (genau einer ist true).
      */
     public function test_export_diagnosis_level_booleans_are_mutually_exclusive(): void {
