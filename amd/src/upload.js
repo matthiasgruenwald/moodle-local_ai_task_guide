@@ -28,10 +28,7 @@
 
 import {addNotification} from 'core/notification';
 import {get_string as getString} from 'core/str';
-import {ATTACHMENT_TYPES} from 'local_ai_task_guide/constants';
-
-/** Upload-Modus value allowing PDF attachments, mirroring {@see \local_ai_task_guide\aufgabenprofil}. */
-const UPLOADMODE_FILES = 'files';
+import {ATTACHMENT_TYPES, UPLOAD_MODES} from 'local_ai_task_guide/constants';
 
 /** Images and rendered PDF pages are downscaled to at most this many pixels per side. */
 const MAX_IMAGE_DIMENSION_PX = 1920;
@@ -238,7 +235,7 @@ export const processUploadFile = async(file, uploadmode) => {
         if (!isImage && !isPdf) {
             throw new UploadError('unsupportedtype');
         }
-        if (isPdf && uploadmode !== UPLOADMODE_FILES) {
+        if (isPdf && uploadmode !== UPLOAD_MODES.FILES) {
             throw new UploadError('pdfnotallowed');
         }
 

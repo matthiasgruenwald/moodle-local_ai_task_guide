@@ -31,7 +31,6 @@
     * cmid - int - the course module id this widget belongs to
     * title - string - display title from the Aufgabenprofil (or plugin default)
     * hint - string - hint/opener line shown to students
-    * icon - string|null - stored icon/avatar identifier from the Aufgabenprofil
     * iconurl - string - resolved avatar URL, including the fallback avatar
     * opentitle - string - accessible label for the launcher button
     * closetitle - string - accessible label for the close button
@@ -50,43 +49,39 @@
     * viewdockright - string - label for right dock mode
     * viewdockleft - string - label for left dock mode
     * messageplaceholder - string - placeholder text for the message input
-    * uploadmode - string - the active Aufgabenprofil's Upload-Modus (off/images/files)
     * showupload - bool - whether the upload button should be shown at all (uploadmode != off)
     * uploadaccept - string - the file input's `accept` attribute value (image/* or image/*,application/pdf)
     * uploadtitle - string - accessible label/title for the upload button
-    * uploadallowspdf - bool - whether PDF attachments are allowed (uploadmode == files)
     * attachmentremovetitle - string - accessible label for the attachment-remove button
     * lockedtitle - string - heading shown on the lock overlay
     * lockedmessage - string - explanatory text shown on the lock overlay
     * showusageinfo - bool - whether to show the daily usage counter (students only)
 
-    The start state (messages, lock status, daily usage, context-length default)
-    is delivered exclusively by the local_ai_task_guide_get_initial_state
-    webservice and rendered by the reactive components (issue #151); this
-    template renders the static chrome only.
+    The start state (messages, lock status, daily usage, context-length default,
+    Upload-Modus value) is delivered exclusively by the
+    local_ai_task_guide_get_initial_state webservice and rendered by the reactive
+    components (issue #151, issue #161); this template renders the static chrome
+    only.
 
     Example context (json):
     {
         "cmid": 42,
         "title": "Matheaufgabe 3",
         "hint": "Frag mich, wenn du nicht weiterkommst.",
-        "icon": null,
         "iconurl": "https://example.org/theme/image.php/local_ai_task_guide/fallback1/0/fallback1",
         "opentitle": "Aufgabenbot öffnen",
         "closetitle": "Schließen",
         "sendtitle": "Senden",
         "messageplaceholder": "Deine Frage zur Aufgabe …",
-        "uploadmode": "files",
         "showupload": true,
         "uploadaccept": "image/*,application/pdf",
         "uploadtitle": "Bild oder PDF anhängen",
-        "uploadallowspdf": true,
         "attachmentremovetitle": "Anhang entfernen",
         "lockedtitle": "Plenumsphase aktiv",
         "lockedmessage": "Die Lehrperson hat den Chat vorübergehend gesperrt."
     }
 }}
-<div class="local-ai-task-guide-aufgabenbot" data-region="aufgabenbot" data-cmid="{{cmid}}" data-uploadmode="{{uploadmode}}" data-copy-title="{{copytitle}}">
+<div class="local-ai-task-guide-aufgabenbot" data-region="aufgabenbot" data-cmid="{{cmid}}" data-copy-title="{{copytitle}}">
     <button type="button"
             class="aufgabenbot-launcher"
             data-action="aufgabenbot-toggle"
@@ -94,7 +89,7 @@
             aria-controls="aufgabenbot-panel-{{cmid}}"
             aria-label="{{opentitle}}"
             title="{{opentitle}}">
-        <img class="aufgabenbot-icon" src="{{iconurl}}" data-icon="{{icon}}" alt="" aria-hidden="true">
+        <img class="aufgabenbot-icon" src="{{iconurl}}" alt="" aria-hidden="true">
     </button>
 
     <div id="aufgabenbot-panel-{{cmid}}"
@@ -108,7 +103,7 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header aufgabenbot-header">
-                    <img class="aufgabenbot-header-icon" src="{{iconurl}}" data-icon="{{icon}}" alt="" aria-hidden="true">
+                    <img class="aufgabenbot-header-icon" src="{{iconurl}}" alt="" aria-hidden="true">
                     <span class="aufgabenbot-header-title" id="aufgabenbot-panel-title-{{cmid}}">{{title}}</span>
                     <div class="aufgabenbot-header-actions">
                         <div class="dropdown">
@@ -244,7 +239,6 @@
                             <button type="button"
                                     class="aufgabenbot-upload"
                                     data-action="aufgabenbot-upload"
-                                    data-allows-pdf="{{#uploadallowspdf}}1{{/uploadallowspdf}}{{^uploadallowspdf}}0{{/uploadallowspdf}}"
                                     title="{{uploadtitle}}">
                                 <span class="sr-only">{{uploadtitle}}</span>
                             </button>

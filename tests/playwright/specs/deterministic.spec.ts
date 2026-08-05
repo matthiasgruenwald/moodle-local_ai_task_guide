@@ -275,14 +275,14 @@ test.describe('Aufgabenchat deterministisch @deterministic', () => {
         const page = await context.newPage();
         try {
             await openChat(page, CMID);
-            const uploadButton = page.locator(SEL.uploadButton).first();
+            const uploadInput = page.locator(SEL.uploadInput).first();
             test.skip(
-                await uploadButton.count() === 0
-                    || (await uploadButton.getAttribute('data-allows-pdf')) !== '1',
+                await uploadInput.count() === 0
+                    || !`${await uploadInput.getAttribute('accept')}`.includes('application/pdf'),
                 'PDF-Anhaenge sind im Scope nicht erlaubt'
             );
 
-            await page.locator(SEL.uploadInput).first().setInputFiles({
+            await uploadInput.setInputFiles({
                 name: 'seite.pdf',
                 mimeType: 'application/pdf',
                 buffer: minimalSinglePagePdf(),

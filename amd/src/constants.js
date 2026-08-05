@@ -16,8 +16,9 @@
 /**
  * Shared constants of the Aufgabenchat widget frontend: view modes, dock
  * modes, the body classes, the widget selectors, the reactive event name and
- * the sender/attachment-type vocabulary. Exactly one place for these strings
- * so the consuming modules cannot drift (Issue #144, Issue #153).
+ * the server contract vocabulary (sender/attachment-type, Upload-Modus values,
+ * Plenumsphase lock errorcode). Exactly one place for these strings so the
+ * consuming modules cannot drift (Issue #144, Issue #153, Issue #161).
  *
  * @module     local_ai_task_guide/constants
  * @copyright  2026 Matthias Grünwald
@@ -55,6 +56,20 @@ export const ATTACHMENT_TYPES = {
     IMAGE: 'image',
     PDF: 'pdf',
 };
+
+/** Upload-Modus values of the Aufgabenprofil (has to be in sync with \local_ai_task_guide\aufgabenprofil). */
+export const UPLOAD_MODES = {
+    OFF: 'off',
+    IMAGES: 'images',
+    FILES: 'files',
+};
+
+/**
+ * Errorcode {@see send_message::execute()} throws while the Plenumsphase locks the
+ * Aufgabenbot — a business error folded into the lock state (no error display),
+ * unlike any other failure which the adapter surfaces as an exception dialog.
+ */
+export const PLENUMSPHASE_LOCKED_ERRORCODE = 'aufgabenbot_error_locked';
 
 /** DOM selectors of the Aufgabenchat widget (mirrored by the mustache templates). */
 export const SELECTORS = {

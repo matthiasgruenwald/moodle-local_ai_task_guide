@@ -64,7 +64,7 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
             'prompt' => 'Hilf bei Bruchrechnen.',
             'title' => 'Mathe-Coach',
             'opener' => 'Frag mich, wenn du nicht weiterkommst!',
-            'icon' => 'robot',
+            'icon' => avatar_library::FALLBACK_2,
         ]);
 
         $widget = new aufgabenbot_widget($cmid, $profile);
@@ -73,7 +73,7 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertSame($cmid, $data->cmid);
         $this->assertSame('Mathe-Coach', $data->title);
         $this->assertSame('Frag mich, wenn du nicht weiterkommst!', $data->hint);
-        $this->assertSame('robot', $data->icon);
+        $this->assertStringContainsString(avatar_library::FALLBACK_2, $data->iconurl);
     }
 
     /**
@@ -120,7 +120,7 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
         $this->assertSame(get_string('aufgabenbot_defaulttitle', 'local_ai_task_guide'), $data->title);
         $this->assertSame(get_string('aufgabenbot_defaulthint', 'local_ai_task_guide'), $data->hint);
-        $this->assertNull($data->icon);
+        $this->assertStringContainsString('fallback1', $data->iconurl);
     }
 
     /**
@@ -370,7 +370,9 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
     /**
      * Upload-Modus "images": the widget shows the upload button accepting only
-     * images and marks PDF as not allowed (issue #104).
+     * images; PDF stays out of the accept list (issue #104). The PDF allowance
+     * is no longer a data attribute — the frontend derives it from the
+     * start-state Upload-Modus (issue #161).
      */
     public function test_widget_shows_image_only_upload_affordance_when_uploadmode_is_images(): void {
         global $PAGE;
@@ -393,16 +395,17 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
         $this->assertTrue($data->showupload);
         $this->assertSame('image/*', $data->uploadaccept);
-        $this->assertFalse($data->uploadallowspdf);
         $this->assertStringContainsString('data-action="aufgabenbot-upload"', $html);
         $this->assertStringContainsString('accept="image/*"', $html);
-        $this->assertStringContainsString('data-allows-pdf="0"', $html);
+        $this->assertStringNotContainsString('application/pdf', $html);
         $this->assertStringContainsString('data-region="aufgabenbot-attachment-preview"', $html);
+        $this->assertStringNotContainsString('data-allows-pdf', $html);
     }
 
     /**
      * Upload-Modus "files": the widget shows the upload button accepting images
-     * and PDFs and marks PDF as allowed (issue #104).
+     * and PDFs (issue #104). The PDF allowance is no longer a data attribute —
+     * the frontend derives it from the start-state Upload-Modus (issue #161).
      */
     public function test_widget_shows_image_and_pdf_upload_affordance_when_uploadmode_is_files(): void {
         global $PAGE;
@@ -425,10 +428,9 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
 
         $this->assertTrue($data->showupload);
         $this->assertSame('image/*,application/pdf', $data->uploadaccept);
-        $this->assertTrue($data->uploadallowspdf);
         $this->assertStringContainsString('data-action="aufgabenbot-upload"', $html);
         $this->assertStringContainsString('accept="image/*,application/pdf"', $html);
-        $this->assertStringContainsString('data-allows-pdf="1"', $html);
+        $this->assertStringNotContainsString('data-allows-pdf', $html);
     }
 
     /**
