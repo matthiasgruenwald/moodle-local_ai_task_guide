@@ -42,6 +42,11 @@ use local_ai_task_guide\aufgabenprofil;
  * This read-only status check is polled by the widget so it can show the lock
  * overlay immediately and reload once the Plenumsphase ends.
  *
+ * Deliberately deviates from the full Aufgabenbot gate: it checks the
+ * capability alone (aufgabenbot::can_use()) and short-circuits missing or
+ * inactive Aufgabenprofile as "not locked" (issue #162, spec #157 S13) instead
+ * of denying access like the send/start-state paths do.
+ *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -78,13 +83,25 @@ class get_plenumsphase_status extends external_api {
 
         $profile = aufgabenprofil::get_for_cmid($cmid);
 
+        // Explicit short-circuit (issue #162, spec #157 S13): a missing or
+        // inactive Aufgabenprofil is by definition "not locked" — there is no
+        // active bot to lock (the full Aufgabenbot gate would deny it anyway),
+        // so no null-profile fallback branches below. Deliberate deviation from
+        // the full Aufgabenbot gate: this read-only poll checks the capability
+        // alone (aufgabenbot::can_use() above) and reports the lock state
+        // instead of denying access, so the widget can keep polling around
+        // activation/deactivation elsewhere.
+        if ($profile === null || !$profile->is_active()) {
+            return ['locked' => false, 'lockeduntil' => 0];
+        }
+
         // Shared pure lock check (issue #140): aufgabenprofil::is_locked() is a
         // side-effect-free read predicate, so this poll is a genuine 'read'
         // webservice, reporting the same effective state as get_initial_state.
-        $locked = $profile !== null && $profile->is_locked();
-        $lockeduntil = $profile !== null ? (int) $profile->get('lockeduntil') : 0;
-
-        return ['locked' => $locked, 'lockeduntil' => $lockeduntil];
+        return [
+            'locked' => $profile->is_locked(),
+            'lockeduntil' => (int) $profile->get('lockeduntil'),
+        ];
     }
 
     /**
