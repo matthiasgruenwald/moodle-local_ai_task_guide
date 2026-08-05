@@ -470,4 +470,50 @@ final class conversation_store_test extends \advanced_testcase {
 
         $this->assertSame([], $conversation->history(8));
     }
+
+    /**
+     * Issue #168 Kontextlänge-Regeln: the context length has a named default and a
+     * named upper bound (issue #147) that is a real cap: strictly above the default,
+     * so ordinary teacher choices stay untouched. Both live here in the Gesprächsspeicher.
+     */
+    public function test_context_length_rules_have_named_default_and_upper_bound(): void {
+        $this->assertTrue(defined(conversation::class . '::DEFAULT_CONTEXT_LENGTH'));
+        $this->assertTrue(defined(conversation::class . '::MAX_CONTEXT_LENGTH'));
+        $this->assertSame(8, conversation::DEFAULT_CONTEXT_LENGTH);
+        $this->assertSame(20, conversation::MAX_CONTEXT_LENGTH);
+        $this->assertGreaterThan(conversation::DEFAULT_CONTEXT_LENGTH, conversation::MAX_CONTEXT_LENGTH);
+    }
+
+    /**
+     * Issue #168 Kontextlänge-Regeln: teacher context-length input is capped into
+     * [1, MAX_CONTEXT_LENGTH] (issue #147) — pathological values are cut at the named
+     * upper bound, the lower bound 1 remains. Behaviour unchanged from the previous
+     * send_message rule (Invarianzbeweis).
+     *
+     * @param int $input The teacher-supplied context length.
+     * @param int $expected The capped value.
+     * @dataProvider context_length_cap_provider
+     */
+    public function test_context_length_is_capped_between_one_and_the_upper_bound(int $input, int $expected): void {
+        $this->assertSame($expected, conversation::cap_context_length($input));
+    }
+
+    /**
+     * Data provider for the context-length cap: below/at/above both bounds.
+     *
+     * @return array[]
+     */
+    public static function context_length_cap_provider(): array {
+        $max = conversation::MAX_CONTEXT_LENGTH;
+
+        return [
+            'pathologically large is cut at the upper bound' => [999999, $max],
+            'one above the upper bound is cut' => [$max + 1, $max],
+            'the upper bound itself stays' => [$max, $max],
+            'an ordinary teacher choice stays' => [8, 8],
+            'the lower bound itself stays' => [1, 1],
+            'zero is raised to the lower bound' => [0, 1],
+            'negative values are raised to the lower bound' => [-5, 1],
+        ];
+    }
 }

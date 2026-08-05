@@ -162,7 +162,7 @@ final class get_initial_state_test extends \advanced_testcase {
         $this->assertSame(aufgabenprofil::UPLOADMODE_IMAGES, $result['uploadmode']);
         $this->assertFalse($result['locked']);
         $this->assertSame(0, $result['lockeduntil']);
-        $this->assertSame(send_message::DEFAULT_CONTEXT_LENGTH, $result['contextlength']);
+        $this->assertSame(conversation::DEFAULT_CONTEXT_LENGTH, $result['contextlength']);
         $this->assertIsArray($result['messages']);
     }
 

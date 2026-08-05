@@ -39,6 +39,9 @@ use local_ai_task_guide\local\anhangablage;
  * Der Speicher ist zugleich das Gesprächsspeicher-Interface (Issue #150):
  * {@see append_message()} ist der einzige Schreibzugang und erzwingt die
  * Anhangablage-Invariante, {@see history()} der Lesezugang für den AI-Pfad.
+ * Die Kontextlänge-Regeln (Default, Obergrenze, Kappung) leben als
+ * Domänenregeln ebenfalls hier (Issue #168), direkt neben dem Verlaufs-Lesezugang;
+ * die External-Funktionen referenzieren sie nur noch.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -46,6 +49,20 @@ use local_ai_task_guide\local\anhangablage;
 class conversation extends persistent {
     /** Table name for the persistent. */
     const TABLE = 'local_ai_task_guide_conv';
+
+    /**
+     * Default number of prior messages sent as conversation context (issue #147,
+     * rule moved here from the send webservice by issue #168). It is also the
+     * value that applies to anyone without the teacher privilege
+     * ({@see cap_context_length()}).
+     */
+    public const DEFAULT_CONTEXT_LENGTH = 8;
+
+    /**
+     * Upper bound for the teacher-chosen context length (issue #147): no
+     * pathologically large history is sent to the AI (spec #138 story 13).
+     */
+    public const MAX_CONTEXT_LENGTH = 20;
 
     /**
      * Return the definition of the properties of this model.
@@ -133,6 +150,29 @@ class conversation extends persistent {
         }
 
         return $message;
+    }
+
+    /**
+     * Cap a teacher-supplied context length into the allowed window (issue #147,
+     * rule moved here from the send webservice by issue #168).
+     *
+     * The lower bound stays 1 (a context-free request makes no sense), the upper
+     * bound is {@see MAX_CONTEXT_LENGTH} — pathological values are cut silently,
+     * mirroring how the lower bound was already enforced before the cap existed.
+     *
+     * Bewusste Lehrer-Privileg-Asymmetrie (issue #147): eine eigene Kontextlänge
+     * steht nur Inhabern der Profilbearbeitungs-Capability
+     * (`local/ai_task_guide:manageprofile`) zu — die erweiterte
+     * Nutzungs-Capability-Gruppe (`local/ai_task_guide:viewstudentchats`) bekommt
+     * sie bewusst nicht, sie läuft über {@see DEFAULT_CONTEXT_LENGTH}. Die
+     * Zugangsentscheidung selbst bleibt in der External-Schicht; hier lebt nur
+     * die Kappungs-Regel.
+     *
+     * @param int $contextlength The teacher-supplied context length.
+     * @return int The capped context length within [1, MAX_CONTEXT_LENGTH].
+     */
+    public static function cap_context_length(int $contextlength): int {
+        return min(self::MAX_CONTEXT_LENGTH, max(1, $contextlength));
     }
 
     /**
