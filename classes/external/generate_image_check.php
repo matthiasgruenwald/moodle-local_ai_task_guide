@@ -30,19 +30,17 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\image_check;
-use local_ai_task_guide\local\activity_context_extractor;
-use local_ai_task_guide\local\ai_result_guard;
 use local_ai_task_guide\local\cm_resolver;
 
 /**
  * generate_image_check: triggers an AI diagnosis of how the AI interprets
  * the activity's embedded images relative to the task description.
  *
- * Thin adapter over the Bildverständnis-Check module (Issue #154): validates
- * the request, calls the AI Manager and delegates prompt assembly, response
- * parsing, hashing and persistence to {@see image_check}. Uses the `itt`
- * purpose when at least one readable image exists (sends the first image),
- * otherwise falls back to `singleprompt` with text only.
+ * Thin adapter over the Bildverständnis-Check module (Issue #167, Spec #157
+ * Slice S5): validates the request, checks the manageprofile capability,
+ * delegates the whole generation to {@see image_check::generate_for_cmid()}
+ * and exports the stored check — hashing, AI request, error guard, response
+ * parsing and persistence all live in the domain operation.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -77,27 +75,7 @@ class generate_image_check extends external_api {
 
         require_capability('local/ai_task_guide:manageprofile', $context);
 
-        $activitycontext = activity_context_extractor::extract($cm);
-
-        $texthash = image_check::compute_texthash($activitycontext);
-        $imghashes = image_check::compute_imghashes($activitycontext);
-        $contexthash = image_check::compute_contexthash($texthash, $imghashes);
-
-        $result = self::request_diagnosis($activitycontext, $context->id);
-
-        ai_result_guard::require_success($result, 'imagecheck_error_generic');
-
-        [$diagnosis, $suggestions] = image_check::parse_response($result->get_content());
-
-        $check = image_check::store_for_cmid(
-            $cmid,
-            (int) $USER->id,
-            $texthash,
-            $imghashes,
-            $contexthash,
-            $diagnosis,
-            json_encode($suggestions)
-        );
+        $check = image_check::generate_for_cmid($cm, $context, (int) $USER->id);
 
         return self::check_to_external($check, $context);
     }
@@ -121,51 +99,25 @@ class generate_image_check extends external_api {
     }
 
     /**
-     * Send the diagnosis request through local_ai_manager.
-     *
-     * @param \local_ai_task_guide\local\activity_context $activitycontext The extracted context.
-     * @param int $contextid The Moodle context id.
-     * @return \local_ai_manager\local\prompt_response
-     */
-    private static function request_diagnosis(
-        \local_ai_task_guide\local\activity_context $activitycontext,
-        int $contextid
-    ): \local_ai_manager\local\prompt_response {
-        $prompt = image_check::build_diagnosis_prompt($activitycontext);
-        $readableimages = $activitycontext->readable_images();
-
-        if (!empty($readableimages)) {
-            $firstimage = reset($readableimages);
-            $aimanager = new \local_ai_manager\manager('itt');
-            return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid, [
-                'image' => $firstimage->datauri,
-            ]);
-        }
-
-        $aimanager = new \local_ai_manager\manager('singleprompt');
-        return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid);
-    }
-
-    /**
      * Convert an image_check persistent to the external return shape.
      *
      * The diagnosis is exported display-formatted through
      * {@see image_check::format_diagnosis_for_display()} (same path as the bot
      * messages, Issue #136) — the image_check_result template renders it
-     * unescaped, so raw Markdown markers never reach the teacher.
+     * unescaped, so raw Markdown markers never reach the teacher. The
+     * suggestions are read through {@see image_check::suggestions()},
+     * which relies on the documented write invariant (Issue #167).
      *
      * @param image_check $check The stored check.
      * @param \context_module $context The activity context driving the display formatting.
      * @return array
      */
     private static function check_to_external(image_check $check, \context_module $context): array {
-        $suggestions = json_decode((string) $check->get('suggestions'), true) ?? [];
-
         return [
             'id' => (int) $check->get('id'),
             'cmid' => (int) $check->get('cmid'),
             'diagnosis' => image_check::format_diagnosis_for_display((string) $check->get('diagnosis'), $context),
-            'suggestions' => array_values($suggestions),
+            'suggestions' => $check->suggestions(),
             'status' => (string) $check->get('status'),
             'timecreated' => (int) $check->get('timecreated'),
         ];

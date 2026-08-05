@@ -92,8 +92,7 @@ class image_check_panel implements renderable, templatable {
             context_module::instance($this->cmid)
         );
 
-        $suggestions = json_decode((string) $this->check->get('suggestions'), true) ?? [];
-        foreach (array_values($suggestions) as $index => $suggestion) {
+        foreach ($this->check->suggestions() as $index => $suggestion) {
             $data->suggestions[] = [
                 'text' => (string) $suggestion,
                 'id' => 'imagecheck-suggestion-' . $index,
