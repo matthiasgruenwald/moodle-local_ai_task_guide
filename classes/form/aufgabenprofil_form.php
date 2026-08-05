@@ -81,7 +81,7 @@ class aufgabenprofil_form extends \core\form\persistent {
                 'submit',
                 'improveprompt',
                 get_string('improve_prompt_button', 'local_ai_task_guide'),
-                ['class' => 'local-ai-task-guide-promptimprove-button']
+                ['class' => 'local-ai-task-guide-improve-button']
             )],
             'improvepromptgroup',
             '',

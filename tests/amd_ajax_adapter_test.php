@@ -58,7 +58,7 @@ final class amd_ajax_adapter_test extends \basic_testcase {
         'image_check.js' => [
             'local_ai_task_guide_generate_image_check',
         ],
-        'improve_prompt.js' => [
+        'improvement_comparison.js' => [
             'local_ai_task_guide_generate_prompt_improvement',
         ],
     ];

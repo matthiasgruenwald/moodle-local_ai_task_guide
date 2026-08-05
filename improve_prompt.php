@@ -86,7 +86,7 @@ $PAGE->set_heading($cm->name);
 
 $accepturl = new moodle_url($pageurl, ['action' => 'accept', 'sesskey' => sesskey()]);
 
-$PAGE->requires->js_call_amd('local_ai_task_guide/improve_prompt', 'init', [[
+$PAGE->requires->js_call_amd('local_ai_task_guide/improvement_comparison', 'init', [[
     'cmid' => $cmid,
     'accepturl' => $accepturl->out(false),
     'cancelurl' => $manageurl->out(false),

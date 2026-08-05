@@ -15,7 +15,7 @@
 
 /**
  * Aufgabenprofil-Editor: live "Pruefen & verbessern"-Button (Issue #10, Issue #19 UAT
- * Phase 9).
+ * Phase 9; Issue #163).
  *
  * Der Button neben dem Aufgabenprompt-Feld soll verfuegbar sein, sobald das Feld
  * Text enthaelt — unabhaengig davon, ob die Aenderung schon gespeichert wurde.
@@ -23,7 +23,7 @@
  * Prompt-Werkzeug weiter; bis zum Seitenwechsel zeigt der Button einen
  * Lade-Indikator, damit klar ist, dass die KI-Anfrage laeuft.
  *
- * @module     local_ai_task_guide/promptimprove
+ * @module     local_ai_task_guide/improve_button_gating
  * @copyright  2026 Matthias Grünwald
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -31,7 +31,7 @@
 const SELECTORS = {
     // Moodle moves a custom "class" attribute from createElement() onto this
     // wrapping fitem div, not onto the <input> itself.
-    WRAPPER: '.local-ai-task-guide-promptimprove-button',
+    WRAPPER: '.local-ai-task-guide-improve-button',
     BUTTON: 'input[type="submit"], button[type="submit"]',
     PROMPT: '#id_prompt',
 };
@@ -51,10 +51,10 @@ const syncButtonState = (prompt, button) => {
  */
 export const init = () => {
     document.querySelectorAll(SELECTORS.WRAPPER).forEach((wrapper) => {
-        if (wrapper.dataset.promptimproveInitialised === '1') {
+        if (wrapper.dataset.improveButtonInitialised === '1') {
             return;
         }
-        wrapper.dataset.promptimproveInitialised = '1';
+        wrapper.dataset.improveButtonInitialised = '1';
 
         const button = wrapper.querySelector(SELECTORS.BUTTON);
         const form = wrapper.closest('form');
