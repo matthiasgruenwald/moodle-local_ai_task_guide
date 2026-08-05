@@ -225,7 +225,7 @@ final class attachment_policy_test extends \advanced_testcase {
         set_config('attachment_maxsize', '', 'local_ai_task_guide');
         $profile = $this->profile_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
 
-        // ~1.05 MB stays well under the 10 MB fallback default.
+        // Roughly 1.05 MB stays well under the 10 MB fallback default.
         attachment_policy::validate($this->oversized_image_data_uri(), message::ATTACHMENTTYPE_IMAGE, $profile);
         $this->assertTrue(true);
     }

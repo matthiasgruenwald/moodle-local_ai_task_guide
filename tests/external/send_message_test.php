@@ -523,7 +523,7 @@ final class send_message_test extends \advanced_testcase {
 
         set_config('attachment_maxsize', 1, 'local_ai_task_guide');
         $cmid = $this->setup_student_with_uploadmode(aufgabenprofil::UPLOADMODE_IMAGES);
-        // ~1.05 MB decoded payload, over the 1 MB limit configured above.
+        // About 1.05 MB decoded payload, over the 1 MB limit configured above.
         $oversized = 'data:image/png;base64,' . str_repeat('A', 1400000);
 
         try {
