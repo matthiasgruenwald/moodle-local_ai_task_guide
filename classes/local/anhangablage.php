@@ -40,9 +40,8 @@ use stored_file;
  * the module context of the activity, so uninstalling the plugin removes the
  * files too. Reading reverses this: for a message the module returns the `data:`
  * URI again, bit-identical, so the chat display and the AI path keep working
- * without change. Legacy attachments still stored in the message TEXT column are
- * read straight from that column — two read paths coexist deliberately until
- * Issue #115 resolves them.
+ * without change. Attachments are read exclusively from the Anhangablage; the
+ * legacy message TEXT column is no longer consulted.
  *
  * The existing attachment rule (at most one attachment per message, allowed kinds
  * per Upload-Modus, maximum decodable size and allowed mimetypes) does NOT live

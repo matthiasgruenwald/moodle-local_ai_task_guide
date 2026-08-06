@@ -36,7 +36,7 @@ Die lokale Aufgabenchat-UI-Naht (Issue #102): Launcher, Header,
 Aufgabenprofil-Identität, View-Shell und lokale Domänregeln bleiben lokal; die
 Naht besitzt nur die Chat-Oberfläche. Deren einzelne Nachrichten-Projektion
 `templates/aufgabenbot_message.mustache` rendert gespeicherte Nachrichten beim
-Reload (serverseitig) und ankommende Nachrichten live (AMD `core/templates`)
+Reload und ankommende Nachrichten live clientseitig (AMD `core/templates`)
 identisch. Die Projektion ist visuell/verhaltenstechnisch von `block_ai_chat`
 3.3 informiert (`templates/components/message.mustache`,
 `amd/src/components/message.js`, `amd/src/components/chat.js`, Copyright 2024
