@@ -51,6 +51,7 @@ $string['aufgabenbot_error_noaccess'] = 'Du hast keinen Zugriff auf den Aufgaben
 $string['aufgabenbot_history'] = 'Verlauf (später verfügbar)';
 $string['aufgabenbot_locked_message'] = 'Die Lehrperson hat den Chat vorübergehend gesperrt.';
 $string['aufgabenbot_locked_title'] = 'Plenumsphase aktiv';
+$string['aufgabenbot_loading'] = 'Aufgabenbot antwortet …';
 $string['aufgabenbot_messageplaceholder'] = 'Deine Frage zur Aufgabe …';
 $string['aufgabenbot_messagetoolong'] = 'Die Nachricht ist zu lang (maximal {$a} Zeichen).';
 $string['aufgabenbot_newchat'] = 'Neuer Chat (später verfügbar)';

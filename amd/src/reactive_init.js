@@ -25,7 +25,8 @@
  * visibility is tracked in config.panelopen and the derived config.limitreached
  * is seeded once here; the launcher toggle only flips the panel's hidden state
  * and dispatches the setPanelOpen mutation, all body-class transitions are
- * owned by the viewmode component.
+ * owned by the viewmode component. The modal keyboard contract (focus trap,
+ * Escape and focus restore) stays here with its launcher/panel lifecycle.
  *
  * Degraded path: when the initial-state webservice fails no Reactive instance
  * exists, but the launcher/close handlers are registered anyway — they toggle
@@ -57,10 +58,50 @@ const eventDispatch = (detail, container) => {
 };
 
 /**
+ * Keep keyboard focus inside the open modal panel. The panel is rendered
+ * statically, so this also covers the degraded path without a Reactive state.
+ *
+ * @param {Element} root The widget root element.
+ * @param {Function} closePanel Closes the panel and restores launcher focus.
+ */
+const wireModalKeyboard = (root, closePanel) => {
+    const panel = root.querySelector(SELECTORS.PANEL);
+    panel.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closePanel();
+            return;
+        }
+        if (event.key !== 'Tab') {
+            return;
+        }
+        const selector = [
+            'a[href]', 'button:not([disabled])', 'input:not([disabled])',
+            'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])',
+        ].join(', ');
+        const focusable = Array.from(panel.querySelectorAll(selector)).filter(
+            element => element.getClientRects().length > 0
+        );
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!first) {
+            return;
+        }
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+};
+
+/**
  * Toggle the visibility of the chat panel (launcher open/close) via the shared
  * panel-toggle mechanism, track it in the reactive state and focus the input on
- * open. The body classes follow through the viewmode component's panelopen
- * watcher (Issue #153).
+ * open, or restore it to the launcher on close. The body classes follow
+ * through the viewmode component's panelopen watcher (Issue #153).
  *
  * @param {Element} root The widget root element.
  * @param {Reactive} reactive The widget's Reactive instance.
@@ -76,6 +117,8 @@ const togglePanel = (root, reactive) => {
         if (input) {
             input.focus();
         }
+    } else {
+        launcher.focus();
     }
 };
 
@@ -84,7 +127,7 @@ const togglePanel = (root, reactive) => {
  * no Reactive instance exists, so the toggle stays purely DOM-based — the
  * shared panel-toggle mechanism flips hidden/aria-expanded and the viewmode
  * module's body-class helper keeps the panel positioned. Without the state
- * there is no input gate either, so the input is not focused.
+ * there is no input gate either, but the modal keyboard contract remains.
  *
  * @param {Element} root The widget root element.
  */
@@ -93,6 +136,14 @@ const togglePanelDegraded = (root) => {
     const panel = root.querySelector(SELECTORS.PANEL);
     const nowOpen = togglePanelVisibility(launcher, panel);
     Viewmode.applyPanelBodyClasses(nowOpen);
+    if (nowOpen) {
+        const input = root.querySelector(SELECTORS.INPUT);
+        if (input) {
+            input.focus();
+        }
+    } else {
+        launcher.focus();
+    }
 };
 
 /**
@@ -126,6 +177,7 @@ export const init = async(cmid) => {
         if (closeButton) {
             closeButton.addEventListener('click', () => togglePanelDegraded(root));
         }
+        wireModalKeyboard(root, () => togglePanelDegraded(root));
         return;
     }
 
@@ -162,6 +214,7 @@ export const init = async(cmid) => {
     if (closeButton) {
         closeButton.addEventListener('click', () => togglePanel(root, reactive));
     }
+    wireModalKeyboard(root, () => togglePanel(root, reactive));
 
     new Chat({
         element: root,

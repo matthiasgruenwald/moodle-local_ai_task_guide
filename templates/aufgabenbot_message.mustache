@@ -78,7 +78,8 @@
         {{#isbot}}<span class="aufgabenbot-message-icon" aria-hidden="true">✦</span>{{/isbot}}
         <div class="aufgabenbot-message-body">
             {{#loading}}
-                <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+                <div class="spinner-border spinner-border-sm text-secondary" aria-hidden="true"></div>
+                <span class="sr-only" role="status">{{#str}} aufgabenbot_loading, local_ai_task_guide {{/str}}</span>
             {{/loading}}
             {{^loading}}
             {{#hasattachment}}
