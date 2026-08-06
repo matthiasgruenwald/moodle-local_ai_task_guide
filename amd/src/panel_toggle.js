@@ -44,3 +44,15 @@ export const togglePanelVisibility = (toggleButton, panel) => {
     }
     return wasHidden;
 };
+
+/**
+ * Close a panel explicitly, keeping its triggering button's aria-expanded
+ * state in sync. This is idempotent for deterministic close actions.
+ *
+ * @param {Element} toggleButton The button associated with the panel.
+ * @param {Element} panel The panel element carrying the `hidden` attribute.
+ */
+export const closePanelVisibility = (toggleButton, panel) => {
+    panel.setAttribute('hidden', '');
+    toggleButton.setAttribute('aria-expanded', 'false');
+};
