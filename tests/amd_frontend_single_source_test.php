@@ -167,6 +167,10 @@ final class amd_frontend_single_source_test extends \basic_testcase {
         $this->assertStringContainsString("event.key === 'Escape'", $reactiveinit);
         $this->assertStringContainsString("event.key !== 'Tab'", $reactiveinit);
         $this->assertStringContainsString('launcher.focus()', $reactiveinit);
+        $this->assertStringContainsString('const closePanel = (root, reactive)', $reactiveinit);
+        $this->assertStringContainsString("reactive.dispatch('setPanelOpen', false)", $reactiveinit);
+        $this->assertStringContainsString('wireModalKeyboard(root, () => closePanel(root, reactive))', $reactiveinit);
+        $this->assertStringContainsString('wireModalKeyboard(root, () => closePanelDegraded(root))', $reactiveinit);
     }
 
     /**

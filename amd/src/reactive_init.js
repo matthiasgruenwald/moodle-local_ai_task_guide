@@ -29,8 +29,8 @@
  * Escape and focus restore) stays here with its launcher/panel lifecycle.
  *
  * Degraded path: when the initial-state webservice fails no Reactive instance
- * exists, but the launcher/close handlers are registered anyway — they toggle
- * the (empty) panel purely through the DOM so the widget stays usable.
+ * exists, but the launcher and close handlers are registered anyway — they
+ * operate the (empty) panel purely through the DOM so the widget stays usable.
  *
  * @module     local_ai_task_guide/reactive_init
  * @copyright  2026 Matthias Grünwald
@@ -123,6 +123,23 @@ const togglePanel = (root, reactive) => {
 };
 
 /**
+ * Close the reactive panel deterministically instead of deriving its next state
+ * from the DOM. This is required for Escape, whose event can follow another
+ * panel interaction.
+ *
+ * @param {Element} root The widget root element.
+ * @param {Reactive} reactive The widget's Reactive instance.
+ */
+const closePanel = (root, reactive) => {
+    const launcher = root.querySelector(SELECTORS.TOGGLE);
+    const panel = root.querySelector(SELECTORS.PANEL);
+    panel.setAttribute('hidden', '');
+    launcher.setAttribute('aria-expanded', 'false');
+    reactive.dispatch('setPanelOpen', false);
+    launcher.focus();
+};
+
+/**
  * Toggle the panel on the degraded path (initial-state webservice failure):
  * no Reactive instance exists, so the toggle stays purely DOM-based — the
  * shared panel-toggle mechanism flips hidden/aria-expanded and the viewmode
@@ -144,6 +161,21 @@ const togglePanelDegraded = (root) => {
     } else {
         launcher.focus();
     }
+};
+
+/**
+ * Close the degraded panel deterministically while preserving its local body
+ * class projection.
+ *
+ * @param {Element} root The widget root element.
+ */
+const closePanelDegraded = (root) => {
+    const launcher = root.querySelector(SELECTORS.TOGGLE);
+    const panel = root.querySelector(SELECTORS.PANEL);
+    panel.setAttribute('hidden', '');
+    launcher.setAttribute('aria-expanded', 'false');
+    Viewmode.applyPanelBodyClasses(false);
+    launcher.focus();
 };
 
 /**
@@ -175,9 +207,9 @@ export const init = async(cmid) => {
             launcher.addEventListener('click', () => togglePanelDegraded(root));
         }
         if (closeButton) {
-            closeButton.addEventListener('click', () => togglePanelDegraded(root));
+            closeButton.addEventListener('click', () => closePanelDegraded(root));
         }
-        wireModalKeyboard(root, () => togglePanelDegraded(root));
+        wireModalKeyboard(root, () => closePanelDegraded(root));
         return;
     }
 
@@ -212,9 +244,9 @@ export const init = async(cmid) => {
         launcher.addEventListener('click', () => togglePanel(root, reactive));
     }
     if (closeButton) {
-        closeButton.addEventListener('click', () => togglePanel(root, reactive));
+        closeButton.addEventListener('click', () => closePanel(root, reactive));
     }
-    wireModalKeyboard(root, () => togglePanel(root, reactive));
+    wireModalKeyboard(root, () => closePanel(root, reactive));
 
     new Chat({
         element: root,
