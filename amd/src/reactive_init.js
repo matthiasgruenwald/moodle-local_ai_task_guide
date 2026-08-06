@@ -50,7 +50,7 @@ import Viewmode from 'local_ai_task_guide/components/viewmode';
 import mutations from 'local_ai_task_guide/mutations';
 import {BODY_CLASS_ACTIVE, EVENT_NAME, SELECTORS, VIEW_MODES} from 'local_ai_task_guide/constants';
 import {isLimitReached} from 'local_ai_task_guide/limit';
-import {togglePanelVisibility} from 'local_ai_task_guide/panel_toggle';
+import {closePanelVisibility, togglePanelVisibility} from 'local_ai_task_guide/panel_toggle';
 import {callExternalFunction} from 'local_ai_task_guide/utils';
 
 const eventDispatch = (detail, container) => {
@@ -147,8 +147,7 @@ const togglePanel = (root, reactive) => {
 const closePanel = (root, reactive) => {
     const launcher = root.querySelector(SELECTORS.TOGGLE);
     const panel = root.querySelector(SELECTORS.PANEL);
-    panel.setAttribute('hidden', '');
-    launcher.setAttribute('aria-expanded', 'false');
+    closePanelVisibility(launcher, panel);
     reactive.dispatch('setPanelOpen', false);
     launcher.focus();
 };
@@ -186,8 +185,7 @@ const togglePanelDegraded = (root) => {
 const closePanelDegraded = (root) => {
     const launcher = root.querySelector(SELECTORS.TOGGLE);
     const panel = root.querySelector(SELECTORS.PANEL);
-    panel.setAttribute('hidden', '');
-    launcher.setAttribute('aria-expanded', 'false');
+    closePanelVisibility(launcher, panel);
     Viewmode.applyPanelBodyClasses(false);
     launcher.focus();
 };

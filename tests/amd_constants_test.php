@@ -184,6 +184,19 @@ final class amd_constants_test extends \basic_testcase {
             $source = file_get_contents($this->plugin_root() . "/amd/src/{$consumer}");
             $this->assertStringContainsString($sharedimport, $source, "{$consumer} must use the shared toggle");
         }
+
+        $sharedsource = file_get_contents($files[0]);
+        $this->assertStringContainsString(
+            'export const closePanelVisibility',
+            $sharedsource,
+            'The shared toggle module must own explicit panel closing'
+        );
+        $reactiveinit = file_get_contents($this->plugin_root() . '/amd/src/reactive_init.js');
+        $this->assertSame(
+            2,
+            substr_count($reactiveinit, 'closePanelVisibility(launcher, panel)'),
+            'Both reactive close paths must use the shared explicit close operation'
+        );
     }
 
     /**
