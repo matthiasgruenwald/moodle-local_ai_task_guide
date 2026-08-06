@@ -156,7 +156,8 @@ final class amd_frontend_single_source_test extends \basic_testcase {
 
     /**
      * The modal semantics in the widget template are backed by one keyboard
-     * handler which traps Tab, closes on Escape and restores launcher focus.
+     * window-capture handler which traps Tab, closes on Escape before
+     * document-capture handlers can stop it, and restores launcher focus.
      */
     public function test_the_modal_contract_has_a_keyboard_focus_handler(): void {
         $template = file_get_contents($this->plugin_root() . '/templates/aufgabenbot.mustache');
@@ -164,7 +165,10 @@ final class amd_frontend_single_source_test extends \basic_testcase {
 
         $reactiveinit = file_get_contents($this->plugin_root() . '/amd/src/reactive_init.js');
         $this->assertStringContainsString('wireModalKeyboard', $reactiveinit);
-        $this->assertStringContainsString("ownerDocument.addEventListener('keydown'", $reactiveinit);
+        $this->assertStringContainsString('const ownerWindow = ownerDocument.defaultView', $reactiveinit);
+        $this->assertStringContainsString('if (!ownerWindow)', $reactiveinit);
+        $this->assertStringContainsString("ownerWindow.addEventListener('keydown'", $reactiveinit);
+        $this->assertStringNotContainsString("ownerDocument.addEventListener('keydown'", $reactiveinit);
         $this->assertStringContainsString('}, true);', $reactiveinit);
         $this->assertStringContainsString("panel.hasAttribute('hidden') || !panel.contains(event.target)", $reactiveinit);
         $this->assertStringContainsString("event.key === 'Escape'", $reactiveinit);

@@ -60,6 +60,8 @@ const eventDispatch = (detail, container) => {
 /**
  * Keep keyboard focus inside the open modal panel. The panel is rendered
  * statically, so this also covers the degraded path without a Reactive state.
+ * Listen in window capture so Bootstrap's document-capture handler cannot stop
+ * Escape before this panel's scoped handler receives it.
  *
  * @param {Element} root The widget root element.
  * @param {Function} closePanel Closes the panel and restores launcher focus.
@@ -67,7 +69,11 @@ const eventDispatch = (detail, container) => {
 const wireModalKeyboard = (root, closePanel) => {
     const panel = root.querySelector(SELECTORS.PANEL);
     const ownerDocument = panel.ownerDocument;
-    ownerDocument.addEventListener('keydown', event => {
+    const ownerWindow = ownerDocument.defaultView;
+    if (!ownerWindow) {
+        return;
+    }
+    ownerWindow.addEventListener('keydown', event => {
         if (panel.hasAttribute('hidden') || !panel.contains(event.target)) {
             return;
         }
