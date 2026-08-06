@@ -156,8 +156,8 @@ final class amd_frontend_single_source_test extends \basic_testcase {
 
     /**
      * The modal semantics in the widget template are backed by one keyboard
-     * window-capture handler which traps Tab, closes on Escape before
-     * document-capture handlers can stop it, and restores launcher focus.
+     * window-capture handler which closes on Escape without panel focus,
+     * traps Tab only within the panel, and restores launcher focus.
      */
     public function test_the_modal_contract_has_a_keyboard_focus_handler(): void {
         $template = file_get_contents($this->plugin_root() . '/templates/aufgabenbot.mustache');
@@ -170,8 +170,18 @@ final class amd_frontend_single_source_test extends \basic_testcase {
         $this->assertStringContainsString("ownerWindow.addEventListener('keydown'", $reactiveinit);
         $this->assertStringNotContainsString("ownerDocument.addEventListener('keydown'", $reactiveinit);
         $this->assertStringContainsString('}, true);', $reactiveinit);
-        $this->assertStringContainsString("panel.hasAttribute('hidden') || !panel.contains(event.target)", $reactiveinit);
+        $this->assertStringContainsString("if (panel.hasAttribute('hidden'))", $reactiveinit);
         $this->assertStringContainsString("event.key === 'Escape'", $reactiveinit);
+        $this->assertMatchesRegularExpression(
+            "/event\.key === 'Escape'[\\s\\S]*?!panel\.contains\(event\.target\)/",
+            $reactiveinit,
+            'Escape must be handled before rejecting an event whose focus is outside the panel'
+        );
+        $this->assertMatchesRegularExpression(
+            "/!panel\.contains\(event\.target\)[\\s\\S]*?event\.key !== 'Tab'/",
+            $reactiveinit,
+            'The Tab focus trap must ignore events outside the panel'
+        );
         $this->assertStringContainsString("event.key !== 'Tab'", $reactiveinit);
         $this->assertStringContainsString('launcher.focus()', $reactiveinit);
         $this->assertStringContainsString('const closePanel = (root, reactive)', $reactiveinit);
