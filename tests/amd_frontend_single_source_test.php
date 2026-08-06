@@ -155,6 +155,21 @@ final class amd_frontend_single_source_test extends \basic_testcase {
     }
 
     /**
+     * The modal semantics in the widget template are backed by one keyboard
+     * handler which traps Tab, closes on Escape and restores launcher focus.
+     */
+    public function test_the_modal_contract_has_a_keyboard_focus_handler(): void {
+        $template = file_get_contents($this->plugin_root() . '/templates/aufgabenbot.mustache');
+        $this->assertStringContainsString('aria-modal="true"', $template);
+
+        $reactiveinit = file_get_contents($this->plugin_root() . '/amd/src/reactive_init.js');
+        $this->assertStringContainsString('wireModalKeyboard', $reactiveinit);
+        $this->assertStringContainsString("event.key === 'Escape'", $reactiveinit);
+        $this->assertStringContainsString("event.key !== 'Tab'", $reactiveinit);
+        $this->assertStringContainsString('launcher.focus()', $reactiveinit);
+    }
+
+    /**
      * The constants module is the single source of the server-contract
      * vocabulary: it exports the Upload-Modus values and the Plenumsphase
      * lock errorcode, and no other AMD source carries a copy of them.

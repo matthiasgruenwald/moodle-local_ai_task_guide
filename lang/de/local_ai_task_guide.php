@@ -49,6 +49,7 @@ $string['aufgabenbot_error_generic'] = 'Der Aufgabenbot konnte gerade nicht antw
 $string['aufgabenbot_error_locked'] = 'Der Aufgabenbot ist während der Plenumsphase gesperrt.';
 $string['aufgabenbot_error_noaccess'] = 'Du hast keinen Zugriff auf den Aufgabenbot dieser Aktivität.';
 $string['aufgabenbot_history'] = 'Verlauf (später verfügbar)';
+$string['aufgabenbot_loading'] = 'Aufgabenbot antwortet …';
 $string['aufgabenbot_locked_message'] = 'Die Lehrperson hat den Chat vorübergehend gesperrt.';
 $string['aufgabenbot_locked_title'] = 'Plenumsphase aktiv';
 $string['aufgabenbot_messageplaceholder'] = 'Deine Frage zur Aufgabe …';

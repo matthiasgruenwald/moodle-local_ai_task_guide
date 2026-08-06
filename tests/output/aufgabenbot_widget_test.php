@@ -293,6 +293,8 @@ final class aufgabenbot_widget_test extends \advanced_testcase {
         $this->assertStringContainsString('modal-header', $html);
         $this->assertStringContainsString('modal-body', $html);
         $this->assertStringContainsString('modal-footer', $html);
+        $this->assertStringContainsString('role="dialog"', $html);
+        $this->assertStringContainsString('aria-modal="true"', $html);
         $this->assertStringNotContainsString('card-header', $html);
         $this->assertStringNotContainsString('card-body', $html);
         $this->assertStringNotContainsString('card-footer', $html);

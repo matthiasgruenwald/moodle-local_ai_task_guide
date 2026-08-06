@@ -138,6 +138,16 @@ final class amd_message_component_test extends \basic_testcase {
         $template = file_get_contents($this->plugin_root() . '/templates/aufgabenbot_message.mustache');
         $this->assertStringContainsString('data-region="aufgabenbot-loading"', $template, 'The template owns the loading variant');
         $this->assertStringContainsString('spinner-border', $template, 'The template renders the loading spinner');
+        $this->assertStringContainsString(
+            'aufgabenbot_loading, local_ai_task_guide',
+            $template,
+            'The loading state must have localized screen-reader text'
+        );
+        $this->assertStringContainsString(
+            'class="sr-only" role="status"',
+            $template,
+            'Only the localized loading text announces its status'
+        );
     }
 
     /**
