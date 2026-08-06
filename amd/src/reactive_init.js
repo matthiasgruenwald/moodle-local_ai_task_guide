@@ -66,7 +66,11 @@ const eventDispatch = (detail, container) => {
  */
 const wireModalKeyboard = (root, closePanel) => {
     const panel = root.querySelector(SELECTORS.PANEL);
-    panel.addEventListener('keydown', event => {
+    const ownerDocument = panel.ownerDocument;
+    ownerDocument.addEventListener('keydown', event => {
+        if (panel.hasAttribute('hidden') || !panel.contains(event.target)) {
+            return;
+        }
         if (event.key === 'Escape') {
             event.preventDefault();
             closePanel();
@@ -87,14 +91,14 @@ const wireModalKeyboard = (root, closePanel) => {
         if (!first) {
             return;
         }
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && ownerDocument.activeElement === first) {
             event.preventDefault();
             last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && ownerDocument.activeElement === last) {
             event.preventDefault();
             first.focus();
         }
-    });
+    }, true);
 };
 
 /**

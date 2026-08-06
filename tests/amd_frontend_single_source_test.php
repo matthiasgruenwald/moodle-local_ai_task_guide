@@ -164,6 +164,9 @@ final class amd_frontend_single_source_test extends \basic_testcase {
 
         $reactiveinit = file_get_contents($this->plugin_root() . '/amd/src/reactive_init.js');
         $this->assertStringContainsString('wireModalKeyboard', $reactiveinit);
+        $this->assertStringContainsString("ownerDocument.addEventListener('keydown'", $reactiveinit);
+        $this->assertStringContainsString('}, true);', $reactiveinit);
+        $this->assertStringContainsString("panel.hasAttribute('hidden') || !panel.contains(event.target)", $reactiveinit);
         $this->assertStringContainsString("event.key === 'Escape'", $reactiveinit);
         $this->assertStringContainsString("event.key !== 'Tab'", $reactiveinit);
         $this->assertStringContainsString('launcher.focus()', $reactiveinit);
