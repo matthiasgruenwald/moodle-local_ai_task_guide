@@ -18,10 +18,9 @@
     @template local_ai_task_guide/aufgabenbot_message
 
     The single Aufgabenchat message projection (issue #102). Persisted messages
-    on reload (server-side Mustache via local_ai_task_guide/aufgabenbot) and
-    newly arriving messages (AMD core/templates render in
-    local_ai_task_guide/aufgabenbot) are both rendered through exactly this
-    template, so reload and live display agree.
+    on reload and newly arriving messages are both rendered client-side through
+    this template by local_ai_task_guide/components/message, so reload and live
+    display agree.
 
     This template owns only one chat-surface message; launcher, header and
     Aufgabenprofil identity remain with the owning widget template. It is the

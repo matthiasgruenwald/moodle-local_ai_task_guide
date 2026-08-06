@@ -167,9 +167,8 @@ final class generate_summary_test extends \advanced_testcase {
 
     /**
      * generate_summary reads the Zusammenfassungs-Schwerpunkt persisted on the
-     * Aufgabenprofil to pass along to the prompt builder — no UI element exists
-     * on this external function for a per-run override (Issue #62 acceptance
-     * criterion; the override itself follows in issue #63).
+     * Aufgabenprofil to pass along to the prompt builder when no per-run
+     * override is supplied.
      */
     public function test_resolves_summaryfocus_from_profile_default(): void {
         [, $cmid] = $this->create_course_with_activity();

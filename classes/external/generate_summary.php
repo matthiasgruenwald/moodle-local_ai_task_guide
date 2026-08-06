@@ -142,9 +142,8 @@ class generate_summary extends external_api {
      * Resolve the Zusammenfassungs-Schwerpunkt default persisted on the activity's
      * Aufgabenprofil, if any.
      *
-     * This Slice deliberately reads only the persisted profile default — no UI
-     * element on this external function allows a per-run override (that follows
-     * in Issue #63).
+     * The persisted default is used when no per-run override is supplied.
+     * {@see resolve_effective_summaryfocus()} resolves a supplied override.
      *
      * @param int $cmid The course module id of the activity.
      * @return string The Schwerpunkt text, or an empty string if none is configured.

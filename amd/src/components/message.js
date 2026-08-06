@@ -53,10 +53,9 @@ export default class extends BaseComponent {
 
     /**
      * Reload projection: render the persisted messages of the initial state
-     * through the shared projection (replacing the widget template's
-     * server-side render so reload and live display agree), then mark the
-     * widget ready — this component is registered last, so the other
-     * components are already initialised.
+     * client-side through the shared projection, so reload and live display
+     * agree, then mark the widget ready. This component is registered last, so
+     * the other components are already initialised.
      */
     async stateReady() {
         const container = this.getElement(this.selectors.MESSAGES);
