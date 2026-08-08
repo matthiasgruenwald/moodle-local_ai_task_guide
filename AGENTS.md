@@ -82,14 +82,24 @@ Before every commit, run the complete plugin gate in the Docker Moodle checkout:
 
 ```bash
 cd /opt/moodle-docker
+./mdc exec -T webserver local/codechecker/vendor/bin/phpcbf --standard=moodle local/ai_task_guide
 ./mdc exec -T webserver vendor/bin/phpunit --testsuite local_ai_task_guide_testsuite
 ./mdc exec -T webserver php local/codechecker/run.php local/ai_task_guide
 ./mdc exec -T webserver php -l local/ai_task_guide/<each-changed-php-file>.php
 ```
 
-Fix test, codechecker, and syntax failures before committing. PHPUnit deprecation
-notices are currently non-failing warnings; new errors or warnings from the
+`phpcbf` auto-fixes what it can (same MoodleCS standard as the codechecker below) before
+the read-only check runs, so the checker step should mostly report things it can't fix
+itself. Fix test, codechecker, and syntax failures before committing. PHPUnit
+deprecation notices are currently non-failing warnings; new errors or warnings from the
 codechecker are not accepted.
+
+`.github/workflows/ci.yml` runs `moodle-plugin-ci` (phplint, phpcpd, phpmd, codechecker,
+phpdoc, validate, savepoints, mustache, grunt, phpunit) on push/PR against MariaDB and
+PostgreSQL — the automated equivalent of the manual checklist in
+[docs/marketplace-release-requirements.md](docs/marketplace-release-requirements.md).
+Behat is deliberately not wired in; the plugin already has scripted Playwright UI
+checks, see [docs/agents/playwright.md](docs/agents/playwright.md).
 
 After any change to `amd/src/`, rebuild the AMD bundle:
 
