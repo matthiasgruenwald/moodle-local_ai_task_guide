@@ -153,38 +153,27 @@ class provider implements
     /**
      * Get the list of contexts that contain user information for the specified user.
      *
+     * Context discovery is delegated to {@see datenbestand::get_context_sql_for_user()}
+     * so the provider contains no plugin table names outside the metadata declaration
+     * (Issue #180).
+     *
      * @param int $userid The user to search.
      * @return contextlist The contexts (one per activity) containing the user's Aufgabenbot data.
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
-
-        $sql = "SELECT c.id
-                  FROM {context} c
-            INNER JOIN {local_ai_task_guide_conv} conv ON conv.cmid = c.instanceid
-                 WHERE c.contextlevel = :contextlevel
-                       AND conv.userid = :userid";
-        $contextlist->add_from_sql($sql, [
-            'contextlevel' => CONTEXT_MODULE,
-            'userid' => $userid,
-        ]);
-
-        $sql = "SELECT c.id
-                  FROM {context} c
-            INNER JOIN {local_ai_task_guide_imgcheck} ic ON ic.cmid = c.instanceid
-                 WHERE c.contextlevel = :contextlevel
-                       AND (ic.userid = :userid OR ic.revalidatedby = :revalidatedby)";
-        $contextlist->add_from_sql($sql, [
-            'contextlevel' => CONTEXT_MODULE,
-            'userid' => $userid,
-            'revalidatedby' => $userid,
-        ]);
-
+        foreach (datenbestand::get_context_sql_for_user($userid) as [$sql, $params]) {
+            $contextlist->add_from_sql($sql, $params);
+        }
         return $contextlist;
     }
 
     /**
      * Get the list of users who have data within a context.
+     *
+     * User discovery is delegated to {@see datenbestand::get_user_sql_in_context()}
+     * so the provider contains no plugin table names outside the metadata declaration
+     * (Issue #180).
      *
      * @param userlist $userlist The userlist to add the users to.
      */
@@ -193,33 +182,9 @@ class provider implements
         if (!$context instanceof \context_module) {
             return;
         }
-
-        $params = [
-            'contextlevel' => CONTEXT_MODULE,
-            'contextid' => $context->id,
-        ];
-
-        $sql = "SELECT conv.userid
-                  FROM {local_ai_task_guide_conv} conv
-            INNER JOIN {context} c ON c.instanceid = conv.cmid
-                 WHERE c.contextlevel = :contextlevel
-                       AND c.id = :contextid";
-        $userlist->add_from_sql('userid', $sql, $params);
-
-        $sql = "SELECT ic.userid
-                  FROM {local_ai_task_guide_imgcheck} ic
-            INNER JOIN {context} c ON c.instanceid = ic.cmid
-                 WHERE c.contextlevel = :contextlevel
-                       AND c.id = :contextid";
-        $userlist->add_from_sql('userid', $sql, $params);
-
-        $sql = "SELECT ic.revalidatedby AS userid
-                  FROM {local_ai_task_guide_imgcheck} ic
-            INNER JOIN {context} c ON c.instanceid = ic.cmid
-                 WHERE c.contextlevel = :contextlevel
-                       AND c.id = :contextid
-                       AND ic.revalidatedby IS NOT NULL";
-        $userlist->add_from_sql('userid', $sql, $params);
+        foreach (datenbestand::get_user_sql_in_context($context) as [$field, $sql, $params]) {
+            $userlist->add_from_sql($field, $sql, $params);
+        }
     }
 
     /**

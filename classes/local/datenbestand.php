@@ -204,4 +204,87 @@ class datenbestand {
 
         return array_values($DB->get_records('local_ai_task_guide_imgcheck', ['cmid' => $cmid, 'userid' => $userid]));
     }
+
+    /**
+     * Return the SQL queries (as [sql, params] pairs) that identify all module contexts
+     * containing plugin data for the given user.
+     *
+     * Centralises plugin table knowledge for the Privacy provider's context-finding
+     * step (Issue #180): the provider calls these SQL pieces via contextlist::add_from_sql()
+     * without knowing which tables hold the data.
+     *
+     * Covers both the conversation table (chats) and the image-check table
+     * (as triggering teacher or revalidating person).
+     *
+     * @param int $userid The user id.
+     * @return array[] Array of [sql, params] pairs, each suitable for contextlist::add_from_sql().
+     */
+    public static function get_context_sql_for_user(int $userid): array {
+        return [
+            [
+                "SELECT c.id
+                   FROM {context} c
+             INNER JOIN {local_ai_task_guide_conv} conv ON conv.cmid = c.instanceid
+                  WHERE c.contextlevel = :contextlevel
+                        AND conv.userid = :userid",
+                ['contextlevel' => CONTEXT_MODULE, 'userid' => $userid],
+            ],
+            [
+                "SELECT c.id
+                   FROM {context} c
+             INNER JOIN {local_ai_task_guide_imgcheck} ic ON ic.cmid = c.instanceid
+                  WHERE c.contextlevel = :contextlevel
+                        AND (ic.userid = :userid OR ic.revalidatedby = :revalidatedby)",
+                ['contextlevel' => CONTEXT_MODULE, 'userid' => $userid, 'revalidatedby' => $userid],
+            ],
+        ];
+    }
+
+    /**
+     * Return the SQL queries (as [userid_field, sql, params] triples) that identify all
+     * users with plugin data in the given module context.
+     *
+     * Centralises plugin table knowledge for the Privacy provider's user-finding step
+     * (Issue #180): the provider calls these SQL pieces via userlist::add_from_sql()
+     * without knowing which tables hold the data.
+     *
+     * Covers chatting students (conv table) and the triggering/revalidating persons
+     * (imgcheck table).
+     *
+     * @param \context_module $context The module context to search.
+     * @return array[] Array of [field, sql, params] triples, each suitable for userlist::add_from_sql().
+     */
+    public static function get_user_sql_in_context(\context_module $context): array {
+        $params = ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id];
+        return [
+            [
+                'userid',
+                "SELECT conv.userid
+                   FROM {local_ai_task_guide_conv} conv
+             INNER JOIN {context} c ON c.instanceid = conv.cmid
+                  WHERE c.contextlevel = :contextlevel
+                        AND c.id = :contextid",
+                $params,
+            ],
+            [
+                'userid',
+                "SELECT ic.userid
+                   FROM {local_ai_task_guide_imgcheck} ic
+             INNER JOIN {context} c ON c.instanceid = ic.cmid
+                  WHERE c.contextlevel = :contextlevel
+                        AND c.id = :contextid",
+                $params,
+            ],
+            [
+                'userid',
+                "SELECT ic.revalidatedby AS userid
+                   FROM {local_ai_task_guide_imgcheck} ic
+             INNER JOIN {context} c ON c.instanceid = ic.cmid
+                  WHERE c.contextlevel = :contextlevel
+                        AND c.id = :contextid
+                        AND ic.revalidatedby IS NOT NULL",
+                $params,
+            ],
+        ];
+    }
 }
