@@ -236,13 +236,16 @@ final class lesevertrag_test extends \advanced_testcase {
         ]);
         $msg->create();
 
+        // Migrate legacy text-column attachment to file API (as upgrade step would do).
+        anhangablage::migrate_legacy_attachments();
+
         $messages = lesevertrag::get_messages($cmid, $student->id, $student->id, $context);
 
         $this->assertCount(1, $messages);
         $this->assertStringStartsWith(
             'data:image/',
             $messages[0]['attachment'],
-            'Legacy text-column attachment must be returned as data URI'
+            'Legacy text-column attachment must be returned as data URI after migration'
         );
     }
 

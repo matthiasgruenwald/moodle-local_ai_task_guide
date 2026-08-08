@@ -124,8 +124,11 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
      * @param prompt_response|null  $promptresponse
      */
     private function mock_ai_manager(?request_response $requestresponse, ?prompt_response $promptresponse): void {
+        global $DB;
         set_config('restricttenants', false, 'local_ai_manager');
         \core\di::get(config_manager::class)->set_config('tenantenabled', '1');
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('local/ai_manager:use', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
 
         $instancemock = $this->getMockBuilder(instance::class)
             ->onlyMethods(['is_enabled'])

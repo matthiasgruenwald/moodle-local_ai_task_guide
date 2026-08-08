@@ -350,6 +350,7 @@ final class datenbestand_test extends \advanced_testcase {
      * AC7: every entry point deletes inside a (delegated) transaction.
      */
     public function test_each_entry_point_deletes_in_a_transaction(): void {
+        $this->preventResetByRollback();
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         kurseinstellung::set_enabled_for_course((int) $course->id, true);
@@ -521,6 +522,7 @@ final class datenbestand_test extends \advanced_testcase {
      * AC (Issue #173): delete_for_user_in_activity deletes inside a (delegated) transaction.
      */
     public function test_delete_for_user_in_activity_deletes_in_a_transaction(): void {
+        $this->preventResetByRollback();
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         $student = $generator->create_user();

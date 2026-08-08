@@ -162,7 +162,8 @@ final class cm_resolver_test extends \advanced_testcase {
         $outsider = $this->getDataGenerator()->create_user();
         $this->setUser($outsider);
 
-        $this->expectException(\require_login_exception::class);
+        // Moodle 5.0 changed require_login() to throw moodle_exception for unenrolled users.
+        $this->expectException(\moodle_exception::class);
         cm_resolver::resolve_for_page($cmid, 'local/ai_task_guide:viewstudentchats');
     }
 
