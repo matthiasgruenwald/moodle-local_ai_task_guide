@@ -31,6 +31,7 @@
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\local\cm_resolver;
+use local_ai_task_guide\local\lesevertrag;
 use local_ai_task_guide\local\profile_transition;
 use local_ai_task_guide\local\schuelerchat_overview;
 use local_ai_task_guide\local\zusammenfassung_erzeugen;
@@ -232,6 +233,24 @@ if ($selectedtab === 'summary') {
     // back-to-list link alike — preserves the active sort across a reload.
     // The widget's own sort-control links override sortby/sortdir on top of it.
     $chatstaburl = new moodle_url($pageurl, ['tab' => 'chats', 'sortby' => $sortby, 'sortdir' => $sortdir]);
+
+    // Issue #178: messages for the selected student are authorised and sourced
+    // through the Lesevertrag, making it the single read path for both adapters.
+    // The effective selection mirrors dashboard_chats::resolve_selected_group():
+    // explicit studentid wins; otherwise the topmost group (already sorted) is used.
+    $effectivestudentid = $studentid ?? (empty($groups) ? null : (int) $groups[0]->user->id);
+    if ($effectivestudentid !== null) {
+        foreach ($groups as &$group) {
+            if ((int) $group->user->id === $effectivestudentid) {
+                $group->messages = lesevertrag::get_message_records(
+                    $cmid, $effectivestudentid, (int) $USER->id, $context
+                );
+                break;
+            }
+        }
+        unset($group);
+    }
+
     echo $renderer->render_teacher_chats($groups, $studentid, $chatstaburl, $context, $sortby, $sortdir);
 }
 

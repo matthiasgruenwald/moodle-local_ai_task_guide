@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Tests for the Aufgabenchat-Lesevertrag (Issue #174).
+ * Tests for the Aufgabenchat-Lesevertrag (Issue #174, extended for Issue #178).
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -243,8 +243,55 @@ final class lesevertrag_test extends \advanced_testcase {
 
     // --- AC: Vermerk bei ausgebliebener Antwort ---
 
+    // -----------------------------------------------------------------------
+    // get_message_records() — Teacher-View entry point (Issue #178)
+    // -----------------------------------------------------------------------
+
     /**
-     * A student message with no bot reply following it carries the orphaned note;
+     * A teacher without viewstudentchats cannot read a student's messages through
+     * the teacher-view entry point — same authorization as get_messages().
+     *
+     * This covers Issue #178 AC: "Eine Lehrkraft ohne das Recht, Schülerchats zu
+     * sehen, erhält über diesen Weg keine fremden Nachrichten."
+     */
+    public function test_get_message_records_foreign_chat_without_capability_throws(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $student = $this->getDataGenerator()->create_user();
+        $outsider = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->getDataGenerator()->enrol_user($outsider->id, $course->id, 'student');
+        $context = context_module::instance($cmid);
+
+        $this->insert_message($cmid, $student->id, message::SENDER_STUDENT, 'Frage');
+
+        $this->expectException(required_capability_exception::class);
+        lesevertrag::get_message_records($cmid, $student->id, $outsider->id, $context);
+    }
+
+    /**
+     * A teacher with viewstudentchats receives message objects, oldest first.
+     */
+    public function test_get_message_records_teacher_receives_message_objects(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $student = $this->getDataGenerator()->create_user();
+        $teacher = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $context = context_module::instance($cmid);
+
+        $first = $this->insert_message($cmid, $student->id, message::SENDER_STUDENT, 'Frage');
+        $second = $this->insert_message($cmid, $student->id, message::SENDER_BOT, 'Antwort');
+
+        $records = lesevertrag::get_message_records($cmid, $student->id, $teacher->id, $context);
+
+        $this->assertCount(2, $records);
+        $this->assertContainsOnlyInstancesOf(message::class, $records);
+        $this->assertSame((int) $first->get('id'), (int) $records[0]->get('id'));
+        $this->assertSame((int) $second->get('id'), (int) $records[1]->get('id'));
+    }
+
+    /**
+     * An orphaned student message — no bot reply following it carries the orphaned note;
      * one with a bot reply does not.
      */
     public function test_orphaned_note_derived_for_student_message_without_bot_reply(): void {

@@ -38,6 +38,12 @@ use required_capability_exception;
  * chat is asked for ({@see $ownerid}) — so a teacher can read a student's chat
  * without the call site having to re-implement the permission decision.
  *
+ * Two public entry points for two consumer types:
+ * - {@see get_messages()} for the Webservice adapter (get_initial_state): returns
+ *   canonical export arrays with pre-formatted text and orphaned-note derivation.
+ * - {@see get_message_records()} for the Teacher-View adapter (Aufgabenchatbot-Dashboard,
+ *   Issue #178): returns raw message objects for further processing by the renderable.
+ *
  * The orphaned-student-message note (Issue #169) is derived on read here, not
  * stored anywhere — the canonical {@see message::export()} shape stays note-free.
  *
@@ -67,16 +73,7 @@ class lesevertrag {
         int $requesterid,
         context_module $context
     ): array {
-        if ($ownerid !== $requesterid) {
-            require_capability('local/ai_task_guide:viewstudentchats', $context, $requesterid);
-        }
-
-        $conversation = conversation::get_for_cmid_and_user($cmid, $ownerid);
-        if ($conversation === null) {
-            return [];
-        }
-
-        $messages = array_values(message::get_for_conversation((int) $conversation->get('id')));
+        $messages = self::load_authorized_records($cmid, $ownerid, $requesterid, $context);
         $orphaned = message::orphaned_flags($messages);
 
         return array_map(
@@ -91,5 +88,58 @@ class lesevertrag {
             $messages,
             $orphaned
         );
+    }
+
+    /**
+     * Return the raw message records of $ownerid in $cmid, oldest first.
+     *
+     * Same access rule as {@see get_messages()}: foreign chats require
+     * `local/ai_task_guide:viewstudentchats`. Returns message objects rather
+     * than export arrays — for consumers (e.g. the Aufgabenchatbot-Dashboard
+     * teacher view, Issue #178) that build their own rendering on top of
+     * the raw records rather than the Webservice export shape.
+     *
+     * @param int            $cmid        Course module id of the activity.
+     * @param int            $ownerid     User id whose chat is requested.
+     * @param int            $requesterid User id making the request.
+     * @param context_module $context     Module context for the capability check.
+     * @return message[] message objects, oldest first; empty array if no Aufgabenchat exists.
+     * @throws required_capability_exception When a foreign chat is requested without the right.
+     */
+    public static function get_message_records(
+        int $cmid,
+        int $ownerid,
+        int $requesterid,
+        context_module $context
+    ): array {
+        return self::load_authorized_records($cmid, $ownerid, $requesterid, $context);
+    }
+
+    /**
+     * Authorize and load message records; shared by both public entry points.
+     *
+     * @param int            $cmid
+     * @param int            $ownerid
+     * @param int            $requesterid
+     * @param context_module $context
+     * @return message[]
+     * @throws required_capability_exception
+     */
+    private static function load_authorized_records(
+        int $cmid,
+        int $ownerid,
+        int $requesterid,
+        context_module $context
+    ): array {
+        if ($ownerid !== $requesterid) {
+            require_capability('local/ai_task_guide:viewstudentchats', $context, $requesterid);
+        }
+
+        $conversation = conversation::get_for_cmid_and_user($cmid, $ownerid);
+        if ($conversation === null) {
+            return [];
+        }
+
+        return array_values(message::get_for_conversation((int) $conversation->get('id')));
     }
 }
