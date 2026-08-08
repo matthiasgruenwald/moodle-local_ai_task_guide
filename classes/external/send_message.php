@@ -28,18 +28,11 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use local_ai_manager\local\prompt_response;
 use local_ai_task_guide\aufgabenbot;
-use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
-use local_ai_task_guide\local\activity_context;
-use local_ai_task_guide\local\activity_context_extractor;
-use local_ai_task_guide\local\ai_result_guard;
-use local_ai_task_guide\local\attachment_policy;
+use local_ai_task_guide\local\aufgabenchat_antwort;
 use local_ai_task_guide\local\cm_resolver;
-use local_ai_task_guide\local\prompt_builder;
 use local_ai_task_guide\message;
-use moodle_exception;
 
 /**
  * send_message: handles a single student -> Aufgabenbot text exchange.
@@ -133,110 +126,14 @@ class send_message extends external_api {
         // Aufgabenprofil — the previous defensive re-fetch is gone with it.
         $profile = aufgabenbot::gate($cm, (int) $USER->id);
 
-        // Plenumsphase (issue #7, #140): the actual security boundary — "Schüler
-        // können während Sperre nicht senden/lesen". The widget's lock overlay is
-        // UX on top of this; this check is what makes it real. The send path is a
-        // write path, so it first persists an elapsed auto-unlock (the pure
-        // is_locked() read no longer does that itself).
-        $profile->sweep_expired_lock();
-        if ($profile->is_locked()) {
-            throw new moodle_exception('aufgabenbot_error_locked', 'local_ai_task_guide');
-        }
-
-        if ($message === '' && $attachment === '') {
-            throw new moodle_exception('aufgabenbot_emptymessage', 'local_ai_task_guide');
-        }
-        if (\core_text::strlen($message) > message::MAX_MESSAGE_LENGTH) {
-            throw new moodle_exception('aufgabenbot_messagetoolong', 'local_ai_task_guide', message::MAX_MESSAGE_LENGTH);
-        }
-
-        attachment_policy::validate($attachment, $attachmenttype, $profile);
-
-        $conversation = conversation::get_or_create_for_cmid_and_user($cm->id, (int) $USER->id);
-        $history = $conversation->history($contextlength);
-
-        $studentmessage = $conversation->append_message(message::SENDER_STUDENT, $message, $attachment, $attachmenttype);
-
-        $activitycontext = activity_context_extractor::extract($cm);
-        $image = attachment_policy::resolve_image_for_reply($attachment, $activitycontext);
-
-        $result = $image !== null
-            ? self::request_image_aware_reply($activitycontext, $profile, $history, $message, $context->id, $image)
-            : self::request_text_reply($activitycontext, $profile, $history, $message, $context->id);
-
-        ai_result_guard::require_success($result, 'aufgabenbot_error_generic');
-
-        $botmessage = $conversation->append_message(message::SENDER_BOT, $result->get_content());
+        ['studentmessage' => $studentmessage, 'botmessage' => $botmessage] = aufgabenchat_antwort::execute(
+            $cm, $context, $profile, (int) $USER->id, $message, $attachment, $attachmenttype, $contextlength
+        );
 
         return [
             'studentmessage' => $studentmessage->export(),
             'botmessage' => $botmessage->export($context),
         ];
-    }
-
-    /**
-     * Send the request through the `chat` purpose's text-only conversationcontext flow.
-     *
-     * Used whenever the activity has no readable embedded images (see class docblock
-     * of {@see prompt_builder} for why `chat` and `itt` are mutually exclusive paths).
-     *
-     * @param activity_context $activitycontext The extracted Aktivitaetskontext.
-     * @param aufgabenprofil $profile The active Aufgabenprofil.
-     * @param array $history Prior messages as [['sender' => ..., 'message' => ...], ...], oldest first.
-     * @param string $message The student's current message.
-     * @param int $contextid The Moodle context id of the activity.
-     * @return prompt_response The AI manager's response.
-     */
-    private static function request_text_reply(
-        activity_context $activitycontext,
-        aufgabenprofil $profile,
-        array $history,
-        string $message,
-        int $contextid
-    ): prompt_response {
-        $conversationcontext = prompt_builder::build_conversation_context($profile, $activitycontext, $history);
-
-        $aimanager = new \local_ai_manager\manager('chat');
-
-        return $aimanager->perform_request($message, 'local_ai_task_guide', $contextid, [
-            'conversationcontext' => $conversationcontext,
-        ]);
-    }
-
-    /**
-     * Send the request through the `itt` purpose's single-image flow.
-     *
-     * Used whenever the activity has at least one readable embedded image: the `itt`
-     * purpose only understands one `prompttext` plus one `image` data URI and does not
-     * understand `conversationcontext` (see class docblock of {@see prompt_builder} and
-     * Issue #4 comment "Erkenntnisse aus Spike #1"), so the system prompt, history and
-     * current message are folded into a single combined prompt text instead.
-     *
-     * @param activity_context $activitycontext The extracted Aktivitaetskontext.
-     * @param aufgabenprofil $profile The active Aufgabenprofil.
-     * @param array $history Prior messages as [['sender' => ..., 'message' => ...], ...], oldest first.
-     * @param string $message The student's current message.
-     * @param int $contextid The Moodle context id of the activity.
-     * @param string $imagedatauri The image data URI to send alongside the prompt — either the
-     *                             student's attachment ({@see resolve_image_for_reply}) or the
-     *                             activity's first readable embedded image.
-     * @return prompt_response The AI manager's response.
-     */
-    private static function request_image_aware_reply(
-        activity_context $activitycontext,
-        aufgabenprofil $profile,
-        array $history,
-        string $message,
-        int $contextid,
-        string $imagedatauri
-    ): prompt_response {
-        $combinedprompt = prompt_builder::build_image_aware_prompt($profile, $activitycontext, $history, $message);
-
-        $aimanager = new \local_ai_manager\manager('itt');
-
-        return $aimanager->perform_request($combinedprompt, 'local_ai_task_guide', $contextid, [
-            'image' => $imagedatauri,
-        ]);
     }
 
     /**
