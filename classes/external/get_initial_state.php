@@ -34,6 +34,7 @@ use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\local\avatar_library;
 use local_ai_task_guide\local\cm_resolver;
+use local_ai_task_guide\local\lesevertrag;
 use local_ai_task_guide\message;
 use local_ai_task_guide\message_limit;
 
@@ -112,46 +113,8 @@ class get_initial_state extends external_api {
             'dailyused' => $dailyusage['used'],
             'dailylimit' => $dailyusage['limit'],
             'contextlength' => conversation::DEFAULT_CONTEXT_LENGTH,
-            'messages' => self::export_messages($cmid, (int) $USER->id, $context),
+            'messages' => lesevertrag::get_messages($cmid, (int) $USER->id, (int) $USER->id, $context),
         ];
-    }
-
-    /**
-     * Export the current user's persisted messages for the activity, oldest first.
-     *
-     * Each message goes through the canonical exporter {@see message::export()}
-     * (issue #142): bot text rendered through the display formatting, attachments
-     * resolved through the Anhangablage — so the reloaded history looks identical
-     * to freshly received messages from {@see send_message}. On top of the
-     * canonical shape the reload projection derives the "KI-Antwort ausgeblieben"
-     * note for orphaned student messages (issue #169) — read-time only; the live
-     * send path stays canonical and never carries the note.
-     *
-     * @param int $cmid The course module id of the activity.
-     * @param int $userid The current Moodle user id.
-     * @param context_module $context The activity's module context (drives display formatting).
-     * @return array[] Message external structures plus the orphaned note.
-     */
-    private static function export_messages(int $cmid, int $userid, context_module $context): array {
-        $conversation = conversation::get_for_cmid_and_user($cmid, $userid);
-        if ($conversation === null) {
-            return [];
-        }
-
-        $messages = array_values(message::get_for_conversation((int) $conversation->get('id')));
-
-        return array_map(
-            function (message $message, bool $orphaned) use ($context): array {
-                $export = $message->export($context);
-                $export['orphanednote'] = $orphaned
-                    ? get_string('aufgabenbot_orphanednote', 'local_ai_task_guide')
-                    : '';
-
-                return $export;
-            },
-            $messages,
-            message::orphaned_flags($messages)
-        );
     }
 
     /**
