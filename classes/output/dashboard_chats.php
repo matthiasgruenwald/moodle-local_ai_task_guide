@@ -55,7 +55,7 @@ use stdClass;
  * the sidebar: clicking the already-active key reverses its direction,
  * clicking another key switches to it with a sensible default direction
  * (alphabetical asc for names, most-recent-first desc for last activity).
- * `$sortby`/`$sortdir` are carried in `$baseurl` (see {@see dashboard.php}) so
+ * `$sortby`/`$sortdir` are carried in `$baseurl` (see dashboard.php) so
  * every link generated here — sort controls, student selection, back link —
  * preserves the active sort across the server reload a click causes.
  *

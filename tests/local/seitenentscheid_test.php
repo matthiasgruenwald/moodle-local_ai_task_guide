@@ -87,6 +87,13 @@ final class seitenentscheid_test extends \advanced_testcase {
      * The visibility matrix produces exactly the previous behaviour for every combination.
      *
      * @dataProvider visibility_matrix_provider
+     * @param string $role Role name.
+     * @param string|null $profilestatus Profile status or null.
+     * @param bool $visible Activity visible flag.
+     * @param bool $locked Profile lock flag.
+     * @param bool $expectedbot Expected bot visibility.
+     * @param bool $expectedconfig Expected config visibility.
+     * @param bool $expectedplenums Expected plenums visibility.
      */
     public function test_visibility_matrix(
         string $role,

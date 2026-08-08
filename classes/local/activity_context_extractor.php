@@ -126,7 +126,7 @@ final class activity_context_extractor {
      * format (HTML/Markdown/plain), then `html_to_text()` to strip markup for the prompt —
      * the AI receives the instruction as readable text, not raw HTML.
      *
-     * @param array<int, array{filearea: string, text: string, format: int}> $fields Present editor fields.
+     * @param array $fields Present editor fields.
      * @return string The assembled description, or '' if every field is empty (AC: "fehlende Instruktion").
      */
     private static function extract_description(array $fields): string {
@@ -150,7 +150,7 @@ final class activity_context_extractor {
      *
      * @param int $contextid The module context id.
      * @param string $component The file API component, e.g. 'mod_assign'.
-     * @param array<int, array{filearea: string, text: string, format: int}> $fields Present editor fields.
+     * @param array $fields Present editor fields.
      * @return activity_context_image[] Resolved images, in encounter order.
      */
     private static function extract_images(int $contextid, string $component, array $fields): array {

@@ -48,8 +48,9 @@ final class course_cockpit_test extends \advanced_testcase {
     /**
      * Build a minimal item array entry.
      *
-     * @param int $cmid
+     * @param int $cmid Course module id.
      * @param string|null $profilestatus null = no profile, 'draft', 'active'
+     * @param bool $visible Activity visibility flag.
      * @return array
      */
     private function make_item(int $cmid, ?string $profilestatus, bool $visible = true): array {

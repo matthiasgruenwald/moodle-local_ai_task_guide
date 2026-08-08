@@ -368,6 +368,8 @@ final class schuelerchat_overview_test extends \advanced_testcase {
      * default to ascending, last activity defaults to descending.
      *
      * @dataProvider default_sortdir_provider
+     * @param string $sortby Sort key.
+     * @param string $expected Expected sort direction.
      */
     public function test_default_sortdir_for_key(string $sortby, string $expected): void {
         $this->assertSame($expected, schuelerchat_overview::default_sortdir_for($sortby));

@@ -33,6 +33,10 @@ namespace local_ai_task_guide\local;
 final class context_diagnosis_test extends \advanced_testcase {
     /**
      * Build a minimal readable activity_context.
+     *
+     * @param string $title Activity title.
+     * @param string $description Activity description.
+     * @return activity_context
      */
     private function readable_context(string $title = 'Aufgabe', string $description = 'Löse x+2=5.'): activity_context {
         return new activity_context($title, $description, []);

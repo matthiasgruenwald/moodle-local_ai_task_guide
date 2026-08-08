@@ -41,7 +41,7 @@ namespace local_ai_task_guide;
  *
  * Exercises Moodle's capability framework against the definitions in
  * `db/access.php` rather than any single plugin class — there is no class to
- * name in `@covers` for a role/capability matrix.
+ * name in a covers annotation for a role/capability matrix.
  *
  * @coversNothing
  */
