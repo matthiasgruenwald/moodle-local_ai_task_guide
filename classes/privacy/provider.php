@@ -293,6 +293,10 @@ class provider implements
     /**
      * Delete all user data for the specified user, in the specified contexts.
      *
+     * Delegates to {@see datenbestand::delete_for_user_in_activity()} per approved
+     * context so that a deletion approved only for activity A never touches the same
+     * person's data in activity B (Issue #173).
+     *
      * @param approved_contextlist $contextlist a list of contexts approved for deletion.
      */
     public static function delete_data_for_user(approved_contextlist $contextlist): void {
@@ -300,21 +304,32 @@ class provider implements
             return;
         }
 
-        datenbestand::delete_for_user((int) $contextlist->get_user()->id);
+        $userid = (int) $contextlist->get_user()->id;
+        foreach ($contextlist->get_contexts() as $context) {
+            if (!$context instanceof \context_module) {
+                continue;
+            }
+            datenbestand::delete_for_user_in_activity($userid, (int) $context->instanceid);
+        }
     }
 
     /**
      * Delete multiple users' data within a single context.
      *
+     * Delegates to {@see datenbestand::delete_for_user_in_activity()} per user,
+     * scoped to the approved context's activity (Issue #173).
+     *
      * @param approved_userlist $userlist The approved context and user information to delete for.
      */
     public static function delete_data_for_users(approved_userlist $userlist): void {
-        if (!$userlist->get_context() instanceof \context_module) {
+        $context = $userlist->get_context();
+        if (!$context instanceof \context_module) {
             return;
         }
 
+        $cmid = (int) $context->instanceid;
         foreach ($userlist->get_userids() as $userid) {
-            datenbestand::delete_for_user((int) $userid);
+            datenbestand::delete_for_user_in_activity((int) $userid, $cmid);
         }
     }
 }

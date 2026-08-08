@@ -451,4 +451,62 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv->get('id')]));
     }
+
+    // --- Issue #173: scope-restricted deletion ---
+
+    /**
+     * AC (Issue #173): delete_data_for_user() honours the approved contextlist scope —
+     * a person's chats in a non-approved activity are untouched.
+     */
+    public function test_delete_data_for_user_respects_approved_context_scope(): void {
+        global $DB;
+
+        [, $cm1] = $this->create_course_with_activity();
+        [, $cm2] = $this->create_course_with_activity();
+        $student = $this->getDataGenerator()->create_user();
+        $conv1 = $this->create_conversation_with_messages($cm1->id, $student->id);
+        $conv2 = $this->create_conversation_with_messages($cm2->id, $student->id);
+
+        // Only cm1 is approved.
+        $contextlist = new approved_contextlist($student, 'local_ai_task_guide', [\context_module::instance($cm1->id)->id]);
+        provider::delete_data_for_user($contextlist);
+
+        $this->assertEquals(0, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1->get('id')]),
+            'Approved activity conversation must be removed.');
+        $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2->get('id')]),
+            'Non-approved activity conversation must survive.');
+        $this->assertEquals(2, $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv2->get('id')]),
+            'Non-approved activity messages must survive.');
+    }
+
+    /**
+     * AC (Issue #173): delete_data_for_users() removes users' chats only within the
+     * approved context's activity; their chats in another activity stay.
+     */
+    public function test_delete_data_for_users_respects_context_scope(): void {
+        global $DB;
+
+        [, $cm1] = $this->create_course_with_activity();
+        [, $cm2] = $this->create_course_with_activity();
+        $student1 = $this->getDataGenerator()->create_user();
+        $student2 = $this->getDataGenerator()->create_user();
+        $conv1a = $this->create_conversation_with_messages($cm1->id, $student1->id);
+        $conv1b = $this->create_conversation_with_messages($cm1->id, $student2->id);
+        $conv2a = $this->create_conversation_with_messages($cm2->id, $student1->id);
+        $conv2b = $this->create_conversation_with_messages($cm2->id, $student2->id);
+
+        // Context = cm1 only.
+        $userlist = new approved_userlist(\context_module::instance($cm1->id), 'local_ai_task_guide',
+            [(int) $student1->id, (int) $student2->id]);
+        provider::delete_data_for_users($userlist);
+
+        $this->assertEquals(0, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1a->get('id')]),
+            'student1 conv in cm1 must be removed.');
+        $this->assertEquals(0, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1b->get('id')]),
+            'student2 conv in cm1 must be removed.');
+        $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2a->get('id')]),
+            'student1 conv in cm2 must survive.');
+        $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2b->get('id')]),
+            'student2 conv in cm2 must survive.');
+    }
 }

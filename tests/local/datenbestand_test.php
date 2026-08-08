@@ -429,4 +429,108 @@ final class datenbestand_test extends \advanced_testcase {
         $this->assertSame(0, $this->count_attachment_files((int) $studentmessage->get('id')));
         $this->assertSame(1, $this->count_attachment_files((int) $othermessage->get('id')));
     }
+
+    // --- Issue #173: delete_for_user_in_activity (4th entry point) ---
+
+    /**
+     * AC (Issue #173): delete_for_user_in_activity removes the person's conversation
+     * and messages in exactly that activity; their data in another activity stays.
+     */
+    public function test_delete_for_user_in_activity_removes_only_that_activity(): void {
+        global $DB;
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $cmida = $this->create_activity($course);
+        $cmidb = $this->create_activity($course);
+        $conva = $this->seed_conversation($cmida, (int) $student->id);
+        $convb = $this->seed_conversation($cmidb, (int) $student->id);
+
+        datenbestand::delete_for_user_in_activity((int) $student->id, $cmida);
+
+        $this->assertEquals(0, $DB->count_records('local_ai_task_guide_conv', ['id' => $conva->get('id')]));
+        $this->assertEquals(0, $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conva->get('id')]));
+        $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $convb->get('id')]));
+        $this->assertEquals(2, $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $convb->get('id')]));
+    }
+
+    /**
+     * AC (Issue #173): delete_for_user_in_activity is idempotent — a second call
+     * on an already empty inventory does not fail.
+     */
+    public function test_delete_for_user_in_activity_is_idempotent(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $cmid = $this->create_activity($course);
+        $this->seed_conversation($cmid, (int) $student->id);
+
+        datenbestand::delete_for_user_in_activity((int) $student->id, $cmid);
+        datenbestand::delete_for_user_in_activity((int) $student->id, $cmid);
+
+        $this->assertTrue(true);
+    }
+
+    /**
+     * AC (Issue #173): delete_for_user_in_activity anonymizes Bildverständnis-Checks
+     * of that person in that activity rather than deleting them; checks in another
+     * activity are not touched.
+     */
+    public function test_delete_for_user_in_activity_anonymizes_imgcheck_in_scope(): void {
+        global $DB;
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $teacher = $generator->create_user();
+        $cmida = $this->create_activity($course);
+        $cmidb = $this->create_activity($course);
+        image_check::store_for_cmid($cmida, (int) $teacher->id, 'ta', '[]', 'ca', 'Diag A', '[]');
+        image_check::store_for_cmid($cmidb, (int) $teacher->id, 'tb', '[]', 'cb', 'Diag B', '[]');
+
+        datenbestand::delete_for_user_in_activity((int) $teacher->id, $cmida);
+
+        $checka = image_check::get_for_cmid($cmida);
+        $checkb = image_check::get_for_cmid($cmidb);
+        $this->assertNotNull($checka, 'Check in target activity must survive.');
+        $this->assertEquals(0, (int) $checka->get('userid'), 'Must be anonymized in target activity.');
+        $this->assertNotNull($checkb, 'Check in other activity must survive.');
+        $this->assertEquals((int) $teacher->id, (int) $checkb->get('userid'), 'Check in other activity must not be anonymized.');
+    }
+
+    /**
+     * AC (Issue #173): delete_for_user_in_activity removes only that person's
+     * Anhangablage files in that activity; files in another activity are untouched.
+     */
+    public function test_delete_for_user_in_activity_removes_attachment_files_in_scope(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $cmida = $this->create_activity($course);
+        $cmidb = $this->create_activity($course);
+        $msga = $this->seed_attached_message($cmida, (int) $student->id);
+        $msgb = $this->seed_attached_message($cmidb, (int) $student->id);
+        $this->assertSame(1, $this->count_attachment_files((int) $msga->get('id')));
+        $this->assertSame(1, $this->count_attachment_files((int) $msgb->get('id')));
+
+        datenbestand::delete_for_user_in_activity((int) $student->id, $cmida);
+
+        $this->assertSame(0, $this->count_attachment_files((int) $msga->get('id')));
+        $this->assertSame(1, $this->count_attachment_files((int) $msgb->get('id')));
+    }
+
+    /**
+     * AC (Issue #173): delete_for_user_in_activity deletes inside a (delegated) transaction.
+     */
+    public function test_delete_for_user_in_activity_deletes_in_a_transaction(): void {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $student = $generator->create_user();
+        $cmid = $this->create_activity($course);
+        $this->seed_conversation($cmid, (int) $student->id);
+
+        $this->assert_deletes_in_a_transaction(
+            static fn() => datenbestand::delete_for_user_in_activity((int) $student->id, $cmid),
+            'local_ai_task_guide_conv',
+            ['userid' => $student->id, 'cmid' => $cmid]
+        );
+    }
 }

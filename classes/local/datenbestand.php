@@ -26,21 +26,23 @@
 namespace local_ai_task_guide\local;
 
 /**
- * datenbestand: deletion contract for the three Moodle-owned owners of plugin data.
+ * datenbestand: deletion contract for the four Moodle-owned owners of plugin data.
  *
- * Exactly three entry points — activity, course, person — wired to the matching
- * Moodle core deletion events via {@see observers}. The module fires no events of
- * its own and writes no log entries: deletion is the consequence of a Moodle
- * action that is already logged. Every entry point is idempotent (safe to call
- * again on an already empty inventory) and deletes inside a delegated transaction.
+ * Four entry points — activity, course, person, person × activity — wired to the
+ * matching Moodle core deletion events via {@see observers} (first three) and the
+ * Privacy-API provider (all four). The module fires no events of its own and writes
+ * no log entries: deletion is the consequence of a Moodle action that is already
+ * logged. Every entry point is idempotent (safe to call again on an already empty
+ * inventory) and deletes inside a delegated transaction.
  *
  * Zuordnung: Aktivität → Aufgabenprofil, Aufgabenchats samt Nachrichten,
  * Unterrichts-Zusammenfassung, Bildverständnis-Check. Kurs → alle Aktivitäten des
  * Kurses plus die Kurseinstellung. Person → deren Aufgabenchats samt Nachrichten;
  * Bildverständnis-Checks dieser Person werden anonymisiert statt gelöscht, weil sie
- * zur Aufgabe gehören und nicht zur Person. Angehängte Dateien (Anhangablage,
- * Issue #114) werden mit den jeweiligen Nachrichten entfernt, sodass nach dem
- * Löschen keine Dateien im Filepool zurückbleiben.
+ * zur Aufgabe gehören und nicht zur Person. Person × Aktivität → wie Person, aber
+ * beschränkt auf genau diese Aktivität (Privacy-Scope). Angehängte Dateien
+ * (Anhangablage, Issue #114) werden mit den jeweiligen Nachrichten entfernt, sodass
+ * nach dem Löschen keine Dateien im Filepool zurückbleiben.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -102,6 +104,48 @@ class datenbestand {
             self::delete_for_activity((int) $cmid);
         }
         $DB->delete_records('local_ai_task_guide_course', ['courseid' => $courseid]);
+
+        $transaction->allow_commit();
+    }
+
+    /**
+     * Remove the plugin data that belongs to a person in exactly one activity.
+     *
+     * Fourth entry point (Issue #173): like {@see delete_for_user()} but scoped to a
+     * single activity, so a Privacy-API deletion approved only for activity A never
+     * touches the same person's chats in activity B. Idempotent and transactional.
+     *
+     * @param int $userid The user id.
+     * @param int $cmid  The course module id of the activity.
+     * @return void
+     */
+    public static function delete_for_user_in_activity(int $userid, int $cmid): void {
+        global $DB;
+
+        $transaction = $DB->start_delegated_transaction();
+
+        $conversations = $DB->get_records(
+            'local_ai_task_guide_conv',
+            ['userid' => $userid, 'cmid' => $cmid],
+            '',
+            'id, cmid'
+        );
+        if (!empty($conversations)) {
+            $convids = array_map('intval', array_keys($conversations));
+            $messageids = $DB->get_fieldset_select(
+                'local_ai_task_guide_msg',
+                'id',
+                'conversationid IN (' . implode(',', $convids) . ')'
+            );
+            anhangablage::delete_for_messages($cmid, $messageids);
+            [$insql, $inparams] = $DB->get_in_or_equal($convids, SQL_PARAMS_NAMED);
+            $DB->delete_records_select('local_ai_task_guide_msg', "conversationid {$insql}", $inparams);
+            $DB->delete_records('local_ai_task_guide_conv', ['userid' => $userid, 'cmid' => $cmid]);
+        }
+
+        $DB->set_field('local_ai_task_guide_imgcheck', 'userid', 0, ['userid' => $userid, 'cmid' => $cmid]);
+        $DB->set_field('local_ai_task_guide_imgcheck', 'revalidatedby', null, ['revalidatedby' => $userid, 'cmid' => $cmid]);
+        $DB->set_field('local_ai_task_guide_imgcheck', 'usermodified', 0, ['usermodified' => $userid, 'cmid' => $cmid]);
 
         $transaction->allow_commit();
     }
