@@ -188,4 +188,20 @@ class datenbestand {
 
         $transaction->allow_commit();
     }
+
+    /**
+     * Return the Bildverständnis-Check records that a person triggered in one activity.
+     *
+     * Read-only exit point for the Privacy provider export: gives the provider all
+     * image-check data for this person in this activity without it writing its own SQL.
+     *
+     * @param int $userid The user id.
+     * @param int $cmid   The course module id of the activity.
+     * @return \stdClass[] Image-check records, one per row; empty array if none exist.
+     */
+    public static function get_imagechecks_for_user_in_activity(int $userid, int $cmid): array {
+        global $DB;
+
+        return array_values($DB->get_records('local_ai_task_guide_imgcheck', ['cmid' => $cmid, 'userid' => $userid]));
+    }
 }

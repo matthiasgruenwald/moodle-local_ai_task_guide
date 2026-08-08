@@ -179,6 +179,7 @@ $string['plenumsphase_unlocked_notification'] = 'Plenumsphase ended. The Aufgabe
 $string['pluginname'] = 'AI Task Guide';
 
 
+$string['privacy:metadata:core_files'] = 'Attachment files (images and PDF pages) that a student sent to the Aufgabenbot are stored in the Moodle file system, linked to the message they belong to.';
 $string['privacy:metadata:external_location'] = 'Messages from Aufgabenbot conversations are sent to an external AI service for processing.';
 $string['privacy:metadata:external_location:message'] = 'The text content of the message sent to the AI service.';
 $string['privacy:metadata:local_ai_task_guide_conv'] = 'Information about a student\'s Aufgabenbot conversation for one activity.';

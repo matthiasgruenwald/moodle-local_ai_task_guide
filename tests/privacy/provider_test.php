@@ -37,6 +37,7 @@ use core_privacy\local\request\writer;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\image_check;
 use local_ai_task_guide\local\activity_context;
+use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\message;
 
 
@@ -107,14 +108,16 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     /**
-     * get_metadata() declares the conv and msg tables with their personal-data fields.
+     * get_metadata() declares the conv and msg tables with their personal-data fields,
+     * the Moodle file system (Issue #179), and the external AI service.
      */
     public function test_get_metadata(): void {
         $collection = new collection('local_ai_task_guide');
         $newcollection = provider::get_metadata($collection);
         $tables = $newcollection->get_collection();
 
-        $this->assertCount(7, $tables);
+        // 7 original entries + 1 core_files subsystem link (Issue #179).
+        $this->assertCount(8, $tables);
 
         $names = array_map(static fn ($table) => $table->get_name(), $tables);
         $this->assertContains('local_ai_task_guide_conv', $names);
@@ -124,6 +127,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertContains('local_ai_task_guide_summary', $names);
         $this->assertContains('local_ai_task_guide_course', $names);
         $this->assertContains('ki_service', $names);
+        $this->assertContains('core_files', $names);
 
         foreach ($tables as $table) {
             if ($table->get_name() === 'local_ai_task_guide_conv') {
@@ -370,6 +374,37 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame(message::SENDER_STUDENT, $data->messages[0]->sender);
         $this->assertSame('Wie löse ich Aufgabe 2?', $data->messages[0]->message);
         $this->assertSame(message::SENDER_BOT, $data->messages[1]->sender);
+    }
+
+    /**
+     * Issue #179 AC: export_user_data() exports the attachment file of a message
+     * stored in the Anhangablage — not just the text-column metadata.
+     */
+    public function test_export_user_data_includes_attachment_file(): void {
+        [, $cm] = $this->create_course_with_activity();
+        $student = $this->getDataGenerator()->create_user();
+        $cmcontext = \context_module::instance($cm->id);
+
+        $conv = conversation::get_or_create_for_cmid_and_user($cm->id, $student->id);
+        $msg = new message(0, (object) [
+            'conversationid' => $conv->get('id'),
+            'sender' => message::SENDER_STUDENT,
+            'message' => 'Schau mal',
+            'attachment' => '',
+            'attachmenttype' => message::ATTACHMENTTYPE_IMAGE,
+        ]);
+        $msg->create();
+        anhangablage::store(
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=',
+            $cmcontext,
+            (int) $msg->get('id')
+        );
+
+        $this->export_context_data_for_user($student->id, $cmcontext, 'local_ai_task_guide');
+
+        $subcontext = [get_string('pluginname', 'local_ai_task_guide')];
+        $files = writer::with_context($cmcontext)->get_files($subcontext);
+        $this->assertNotEmpty($files, 'The exported data must include the attachment file from the Anhangablage.');
     }
 
     /**

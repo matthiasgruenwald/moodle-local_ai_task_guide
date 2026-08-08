@@ -31,7 +31,10 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use local_ai_task_guide\conversation;
+use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\local\datenbestand;
+use local_ai_task_guide\local\lesevertrag;
 
 /**
  * Privacy provider for the KI-Aufgabenhilfe (Issue #49, #113).
@@ -130,6 +133,12 @@ class provider implements
             'privacy:metadata:local_ai_task_guide_course'
         );
 
+        $collection->add_subsystem_link(
+            'core_files',
+            [],
+            'privacy:metadata:core_files'
+        );
+
         $collection->add_external_location_link(
             'ki_service',
             [
@@ -216,16 +225,21 @@ class provider implements
     /**
      * Export personal data for the given approved_contextlist.
      *
+     * Messages are read via the Aufgabenchat-Lesevertrag (no own SQL for message data);
+     * image-check records are read via the Datenbestand read-exit (no own SQL for checks).
+     * Attachment files stored in the Moodle file system are exported alongside the
+     * message metadata that references them.
+     *
      * @param approved_contextlist $contextlist a list of contexts approved for export.
      */
     public static function export_user_data(approved_contextlist $contextlist): void {
-        global $DB;
-
         if ($contextlist->count() === 0) {
             return;
         }
 
         $user = $contextlist->get_user();
+        $userid = (int) $user->id;
+        $subcontext = [get_string('pluginname', 'local_ai_task_guide')];
 
         foreach ($contextlist->get_contexts() as $context) {
             if (!$context instanceof \context_module) {
@@ -233,28 +247,43 @@ class provider implements
             }
 
             $data = (object) [];
+            $cmid = (int) $context->instanceid;
 
-            $conv = $DB->get_record('local_ai_task_guide_conv', ['cmid' => $context->instanceid, 'userid' => $user->id]);
-            if ($conv) {
-                $messages = $DB->get_records('local_ai_task_guide_msg', ['conversationid' => $conv->id], 'timecreated ASC');
-                $data->conversation = (object) [
-                    'timecreated' => transform::datetime($conv->timecreated),
-                    'timemodified' => transform::datetime($conv->timemodified),
-                ];
-                $data->messages = array_values(array_map(static function ($message): \stdClass {
-                    return (object) [
-                        'sender' => $message->sender,
-                        'message' => $message->message,
-                        'attachment' => $message->attachment,
-                        'attachmenttype' => $message->attachmenttype,
-                        'timecreated' => transform::datetime($message->timecreated),
+            // Messages via Lesevertrag (requester === owner: no capability check needed).
+            $records = lesevertrag::get_message_records($cmid, $userid, $userid, $context);
+            if (!empty($records)) {
+                $conv = conversation::get_for_cmid_and_user($cmid, $userid);
+                if ($conv !== null) {
+                    $data->conversation = (object) [
+                        'timecreated' => transform::datetime((int) $conv->get('timecreated')),
+                        'timemodified' => transform::datetime((int) $conv->get('timemodified')),
                     ];
-                }, $messages));
+                }
+                $data->messages = [];
+                foreach ($records as $record) {
+                    $data->messages[] = (object) [
+                        'sender' => (string) $record->get('sender'),
+                        'message' => (string) $record->get('message'),
+                        'attachment' => (string) $record->get('attachment'),
+                        'attachmenttype' => (string) $record->get('attachmenttype'),
+                        'timecreated' => transform::datetime((int) $record->get('timecreated')),
+                    ];
+                    // Export the stored attachment file if one exists in the Anhangablage.
+                    if ((string) $record->get('attachmenttype') !== '') {
+                        writer::with_context($context)->export_area_files(
+                            $subcontext,
+                            anhangablage::COMPONENT,
+                            anhangablage::FILEAREA,
+                            (int) $record->get('id')
+                        );
+                    }
+                }
             }
 
-            $checks = $DB->get_records('local_ai_task_guide_imgcheck', ['cmid' => $context->instanceid, 'userid' => $user->id]);
+            // Image checks via the Datenbestand read-exit (no own SQL).
+            $checks = datenbestand::get_imagechecks_for_user_in_activity($userid, $cmid);
             if (!empty($checks)) {
-                $data->imagechecks = array_values(array_map(static function ($check): \stdClass {
+                $data->imagechecks = array_values(array_map(static function (\stdClass $check): \stdClass {
                     return (object) [
                         'diagnosis' => $check->diagnosis,
                         'suggestions' => $check->suggestions,
@@ -273,7 +302,7 @@ class provider implements
                 continue;
             }
 
-            writer::with_context($context)->export_data([get_string('pluginname', 'local_ai_task_guide')], $data);
+            writer::with_context($context)->export_data($subcontext, $data);
         }
     }
 
