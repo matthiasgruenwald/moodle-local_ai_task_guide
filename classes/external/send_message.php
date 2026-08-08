@@ -127,7 +127,14 @@ class send_message extends external_api {
         $profile = aufgabenbot::gate($cm, (int) $USER->id);
 
         ['studentmessage' => $studentmessage, 'botmessage' => $botmessage] = aufgabenchat_antwort::execute(
-            $cm, $context, $profile, (int) $USER->id, $message, $attachment, $attachmenttype, $contextlength
+            $cm,
+            $context,
+            $profile,
+            (int) $USER->id,
+            $message,
+            $attachment,
+            $attachmenttype,
+            $contextlength
         );
 
         return [

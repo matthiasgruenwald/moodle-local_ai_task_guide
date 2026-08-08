@@ -95,7 +95,9 @@ final class lesevertrag_test extends \advanced_testcase {
         return $msg;
     }
 
-    /** Minimal valid PNG data URI. */
+    /**
+     * Minimal valid PNG data URI.
+     */
     private function image_data_uri(): string {
         return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
     }
@@ -237,8 +239,11 @@ final class lesevertrag_test extends \advanced_testcase {
         $messages = lesevertrag::get_messages($cmid, $student->id, $student->id, $context);
 
         $this->assertCount(1, $messages);
-        $this->assertStringStartsWith('data:image/', $messages[0]['attachment'],
-            'Legacy text-column attachment must be returned as data URI');
+        $this->assertStringStartsWith(
+            'data:image/',
+            $messages[0]['attachment'],
+            'Legacy text-column attachment must be returned as data URI'
+        );
     }
 
     // --- AC: Vermerk bei ausgebliebener Antwort ---

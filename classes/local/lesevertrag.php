@@ -77,9 +77,9 @@ class lesevertrag {
         $orphaned = message::orphaned_flags($messages);
 
         return array_map(
-            static function (message $msg, bool $is_orphaned) use ($context): array {
+            static function (message $msg, bool $isOrphaned) use ($context): array {
                 $export = $msg->export($context);
-                $export['orphanednote'] = $is_orphaned
+                $export['orphanednote'] = $isOrphaned
                     ? get_string('aufgabenbot_orphanednote', 'local_ai_task_guide')
                     : '';
 

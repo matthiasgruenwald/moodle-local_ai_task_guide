@@ -87,7 +87,9 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         return $profile;
     }
 
-    /** Minimal valid PNG data URI. */
+    /**
+     * Minimal valid PNG data URI.
+     */
     private function image_data_uri(): string {
         return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
     }
@@ -178,7 +180,14 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->mock_ai_success('Das ist die KI-Antwort.');
 
         $result = aufgabenchat_antwort::execute(
-            $cm, $context, $profile, (int) $student->id, 'Meine Frage', '', '', conversation::DEFAULT_CONTEXT_LENGTH
+            $cm,
+            $context,
+            $profile,
+            (int) $student->id,
+            'Meine Frage',
+            '',
+            '',
+            conversation::DEFAULT_CONTEXT_LENGTH
         );
 
         $this->assertArrayHasKey('studentmessage', $result);
@@ -205,8 +214,13 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->mock_ai_success('Bildantwort.');
 
         $result = aufgabenchat_antwort::execute(
-            $cm, $context, $profile, (int) $student->id,
-            'Schau dir das an', $this->image_data_uri(), message::ATTACHMENTTYPE_IMAGE,
+            $cm,
+            $context,
+            $profile,
+            (int) $student->id,
+            'Schau dir das an',
+            $this->image_data_uri(),
+            message::ATTACHMENTTYPE_IMAGE,
             conversation::DEFAULT_CONTEXT_LENGTH
         );
 
@@ -227,7 +241,14 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->mock_ai_success('KI-Antwort gespeichert.');
 
         aufgabenchat_antwort::execute(
-            $cm, $context, $profile, (int) $student->id, 'Frage', '', '', conversation::DEFAULT_CONTEXT_LENGTH
+            $cm,
+            $context,
+            $profile,
+            (int) $student->id,
+            'Frage',
+            '',
+            '',
+            conversation::DEFAULT_CONTEXT_LENGTH
         );
 
         $conv = conversation::get_for_cmid_and_user($cm->id, (int) $student->id);
@@ -252,12 +273,26 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
 
         $this->mock_ai_success('Erste Antwort.');
         aufgabenchat_antwort::execute(
-            $cm, $context, $profile, (int) $student->id, 'Erste Frage', '', '', conversation::DEFAULT_CONTEXT_LENGTH
+            $cm,
+            $context,
+            $profile,
+            (int) $student->id,
+            'Erste Frage',
+            '',
+            '',
+            conversation::DEFAULT_CONTEXT_LENGTH
         );
 
         $this->mock_ai_success('Zweite Antwort.');
         aufgabenchat_antwort::execute(
-            $cm, $context, $profile, (int) $student->id, 'Zweite Frage', '', '', conversation::DEFAULT_CONTEXT_LENGTH
+            $cm,
+            $context,
+            $profile,
+            (int) $student->id,
+            'Zweite Frage',
+            '',
+            '',
+            conversation::DEFAULT_CONTEXT_LENGTH
         );
 
         $conv = conversation::get_for_cmid_and_user($cm->id, (int) $student->id);

@@ -243,7 +243,10 @@ if ($selectedtab === 'summary') {
         foreach ($groups as &$group) {
             if ((int) $group->user->id === $effectivestudentid) {
                 $group->messages = lesevertrag::get_message_records(
-                    $cmid, $effectivestudentid, (int) $USER->id, $context
+                    $cmid,
+                    $effectivestudentid,
+                    (int) $USER->id,
+                    $context
                 );
                 break;
             }

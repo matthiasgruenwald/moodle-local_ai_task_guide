@@ -506,12 +506,21 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $contextlist = new approved_contextlist($student, 'local_ai_task_guide', [\context_module::instance($cm1->id)->id]);
         provider::delete_data_for_user($contextlist);
 
-        $this->assertEquals(0, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1->get('id')]),
-            'Approved activity conversation must be removed.');
-        $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2->get('id')]),
-            'Non-approved activity conversation must survive.');
-        $this->assertEquals(2, $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv2->get('id')]),
-            'Non-approved activity messages must survive.');
+        $this->assertEquals(
+            0,
+            $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1->get('id')]),
+            'Approved activity conversation must be removed.'
+        );
+        $this->assertEquals(
+            1,
+            $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2->get('id')]),
+            'Non-approved activity conversation must survive.'
+        );
+        $this->assertEquals(
+            2,
+            $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv2->get('id')]),
+            'Non-approved activity messages must survive.'
+        );
     }
 
     /**
@@ -531,17 +540,32 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $conv2b = $this->create_conversation_with_messages($cm2->id, $student2->id);
 
         // Context = cm1 only.
-        $userlist = new approved_userlist(\context_module::instance($cm1->id), 'local_ai_task_guide',
-            [(int) $student1->id, (int) $student2->id]);
+        $userlist = new approved_userlist(
+            \context_module::instance($cm1->id),
+            'local_ai_task_guide',
+            [(int) $student1->id, (int) $student2->id]
+        );
         provider::delete_data_for_users($userlist);
 
-        $this->assertEquals(0, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1a->get('id')]),
-            'student1 conv in cm1 must be removed.');
-        $this->assertEquals(0, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1b->get('id')]),
-            'student2 conv in cm1 must be removed.');
-        $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2a->get('id')]),
-            'student1 conv in cm2 must survive.');
-        $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2b->get('id')]),
-            'student2 conv in cm2 must survive.');
+        $this->assertEquals(
+            0,
+            $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1a->get('id')]),
+            'student1 conv in cm1 must be removed.'
+        );
+        $this->assertEquals(
+            0,
+            $DB->count_records('local_ai_task_guide_conv', ['id' => $conv1b->get('id')]),
+            'student2 conv in cm1 must be removed.'
+        );
+        $this->assertEquals(
+            1,
+            $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2a->get('id')]),
+            'student1 conv in cm2 must survive.'
+        );
+        $this->assertEquals(
+            1,
+            $DB->count_records('local_ai_task_guide_conv', ['id' => $conv2b->get('id')]),
+            'student2 conv in cm2 must survive.'
+        );
     }
 }
