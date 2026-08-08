@@ -29,17 +29,14 @@
  */
 
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\local\cm_resolver;
 
 require_once(__DIR__ . '/../../config.php');
 
 $cmid   = required_param('cmid', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
 
-$cm = get_coursemodule_from_id(null, $cmid, 0, false, MUST_EXIST);
-$context = context_module::instance($cm->id);
-
-require_login($cm->course, false, $cm);
-require_capability('local/ai_task_guide:manageprofile', $context);
+[$cm, $context] = cm_resolver::resolve_for_page($cmid, 'local/ai_task_guide:manageprofile');
 
 $manageurl = new moodle_url('/local/ai_task_guide/manage_profile.php', ['cmid' => $cmid]);
 

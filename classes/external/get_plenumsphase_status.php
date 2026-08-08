@@ -24,13 +24,13 @@
 
 namespace local_ai_task_guide\external;
 
-use context_module;
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\local\cm_resolver;
 
 /**
  * get_plenumsphase_status: lets the Aufgabenbot widget poll for Plenumsphase lock/unlock changes.
@@ -71,12 +71,13 @@ class get_plenumsphase_status extends external_api {
     public static function execute(int $cmid): array {
         ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
 
-        $context = context_module::instance($cmid);
-        self::validate_context($context);
+        // cm_resolver::resolve() handles context validation (validate_context) in one place.
+        [, $context] = cm_resolver::resolve($cmid);
 
         // Issue #46 HITL finding: teachers with manageprofile/viewstudentchats
         // can chat with the bot (issue #22) and must be able to poll its lock
-        // status the same way students do.
+        // status the same way students do. can_use() is OR-logic across three
+        // capabilities — too complex for cm_resolver's single-capability parameter.
         if (!aufgabenbot::can_use($context)) {
             throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
         }
