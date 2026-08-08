@@ -54,7 +54,7 @@ jobs:
         run: git clone --depth 1 https://github.com/mebis-lp/moodle-local_ai_manager extra/local_ai_manager
 
       - name: Install Moodle + plugin
-        run: moodle-plugin-ci install --plugin ./plugin --extra-plugins-dir extra --db-host=127.0.0.1
+        run: moodle-plugin-ci install --plugin ./plugin --extra-plugins ./extra/local_ai_manager --db-host=127.0.0.1
         env:
           DB: ${{ matrix.database }}
           MOODLE_BRANCH: ${{ matrix.moodle-branch }}
