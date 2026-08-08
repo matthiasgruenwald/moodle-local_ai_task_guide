@@ -72,7 +72,7 @@
     that inflated the bubble height (block-in-flex auto-sizing edge case).
     Sparkle icon for bot messages is analogous to block_ai_chat's ai_chat_icon.
 }}
-<li class="aufgabenbot-message {{#isstudent}}aufgabenbot-message-student{{/isstudent}}{{#isbot}}aufgabenbot-message-bot{{/isbot}}"{{#loading}} data-region="aufgabenbot-loading"{{/loading}}>
+<div role="listitem" class="aufgabenbot-message {{#isstudent}}aufgabenbot-message-student{{/isstudent}}{{#isbot}}aufgabenbot-message-bot{{/isbot}}"{{#loading}} data-region="aufgabenbot-loading"{{/loading}}>
     <div class="aufgabenbot-message-content">
         {{#isbot}}<span class="aufgabenbot-message-icon" aria-hidden="true">✦</span>{{/isbot}}
         <div class="aufgabenbot-message-body">
@@ -100,4 +100,4 @@
         </a>
         {{/loading}}
     </div>
-</li>
+</div>
