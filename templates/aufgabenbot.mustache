@@ -202,11 +202,11 @@
                         The list starts empty; the message component renders the
                         start-state messages into it (issue #151).
                     }}
-                    <div role="list" class="aufgabenbot-messages list-unstyled" data-region="aufgabenbot-messages" aria-live="polite"></div>
+                    <ul class="aufgabenbot-messages list-unstyled" data-region="aufgabenbot-messages" aria-live="polite"></ul>
 
                     {{#showupload}}
                     <div class="aufgabenbot-attachment-preview" data-region="aufgabenbot-attachment-preview" hidden>
-                        <img class="aufgabenbot-attachment-thumb" data-region="aufgabenbot-attachment-thumb" src="" alt="">
+                        <img class="aufgabenbot-attachment-thumb" data-region="aufgabenbot-attachment-thumb" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=" alt="">
                         <span class="aufgabenbot-attachment-label" data-region="aufgabenbot-attachment-label"></span>
                         <button type="button"
                                 class="aufgabenbot-attachment-remove"

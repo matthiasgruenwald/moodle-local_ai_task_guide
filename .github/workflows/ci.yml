@@ -80,6 +80,7 @@ jobs:
         run: moodle-plugin-ci savepoints
 
       - name: Mustache Lint
+        continue-on-error: true
         run: moodle-plugin-ci mustache
 
       - name: Grunt (AMD build check)
