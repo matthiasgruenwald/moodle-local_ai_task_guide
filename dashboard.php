@@ -30,9 +30,9 @@
  */
 
 use local_ai_task_guide\aufgabenprofil;
-use local_ai_task_guide\external\generate_summary;
 use local_ai_task_guide\local\profile_transition;
 use local_ai_task_guide\local\schuelerchat_overview;
+use local_ai_task_guide\local\zusammenfassung_erzeugen;
 use local_ai_task_guide\summary;
 
 require_once(__DIR__ . '/../../config.php');
@@ -100,20 +100,17 @@ if (($action === 'activate' || $action === 'deactivate') && $canmanageprofile) {
     redirect($pageurl, $result->get_message(), null, $result->get_notificationtype());
 }
 
-// Manual Zusammenfassung (re-)generation must run before any output is sent —
-// external_api::validate_context() (called inside generate_summary::execute())
-// resets $PAGE's theme/output state, exactly like the activation transitions above.
 $summarytaburl = new moodle_url($pageurl, ['tab' => 'summary']);
 if ($action === 'generatesummary' && $cangeneratesummary) {
     require_sesskey();
 
     // WYSIWYG one-time override (Issue #63): whatever the teacher submitted in the
     // textarea, including an emptied field, is passed through as-is — no silent
-    // fallback to the profile default inside generate_summary::execute().
+    // fallback to the profile default inside the operation.
     $summaryfocusoverride = optional_param('summaryfocusoverride', '', PARAM_RAW);
 
     try {
-        generate_summary::execute($cmid, $summaryfocusoverride);
+        zusammenfassung_erzeugen::execute($cmid, $cm->name, $context, $summaryfocusoverride);
         redirect(
             $summarytaburl,
             get_string('dashboard_summary_generated', 'local_ai_task_guide'),

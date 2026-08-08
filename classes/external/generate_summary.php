@@ -28,13 +28,9 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use local_ai_task_guide\aufgabenprofil;
-use local_ai_task_guide\local\ai_result_guard;
 use local_ai_task_guide\local\cm_resolver;
-use local_ai_task_guide\local\schuelerchat_overview;
-use local_ai_task_guide\local\summary_builder;
+use local_ai_task_guide\local\zusammenfassung_erzeugen;
 use local_ai_task_guide\summary;
-use moodle_exception;
 
 /**
  * generate_summary: handles a manual Unterrichts-Zusammenfassung (re-)generation request.
@@ -95,80 +91,9 @@ class generate_summary extends external_api {
 
         require_capability('local/ai_task_guide:generatesummary', $context);
 
-        $groups = schuelerchat_overview::for_cmid($cmid);
-        if (empty($groups)) {
-            throw new moodle_exception('dashboard_summary_error_nochats', 'local_ai_task_guide');
-        }
-
-        $summaryfocus = self::resolve_effective_summaryfocus($cmid, $summaryfocusoverride);
-        $result = self::request_summary($cm->name, $groups, $context->id, $summaryfocus);
-
-        ai_result_guard::require_success($result, 'dashboard_summary_error_generic');
-
-        $summary = summary::store_for_cmid($cmid, $result->get_content(), $summaryfocus);
+        $summary = zusammenfassung_erzeugen::execute($cmid, $cm->name, $context, $summaryfocusoverride);
 
         return self::summary_to_external($summary);
-    }
-
-    /**
-     * Send the Zusammenfassung generation request through the `singleprompt` purpose.
-     *
-     * A single-shot, non-conversational generation — unlike the Aufgabenbot's
-     * ongoing chat ({@see send_message}), there is no history to maintain and
-     * `singleprompt` is local_ai_manager's canonical purpose for exactly this
-     * shape (see local_ai_manager devdocs "Using the local_ai_manager as AI
-     * backend plugin").
-     *
-     * @param string $activitytitle The activity's display title.
-     * @param \stdClass[] $groups Schuelerchat groups, see {@see schuelerchat_overview::for_cmid()}.
-     * @param int $contextid The Moodle context id of the activity.
-     * @param string $summaryfocus Zusammenfassungs-Schwerpunkt to weight the prompt with, or empty.
-     * @return \local_ai_manager\local\prompt_response The AI manager's response.
-     */
-    private static function request_summary(
-        string $activitytitle,
-        array $groups,
-        int $contextid,
-        string $summaryfocus
-    ): \local_ai_manager\local\prompt_response {
-        $prompt = summary_builder::build_prompt($activitytitle, $groups, $summaryfocus);
-
-        $aimanager = new \local_ai_manager\manager('singleprompt');
-
-        return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid);
-    }
-
-    /**
-     * Resolve the Zusammenfassungs-Schwerpunkt default persisted on the activity's
-     * Aufgabenprofil, if any.
-     *
-     * The persisted default is used when no per-run override is supplied.
-     * {@see resolve_effective_summaryfocus()} resolves a supplied override.
-     *
-     * @param int $cmid The course module id of the activity.
-     * @return string The Schwerpunkt text, or an empty string if none is configured.
-     */
-    private static function resolve_summaryfocus(int $cmid): string {
-        $profile = aufgabenprofil::get_for_cmid($cmid);
-
-        return $profile !== null ? (string) $profile->get('summaryfocus') : '';
-    }
-
-    /**
-     * Resolve the Zusammenfassungs-Schwerpunkt actually used for this generation run.
-     *
-     * A one-time override (Issue #63) always wins over the persisted profile
-     * default, WYSIWYG — an explicitly empty override means "no Schwerpunkt for
-     * this run", not a silent fallback to the default. Only a genuinely absent
-     * override (null) falls back to {@see resolve_summaryfocus()}. The persisted
-     * profile default itself is never modified by this resolution.
-     *
-     * @param int $cmid The course module id of the activity.
-     * @param string|null $override The submitted override, or null if none was given.
-     * @return string The Schwerpunkt text to use for this generation.
-     */
-    private static function resolve_effective_summaryfocus(int $cmid, ?string $override): string {
-        return $override ?? self::resolve_summaryfocus($cmid);
     }
 
     /**
