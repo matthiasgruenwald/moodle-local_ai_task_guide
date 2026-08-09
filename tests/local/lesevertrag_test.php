@@ -237,7 +237,9 @@ final class lesevertrag_test extends \advanced_testcase {
         $msg->create();
 
         // Migrate legacy text-column attachment to file API (as upgrade step would do).
+        ob_start();
         anhangablage::migrate_legacy_attachments();
+        ob_end_clean();
 
         $messages = lesevertrag::get_messages($cmid, $student->id, $student->id, $context);
 
