@@ -200,7 +200,8 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->assertArrayHasKey('botmessage', $result);
         $this->assertSame('student', $result['studentmessage']->get('sender'));
         $this->assertSame('bot', $result['botmessage']->get('sender'));
-        $this->assertSame('Das ist die KI-Antwort.', $result['botmessage']->get('message'));
+        // local_ai_manager formats the connector's raw content to HTML before returning it.
+        $this->assertSame("<p>Das ist die KI-Antwort.</p>\n", $result['botmessage']->get('message'));
 
         // Persistence: both messages exist in the DB.
         $conv = conversation::get_for_cmid_and_user($cm->id, (int) $student->id);
@@ -230,7 +231,8 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
             conversation::DEFAULT_CONTEXT_LENGTH
         );
 
-        $this->assertSame('Bildantwort.', $result['botmessage']->get('message'));
+        // local_ai_manager formats the connector's raw content to HTML before returning it.
+        $this->assertSame("<p>Bildantwort.</p>\n", $result['botmessage']->get('message'));
     }
 
     // --- Persistenz der Bot-Nachricht ---
@@ -263,7 +265,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
             'sender' => message::SENDER_BOT,
         ]);
         $this->assertCount(1, $botmessages);
-        $this->assertSame('KI-Antwort gespeichert.', reset($botmessages)->message);
+        $this->assertSame("<p>KI-Antwort gespeichert.</p>\n", reset($botmessages)->message);
     }
 
     // --- Verlauf im Folge-Aufruf ---

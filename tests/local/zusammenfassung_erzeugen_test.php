@@ -169,7 +169,8 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         $result = zusammenfassung_erzeugen::execute($cmid, 'Mathe-Aufgabe', $context);
 
         $this->assertInstanceOf(summary::class, $result);
-        $this->assertSame('Dies ist die Zusammenfassung.', $result->get('content'));
+        // local_ai_manager formats the connector's raw content to HTML before returning it.
+        $this->assertSame("<p>Dies ist die Zusammenfassung.</p>\n", $result->get('content'));
         $this->assertNotNull(summary::get_for_cmid($cmid), 'Summary must be persisted.');
     }
 
@@ -189,7 +190,7 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
 
         $result = zusammenfassung_erzeugen::execute($cmid, 'Mathe-Aufgabe', $context, 'Verständnisfehler');
 
-        $this->assertSame('Verständnisfehler', $result->get('summaryfocus'));
+        $this->assertSame('Verständnisfehler', $result->get('focus'));
     }
 
     /**
