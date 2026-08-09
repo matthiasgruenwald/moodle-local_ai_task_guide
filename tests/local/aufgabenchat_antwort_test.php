@@ -64,6 +64,9 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $context = \context_module::instance($cmid);
         $student = $gen->create_user();
         $gen->enrol_user($student->id, $course->id, 'student');
+        // execute() checks the local_ai_manager capability against $USER, not the userid
+        // parameter (production callers always pass $USER->id) — the test must match.
+        $this->setUser($student);
 
         return [$cm, $context, $student];
     }

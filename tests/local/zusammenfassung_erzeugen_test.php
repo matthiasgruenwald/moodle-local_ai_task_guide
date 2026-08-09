@@ -161,6 +161,8 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->add_student_message($cmid, (int) $student->id);
         $context = \context_module::instance($cmid);
+        // manager::perform_request() checks local_ai_manager:use against $USER.
+        $this->setUser($student);
 
         $this->mock_ai_success('Dies ist die Zusammenfassung.');
 
@@ -180,6 +182,8 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->add_student_message($cmid, (int) $student->id);
         $context = \context_module::instance($cmid);
+        // manager::perform_request() checks local_ai_manager:use against $USER.
+        $this->setUser($student);
 
         $this->mock_ai_success('Zusammenfassung mit Schwerpunkt.');
 
@@ -211,6 +215,8 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->add_student_message($cmid, (int) $student->id);
         $context = \context_module::instance($cmid);
+        // manager::perform_request() checks local_ai_manager:use against $USER.
+        $this->setUser($student);
 
         $this->mock_ai_failure(500, 'AI service unavailable');
 
