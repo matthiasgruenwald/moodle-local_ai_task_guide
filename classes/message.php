@@ -182,11 +182,15 @@ class message extends persistent {
     /**
      * Return all messages of a conversation, ordered chronologically.
      *
+     * `id` is a secondary sort key: `timecreated` has second resolution, so
+     * messages inserted within the same second (e.g. in tests) would otherwise
+     * sort in an unstable, DB-dependent order.
+     *
      * @param int $conversationid The conversation id.
      * @return self[] The messages, oldest first.
      */
     public static function get_for_conversation(int $conversationid): array {
-        return self::get_records(['conversationid' => $conversationid], 'timecreated', 'ASC');
+        return self::get_records(['conversationid' => $conversationid], 'timecreated, id', 'ASC');
     }
 
     /**
