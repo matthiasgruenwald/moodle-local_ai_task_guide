@@ -16,6 +16,7 @@ Stand: 2026-08-09 (Issue #181 abgeschlossen, CI komplett grün)
 | Mustache Lint | ✅ grün (continue-on-error) | Partielle Templates mit `<li>`-Wurzel sind standalone nicht validierbar (Moodle-Linter-Limitation) |
 | Grunt (AMD build) | ✅ grün | |
 | PHPUnit tests | ✅ grün | 598 Tests, beide DB-Treiber (mariadb + pgsql), `--coverage-text` aktiv |
+| Coverage Gate (Lines ≥ 80%) | ✅ grün | Einzeiler-`awk`-Check auf `phpunit-coverage.txt` (Output des PHPUnit-Schritts), direkt danach; kein neues Tool, kein Ratchet, nur Lines (Methods 68%/Classes 39% bewusst ausgeschlossen, siehe #181/#187) |
 | Secret Scan (gitleaks) | ✅ grün, Funktion verifiziert | Direkter CLI-Aufruf (`gitleaks detect --source=./plugin`), nicht die Action — `gitleaks/gitleaks-action` bietet keinen Pfad-Parameter und scannte sonst das leere Runner-Root statt `plugin/`. Funktionsnachweis auf Scratch-Branch: Dummy-Secret mit hoher Entropie (PEM-Private-Key-Marker) ließ den Step erwartungsgemäß fehlschlagen (`RuleID: private-key`, `leaks found: 1`); niedrig-entropische bzw. auf gitleaks' Default-Allowlist stehende Beispielwerte (AWS-Doku-Beispielkey, sequenzielle Zeichen) wurden dagegen korrekt ignoriert — kein False Positive. Branch danach gelöscht. |
 
 ## local_ai_manager als CI-Testabhängigkeit
@@ -44,10 +45,32 @@ Stand: 2026-08-09 (Issue #181 abgeschlossen, CI komplett grün)
 - Methods: 68.25% (144/211)
 - Classes: 39.13% (18/46)
 
-Enforcement (Schwellenwert im CI-Gate) ist Folge-Issue.
+Enforcement: siehe Coverage-Gate-Zeile oben (#187).
 
-## Offene Punkte (Out of Scope für #181)
+## PHPStan / statische Typanalyse (#187) — zurückgestellt
 
-- Coverage-Schwellenwert-Enforcement (nach Baseline-Messung)
-- PHPStan / statische Typanalyse
+Recherche (moodle-plugin-ci-Repo/Changelog, moodle-cs-Repo, Packagist):
+
+- **`moodle-plugin-ci` bietet keinen PHPStan-Schritt.** Kein `PHPStanCommand` in `src/Command/`,
+  keine Erwähnung in Changelog/Doku. Die `phpstan/*`-Einträge in `composer.lock` sind
+  Dev-Abhängigkeiten *anderer* Pakete im Dependency-Baum, nicht von moodle-plugin-ci selbst
+  genutzt.
+- **`moodle-cs` (der laufende `codechecker`-Schritt) ist reines PHP_CodeSniffer-Regelwerk**
+  (Coding-Style-Sniffs: Formatierung, Naming, Doc-Blocks). Keine Typanalyse, kein Overlap mit
+  PHPStan (das Typfehler, unerreichbaren Code, unsichere Nullability etc. prüft — andere
+  Fehlerklasse als Style).
+- Kein Overlap, also grundsätzlich echter Mehrwert denkbar. Aber: PHPStan braucht für Moodle-Code
+  Bootstrapping der Moodle-Classloader/-Aliase, sonst Falschmeldungen ohne Ende (unbekannte
+  Klassen/Globals). Es gibt kein offizielles moodlehq-Paket dafür. Die einzige gefundene Brücke
+  ist `micaherne/phpstan-moodle` (GitHub, Single-Maintainer, kein moodlehq-Projekt) — laut eigener
+  Doku primär ein Classloader-/Alias-Bootstrap, keine eigenen inhaltlichen Regeln. Einbindung
+  bräuchte ein `composer.json` im Plugin (aktuell keins vorhanden) plus Pfad auf den vollen
+  Moodle-Checkout, den `moodle-plugin-ci install` erst zur Laufzeit anlegt — kein Einzeiler, echte
+  Zusatzinfrastruktur.
+- **Entscheidung: zurückgestellt.** Kein etablierter, leichtgewichtiger Weg für Moodle-Plugins;
+  Mehrwert nicht klar genug gegenüber dem nötigen Aufwand. Bei Bedarf eigenes Ticket mit
+  `micaherne/phpstan-moodle`-Spike.
+
+## Offene Punkte (Out of Scope)
+
 - JS-Unit-Tests für AMD-Module

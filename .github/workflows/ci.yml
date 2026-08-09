@@ -90,7 +90,10 @@ jobs:
         run: moodle-plugin-ci grunt --max-lint-warnings 0
 
       - name: PHPUnit tests
-        run: moodle-plugin-ci phpunit --fail-on-warning --coverage-text
+        run: moodle-plugin-ci phpunit --fail-on-warning --coverage-text | tee phpunit-coverage.txt
+
+      - name: Coverage gate (lines >= 80%)
+        run: awk '/^ *Lines:/ { gsub("%","",$2); if ($2+0 < 80) { print "Line coverage " $2 "% is below the 80% gate"; exit 1 } print "Line coverage " $2 "% meets the 80% gate" }' phpunit-coverage.txt
 
       - name: Secret scan (gitleaks)
         run: |
