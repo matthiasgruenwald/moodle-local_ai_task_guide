@@ -231,8 +231,8 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
             conversation::DEFAULT_CONTEXT_LENGTH
         );
 
-        // local_ai_manager formats the connector's raw content to HTML before returning it.
-        $this->assertSame("<p>Bildantwort.</p>\n", $result['botmessage']->get('message'));
+        // The itt purpose returns output unmodified (no markdown-to-HTML), unlike chat.
+        $this->assertSame('Bildantwort.', $result['botmessage']->get('message'));
     }
 
     // --- Persistenz der Bot-Nachricht ---
