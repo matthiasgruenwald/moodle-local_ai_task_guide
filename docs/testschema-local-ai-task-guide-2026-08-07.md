@@ -16,7 +16,7 @@ Stand: 2026-08-09 (Issue #181 abgeschlossen, CI komplett grün)
 | Mustache Lint | ✅ grün (continue-on-error) | Partielle Templates mit `<li>`-Wurzel sind standalone nicht validierbar (Moodle-Linter-Limitation) |
 | Grunt (AMD build) | ✅ grün | |
 | PHPUnit tests | ✅ grün | 598 Tests, beide DB-Treiber (mariadb + pgsql), `--coverage-text` aktiv |
-| Secret Scan (gitleaks) | ✅ grün | Direkter CLI-Aufruf (`gitleaks detect --source=./plugin`), nicht die Action — `gitleaks/gitleaks-action` bietet keinen Pfad-Parameter und scannte sonst das leere Runner-Root statt `plugin/` |
+| Secret Scan (gitleaks) | ✅ grün, Funktion verifiziert | Direkter CLI-Aufruf (`gitleaks detect --source=./plugin`), nicht die Action — `gitleaks/gitleaks-action` bietet keinen Pfad-Parameter und scannte sonst das leere Runner-Root statt `plugin/`. Funktionsnachweis auf Scratch-Branch: Dummy-Secret mit hoher Entropie (PEM-Private-Key-Marker) ließ den Step erwartungsgemäß fehlschlagen (`RuleID: private-key`, `leaks found: 1`); niedrig-entropische bzw. auf gitleaks' Default-Allowlist stehende Beispielwerte (AWS-Doku-Beispielkey, sequenzielle Zeichen) wurden dagegen korrekt ignoriert — kein False Positive. Branch danach gelöscht. |
 
 ## local_ai_manager als CI-Testabhängigkeit
 
