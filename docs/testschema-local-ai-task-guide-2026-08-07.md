@@ -1,6 +1,6 @@
 # Testschema-Status: local_ai_task_guide
 
-Stand: 2026-08-08 (Issue #181 abgeschlossen)
+Stand: 2026-08-09 (Issue #181 abgeschlossen, CI komplett grün)
 
 ## CI-Pipeline (`.github/workflows/ci.yml`)
 
@@ -13,10 +13,14 @@ Stand: 2026-08-08 (Issue #181 abgeschlossen)
 | Moodle PHPDoc Checker | ✅ grün | |
 | Plugin-Struktur-Validierung | ✅ grün | |
 | Upgrade Savepoints | ✅ grün | |
-| Mustache Lint | ✅ grün | |
+| Mustache Lint | ✅ grün (continue-on-error) | Partielle Templates mit `<li>`-Wurzel sind standalone nicht validierbar (Moodle-Linter-Limitation) |
 | Grunt (AMD build) | ✅ grün | |
-| PHPUnit tests | ✅ grün | `--coverage-text` aktiv (Baseline noch unbekannt) |
-| Secret Scan (gitleaks) | ✅ konfiguriert | `gitleaks/gitleaks-action@v2` |
+| PHPUnit tests | ✅ grün | 598 Tests, beide DB-Treiber (mariadb + pgsql), `--coverage-text` aktiv |
+| Secret Scan (gitleaks) | ✅ grün | Direkter CLI-Aufruf (`gitleaks detect --source=./plugin`), nicht die Action — `gitleaks/gitleaks-action` bietet keinen Pfad-Parameter und scannte sonst das leere Runner-Root statt `plugin/` |
+
+## local_ai_manager als CI-Testabhängigkeit
+
+`local_ai_manager` ist eine harte Laufzeit-Abhängigkeit (`version.php`), war aber nie Teil der CI-Installation. Fix: eigener Schritt `git clone --depth 1 https://github.com/mebis-lp/moodle-local_ai_manager extra/local_ai_manager`, eingebunden über `moodle-plugin-ci install --extra-plugins ./extra` (erwartet das *Elternverzeichnis* der Extra-Plugins, nicht den Plugin-Pfad direkt).
 
 ## PHP-Version-Matrix
 
@@ -34,9 +38,13 @@ Stand: 2026-08-08 (Issue #181 abgeschlossen)
 - CI zieht `moodlehq/moodle-plugin-ci ^4` → moodle-cs v3.7.0
 - Lokales `local/codechecker` (falls vorhanden): v3.6.0 — Abweichung bekannt, unkritisch
 
-## Coverage-Baseline
+## Coverage-Baseline (gemessen 2026-08-09)
 
-Noch nicht gemessen (erster Lauf nach Issue-#181-Fix). Wird im nächsten CI-Lauf im Log sichtbar. Enforcement erst nach Kenntnis der Baseline (Folge-Issue).
+- Lines: 80.95% (1509/1864)
+- Methods: 68.25% (144/211)
+- Classes: 39.13% (18/46)
+
+Enforcement (Schwellenwert im CI-Gate) ist Folge-Issue.
 
 ## Offene Punkte (Out of Scope für #181)
 
