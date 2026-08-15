@@ -30,9 +30,10 @@ use local_ai_task_guide\local\anhangablage;
 use local_ai_task_guide\message;
 
 /**
- * Tests for {@see get_initial_state}.
+ * Tests for {@see get_initial_state} and {@see \local_ai_task_guide\local\aufgabenbot_fassade}.
  *
  * @covers \local_ai_task_guide\external\get_initial_state
+ * @covers \local_ai_task_guide\local\aufgabenbot_fassade
  */
 final class get_initial_state_test extends \advanced_testcase {
     /**

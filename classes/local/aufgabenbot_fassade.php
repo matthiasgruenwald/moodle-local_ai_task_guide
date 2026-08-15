@@ -1,0 +1,159 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Aufgabenbot-Fassade: tiefes Modul für den Aufgabenbot einer Aktivität für eine Person (Issue #193, Spec #188).
+ *
+ * @package    local_ai_task_guide
+ * @copyright  2026 Matthias Grünwald
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_ai_task_guide\local;
+
+use context_module;
+use core_external\external_multiple_structure;
+use core_external\external_single_structure;
+use core_external\external_value;
+use local_ai_task_guide\aufgabenbot;
+use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\conversation;
+use local_ai_task_guide\message;
+use local_ai_task_guide\message_limit;
+
+/**
+ * aufgabenbot_fassade: "der Aufgabenbot dieser Aktivität für diese Person".
+ *
+ * Analogous to {@see \block_ai_chat\manager}, which is block_ai_chat's deep
+ * module owning the AI chat context for one activity and one user. Resolves
+ * Course Module and module context via {@see cm_resolver::resolve()} once,
+ * calls {@see aufgabenbot::gate()} — the single access decision — and holds
+ * the returned Aufgabenprofil. All domain operations are methods on this
+ * class; external functions become thin adapters.
+ *
+ * @copyright 2026 Matthias Grünwald
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class aufgabenbot_fassade {
+    /** @var \cm_info The course module info. */
+    private \cm_info $cm;
+
+    /** @var context_module The validated module context. */
+    private context_module $context;
+
+    /** @var aufgabenprofil The active Aufgabenprofil returned by the gate. */
+    private aufgabenprofil $profile;
+
+    /** @var int The user id. */
+    private int $userid;
+
+    /**
+     * Construct the Fassade for one activity and one person.
+     *
+     * Resolves CM and context, then runs the access gate. Throws on any access
+     * failure — same exceptions as {@see aufgabenbot::gate()}.
+     *
+     * @param int $cmid   The course module id of the activity.
+     * @param int $userid The user id.
+     * @throws \required_capability_exception When the user lacks the use capability.
+     * @throws \moodle_exception              When there is no active profile or the activity is inaccessible.
+     */
+    public function __construct(int $cmid, int $userid) {
+        [$this->cm, $this->context] = cm_resolver::resolve($cmid);
+        $this->userid = $userid;
+        $this->profile = aufgabenbot::gate($this->cm, $userid);
+    }
+
+    /**
+     * Return the Aufgabenchat widget's full start state.
+     *
+     * Reads lock status, upload mode, daily usage, context-length default and
+     * the existing conversation messages via the Lesevertrag. Read-only: does
+     * not persist an elapsed auto-unlock.
+     *
+     * @return array The start state: identity, lock status, upload mode, daily
+     *               limit, context-length default and the existing messages.
+     */
+    public function startzustand(): array {
+        global $PAGE;
+
+        $title = trim((string) $this->profile->get('title'));
+        $hint = trim((string) $this->profile->get('opener'));
+
+        $locked = $this->profile->is_locked();
+        $lockeduntil = (int) $this->profile->get('lockeduntil');
+
+        $dailyusage = message_limit::get_usage($this->userid);
+
+        return [
+            'title'         => $title !== '' ? $title : get_string('aufgabenbot_defaulttitle', 'local_ai_task_guide'),
+            'iconurl'       => avatar_library::get_url(
+                trim((string) $this->profile->get('icon')),
+                $PAGE->get_renderer('core')
+            )->out(false),
+            'hint'          => $hint !== '' ? $hint : get_string('aufgabenbot_defaulthint', 'local_ai_task_guide'),
+            'locked'        => $locked,
+            'lockeduntil'   => $lockeduntil,
+            'uploadmode'    => (string) $this->profile->get('uploadmode'),
+            'dailyused'     => $dailyusage['used'],
+            'dailylimit'    => $dailyusage['limit'],
+            'contextlength' => conversation::DEFAULT_CONTEXT_LENGTH,
+            'messages'      => lesevertrag::get_messages(
+                (int) $this->cm->id,
+                $this->userid,
+                $this->userid,
+                $this->context
+            ),
+        ];
+    }
+
+    /**
+     * Describe the return structure of {@see startzustand()}.
+     *
+     * Lives here — next to the code that produces it — so the external
+     * function is only a thin adapter.
+     *
+     * @return external_single_structure
+     */
+    public static function startzustand_returns(): external_single_structure {
+        return new external_single_structure([
+            'title'         => new external_value(PARAM_RAW, 'Display title of the Aufgabenbot'),
+            'iconurl'       => new external_value(PARAM_RAW, 'URL of the resolved avatar image'),
+            'hint'          => new external_value(PARAM_RAW, 'Opener/hint line shown to students'),
+            'locked'        => new external_value(PARAM_BOOL, 'Whether the Plenumsphase currently locks the Aufgabenbot'),
+            'lockeduntil'   => new external_value(PARAM_INT, 'Unix timestamp of the auto-unlock, or 0 for none'),
+            'uploadmode'    => new external_value(PARAM_ALPHA, 'Upload mode: off, images or files'),
+            'dailyused'     => new external_value(PARAM_INT, 'Number of student messages sent today'),
+            'dailylimit'    => new external_value(PARAM_INT, 'Configured daily message limit'),
+            'contextlength' => new external_value(PARAM_INT, 'Default number of prior messages sent as context'),
+            // The reload projection extends the canonical message shape (issue #142)
+            // with exactly the read-time derived orphaned note (issue #169); the live
+            // send path returns the canonical structure unchanged.
+            'messages'      => new external_multiple_structure(
+                new external_single_structure(array_merge(
+                    message::export_structure()->keys,
+                    [
+                        'orphanednote' => new external_value(
+                            PARAM_RAW,
+                            'Localized note for an orphaned student message (no bot reply followed), empty for none'
+                        ),
+                    ]
+                )),
+                'Existing conversation messages'
+            ),
+        ]);
+    }
+}

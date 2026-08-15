@@ -246,22 +246,27 @@ final class message_limit_test extends \advanced_testcase {
     }
 
     /**
-     * The start-state webservice consumes the single model and carries no own
-     * counting query or limit fallback anymore (issue #143). The widget reads the
-     * daily limit exclusively via the start state and carries no message-limit
-     * consumption of its own (issue #151).
+     * The start-state logic consumes the single model — now via the Aufgabenbot-Fassade
+     * (Issue #193) — and carries no own counting query or limit fallback (issue #143).
+     * The widget reads the daily limit exclusively via the start state and carries no
+     * message-limit consumption of its own (issue #151).
      */
     public function test_the_start_state_webservice_consumes_the_single_model_and_the_widget_does_not(): void {
         global $CFG;
 
         $root = $CFG->dirroot . '/local/ai_task_guide/classes';
-        $path = 'external/get_initial_state.php';
-        $content = file_get_contents($root . '/' . $path);
 
-        $this->assertStringContainsString('message_limit::get_usage', $content, "{$path} does not consume the model");
-        $this->assertStringNotContainsString('count_records_sql(', $content, "{$path} carries its own counting query");
-        $this->assertStringNotContainsString('usergetmidnight(', $content, "{$path} computes its own midnight boundary");
-        $this->assertStringNotContainsString('?: 10', $content, "{$path} carries its own magic fallback default");
+        // Since Issue #193 the model call lives in the Fassade, not the external function.
+        $fassadepath = 'local/aufgabenbot_fassade.php';
+        $fassadecontent = file_get_contents($root . '/' . $fassadepath);
+        $this->assertStringContainsString(
+            'message_limit::get_usage',
+            $fassadecontent,
+            "{$fassadepath} does not consume the model"
+        );
+        $this->assertStringNotContainsString('count_records_sql(', $fassadecontent, "{$fassadepath} carries its own counting query");
+        $this->assertStringNotContainsString('usergetmidnight(', $fassadecontent, "{$fassadepath} computes its own midnight boundary");
+        $this->assertStringNotContainsString('?: 10', $fassadecontent, "{$fassadepath} carries its own magic fallback default");
 
         $widgetcontent = file_get_contents($root . '/output/aufgabenbot_widget.php');
         $this->assertStringNotContainsString('message_limit', $widgetcontent, 'widget consumes the message-limit model');
