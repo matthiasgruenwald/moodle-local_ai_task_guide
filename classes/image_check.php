@@ -28,7 +28,7 @@ use core\persistent;
 use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\activity_context_image;
-use local_ai_task_guide\local\ai_result_guard;
+use local_ai_task_guide\local\ki_anfrage;
 
 /**
  * image_check: one stored Bildverständnis-Check per activity.
@@ -113,11 +113,9 @@ class image_check extends persistent {
         $imghashes = self::compute_imghashes($activitycontext);
         $contexthash = self::compute_contexthash($texthash, $imghashes);
 
-        $result = self::request_diagnosis($activitycontext, $context->id);
+        $aitext = self::request_diagnosis($activitycontext, $context->id);
 
-        ai_result_guard::require_success($result, 'imagecheck_error_generic');
-
-        [$diagnosis, $suggestions] = self::parse_response($result->get_content());
+        [$diagnosis, $suggestions] = self::parse_response($aitext);
 
         return self::store_for_cmid(
             (int) $cm->id,
@@ -131,30 +129,34 @@ class image_check extends persistent {
     }
 
     /**
-     * Send the diagnosis request through local_ai_manager (moved unchanged from
-     * the generate_image_check external function, Issue #167).
+     * Send the diagnosis request through the KI-Naht.
+     *
+     * Uses `antwort_zu_bild` when at least one readable image exists, otherwise
+     * `einzelantwort` — exactly the behaviour the external function orchestrated before.
      *
      * @param activity_context $activitycontext The extracted activity context.
      * @param int $contextid The Moodle context id.
-     * @return \local_ai_manager\local\prompt_response
+     * @return string The AI's finished reply text.
+     * @throws \moodle_exception On AI failure.
      */
     private static function request_diagnosis(
         activity_context $activitycontext,
         int $contextid
-    ): \local_ai_manager\local\prompt_response {
+    ): string {
         $prompt = self::build_diagnosis_prompt($activitycontext);
         $readableimages = $activitycontext->readable_images();
 
         if (!empty($readableimages)) {
             $firstimage = reset($readableimages);
-            $aimanager = new \local_ai_manager\manager('itt');
-            return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid, [
-                'image' => $firstimage->datauri,
-            ]);
+            return \core\di::get(ki_anfrage::class)->antwort_zu_bild(
+                $prompt,
+                $firstimage->datauri,
+                $contextid,
+                'imagecheck_error_generic'
+            );
         }
 
-        $aimanager = new \local_ai_manager\manager('singleprompt');
-        return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid);
+        return \core\di::get(ki_anfrage::class)->einzelantwort($prompt, $contextid, 'imagecheck_error_generic');
     }
 
     /**

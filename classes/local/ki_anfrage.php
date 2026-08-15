@@ -127,7 +127,9 @@ class ki_anfrage {
     ): string {
         $aimanager = new \local_ai_manager\manager($purpose);
         $result = $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid, $options);
-        ai_result_guard::require_success($result, $erroridentifier);
+        if ($result->get_code() !== 200) {
+            throw new \moodle_exception($erroridentifier, 'local_ai_task_guide', '', null, $result->get_errormessage());
+        }
 
         return $result->get_content();
     }
