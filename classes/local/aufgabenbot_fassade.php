@@ -156,4 +156,57 @@ class aufgabenbot_fassade {
             ),
         ]);
     }
+
+    /**
+     * Send a student message and return the stored exchange (Issue #194, Spec #188).
+     *
+     * Applies the context-length rule — teachers holding `manageprofile` may
+     * pass a custom contextlength, students always get the default — then
+     * delegates to {@see aufgabenchat_antwort::execute()}.
+     *
+     * @param string $message        The student's message text (may be empty when attachment given).
+     * @param string $attachment     Attachment data URI, or empty string for none.
+     * @param string $attachmenttype Attachment type constant or empty string.
+     * @param int    $contextlength  Requested context length (honoured for teachers only).
+     * @return array{studentmessage: array, botmessage: array} Both exported messages.
+     * @throws \moodle_exception On lock, empty input, message too long, invalid attachment, or AI failure.
+     */
+    public function nachricht_senden(
+        string $message,
+        string $attachment,
+        string $attachmenttype,
+        int $contextlength
+    ): array {
+        $contextlength = has_capability('local/ai_task_guide:manageprofile', $this->context)
+            ? conversation::cap_context_length($contextlength)
+            : conversation::DEFAULT_CONTEXT_LENGTH;
+
+        ['studentmessage' => $studentmessage, 'botmessage' => $botmessage] = aufgabenchat_antwort::execute(
+            $this->cm,
+            $this->context,
+            $this->profile,
+            $this->userid,
+            $message,
+            $attachment,
+            $attachmenttype,
+            $contextlength
+        );
+
+        return [
+            'studentmessage' => $studentmessage->export(),
+            'botmessage'     => $botmessage->export($this->context),
+        ];
+    }
+
+    /**
+     * Describe the return structure of {@see nachricht_senden()}.
+     *
+     * @return external_single_structure
+     */
+    public static function nachricht_senden_returns(): external_single_structure {
+        return new external_single_structure([
+            'studentmessage' => message::export_structure(),
+            'botmessage'     => message::export_structure(),
+        ]);
+    }
 }

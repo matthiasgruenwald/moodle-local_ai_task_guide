@@ -45,6 +45,7 @@ require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
  * Tests for {@see send_message}.
  *
  * @covers \local_ai_task_guide\external\send_message
+ * @covers \local_ai_task_guide\local\aufgabenbot_fassade
  */
 final class send_message_test extends \advanced_testcase {
     /**
@@ -565,21 +566,26 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
-     * Issue #168: the send webservice references the context-length rules only —
-     * the teacher branch of execute() routes through the Gesprächsspeicher rule
-     * {@see conversation::cap_context_length()}, and no rule constant or cap
-     * implementation remains in the external layer (no rule duplicates).
+     * Issue #168 / #194: the context-length rule routes through the Gesprächsspeicher
+     * — since Issue #194 the call lives in aufgabenbot_fassade, not the external
+     * function, but no rule constants or cap implementation must appear in either
+     * external layer (no rule duplicates).
      */
     public function test_execute_references_the_context_length_rules_from_the_conversation_store(): void {
         global $CFG;
 
-        $content = file_get_contents($CFG->dirroot . '/local/ai_task_guide/classes/external/send_message.php');
+        $root = $CFG->dirroot . '/local/ai_task_guide/classes';
 
+        // The cap call now lives in the Fassade (Issue #194).
+        $fassadecontent = file_get_contents($root . '/local/aufgabenbot_fassade.php');
         $this->assertSame(
             1,
-            substr_count($content, 'conversation::cap_context_length('),
-            'execute() must apply the cap through the Gesprächsspeicher rule'
+            substr_count($fassadecontent, 'conversation::cap_context_length('),
+            'nachricht_senden() must apply the cap through the Gesprächsspeicher rule'
         );
+
+        // The external function must not carry its own implementation or constants.
+        $content = file_get_contents($root . '/external/send_message.php');
         $this->assertStringNotContainsString(
             'CONTEXT_LENGTH =',
             $content,

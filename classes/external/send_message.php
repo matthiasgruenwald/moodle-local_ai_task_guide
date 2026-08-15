@@ -28,11 +28,8 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\conversation;
-use local_ai_task_guide\local\aufgabenchat_antwort;
-use local_ai_task_guide\local\cm_resolver;
-use local_ai_task_guide\message;
+use local_ai_task_guide\local\aufgabenbot_fassade;
 
 /**
  * send_message: handles a single student -> Aufgabenbot text exchange.
@@ -70,22 +67,15 @@ class send_message extends external_api {
     /**
      * Send a text message to the Aufgabenbot and return its reply.
      *
-     * Enforces, in order: parameter validation/sanitizing, Moodle context
-     * validation (sesskey is checked by the AJAX/webservice layer for
-     * state-changing requests), the single {@see aufgabenbot::gate()} decision
-     * (capability — students hold `use`, teachers with `manageprofile`/
-     * `viewstudentchats` may also chat with the bot in their own role, issue
-     * #22/#46 — plus active profile and Moodle visibility/availability, "keine
-     * zweite Zugangsschiene", issue #149), non-empty/length-bounded input, and
-     * — for teachers — the context length capped into
-     * [1, {@see conversation::MAX_CONTEXT_LENGTH}] by the Gesprächsspeicher rule
-     * (issue #147/#168).
+     * Validates and sanitizes parameters, then delegates to
+     * {@see aufgabenbot_fassade::nachricht_senden()} which owns the access gate,
+     * the context-length rule and the domain operation.
      *
      * @param int $cmid The course module id of the activity.
      * @param string $message The text message to send.
      * @param string $attachment Optional attachment as a `data:<mimetype>;base64,...` URI, or '' for none.
-     * @param string $attachmenttype Optional attachment type ({@see message::ATTACHMENTTYPE_IMAGE} or
-     *                               {@see message::ATTACHMENTTYPE_PDF}), or '' for none.
+     * @param string $attachmenttype Optional attachment type ({@see \local_ai_task_guide\message::ATTACHMENTTYPE_IMAGE} or
+     *                               {@see \local_ai_task_guide\message::ATTACHMENTTYPE_PDF}), or '' for none.
      * @param int $contextlength Maximum number of prior messages sent as conversation context.
      * @return array The stored student message and the bot's reply.
      */
@@ -112,35 +102,8 @@ class send_message extends external_api {
             'contextlength' => $contextlength,
         ]);
 
-        $message = trim($message);
-        $attachment = trim($attachment);
-
-        [$cm, $context] = cm_resolver::resolve($cmid);
-
-        $contextlength = has_capability('local/ai_task_guide:manageprofile', $context)
-            ? conversation::cap_context_length($contextlength)
-            : conversation::DEFAULT_CONTEXT_LENGTH;
-
-        // The single "Aufgabenbot nutzbar?" gate (issue #149): capability, active
-        // profile and Moodle visibility in one decision that hands over the
-        // Aufgabenprofil — the previous defensive re-fetch is gone with it.
-        $profile = aufgabenbot::gate($cm, (int) $USER->id);
-
-        ['studentmessage' => $studentmessage, 'botmessage' => $botmessage] = aufgabenchat_antwort::execute(
-            $cm,
-            $context,
-            $profile,
-            (int) $USER->id,
-            $message,
-            $attachment,
-            $attachmenttype,
-            $contextlength
-        );
-
-        return [
-            'studentmessage' => $studentmessage->export(),
-            'botmessage' => $botmessage->export($context),
-        ];
+        return (new aufgabenbot_fassade($cmid, (int) $USER->id))
+            ->nachricht_senden(trim($message), trim($attachment), $attachmenttype, $contextlength);
     }
 
     /**
@@ -149,9 +112,6 @@ class send_message extends external_api {
      * @return external_single_structure the structure containing both stored messages
      */
     public static function execute_returns(): external_single_structure {
-        return new external_single_structure([
-            'studentmessage' => message::export_structure(),
-            'botmessage' => message::export_structure(),
-        ]);
+        return aufgabenbot_fassade::nachricht_senden_returns();
     }
 }
