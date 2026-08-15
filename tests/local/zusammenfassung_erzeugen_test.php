@@ -24,18 +24,13 @@
 
 namespace local_ai_task_guide\local;
 
-use aitool_chatgpt\connector;
-use aitool_chatgpt\instance;
-use GuzzleHttp\Psr7\Stream;
-use local_ai_manager\local\config_manager;
-use local_ai_manager\local\connector_factory;
-use local_ai_manager\local\prompt_response;
-use local_ai_manager\local\request_response;
-use local_ai_manager\local\usage;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\fixtures\ki_anfrage_fake;
 use local_ai_task_guide\message;
 use local_ai_task_guide\summary;
+
+require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
 
 /**
  * Tests for {@see zusammenfassung_erzeugen}.
@@ -81,73 +76,13 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
     }
 
     /**
-     * Wire a successful AI response (after local_ai_manager's mock pattern from image_check_test).
+     * Register ki_anfrage_fake for the given responses.
      *
-     * @param string $content The AI content to return.
+     * @param string[] $responses Responses to return in order.
+     * @param bool     $shouldfail When true, every operation throws.
      */
-    private function mock_ai_success(string $content): void {
-        $promptresponse = prompt_response::create_from_result('gpt-4o', new usage(50.0, 30.0, 20.0), $content);
-        $this->mock_ai_manager(
-            request_response::create_from_result(new Stream(fopen('php://temp', 'r+'))),
-            $promptresponse
-        );
-    }
-
-    /**
-     * Wire a failing AI response.
-     *
-     * @param int    $code         HTTP-level error code.
-     * @param string $errormessage Error message.
-     */
-    private function mock_ai_failure(int $code, string $errormessage): void {
-        $this->mock_ai_manager(request_response::create_from_error($code, $errormessage, ''), null);
-    }
-
-    /**
-     * Set up the local_ai_manager mock stack (after image_check_test's mock_ai_manager).
-     *
-     * @param request_response|null  $requestresponse
-     * @param prompt_response|null   $promptresponse
-     */
-    private function mock_ai_manager(?request_response $requestresponse, ?prompt_response $promptresponse): void {
-        global $DB;
-        set_config('restricttenants', false, 'local_ai_manager');
-        \core\di::get(config_manager::class)->set_config('tenantenabled', '1');
-        $roleid = $DB->get_field('role', 'id', ['shortname' => 'user']);
-        assign_capability('local/ai_manager:use', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
-
-        $instancemock = $this->getMockBuilder(instance::class)
-            ->onlyMethods(['is_enabled'])
-            ->getMock();
-        $instancemock->method('is_enabled')->willReturn(true);
-        $instancemock->set_connector('chatgpt');
-        $instancemock->set_model('gpt-4o');
-
-        $connectormock = $this->getMockBuilder(connector::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $connectormock->method('get_prompt_data')->willReturn([]);
-        $connectormock->method('get_instance')->willReturn($instancemock);
-        $connectormock->method('get_models_by_purpose')->willReturn(['singleprompt' => ['gpt-4o']]);
-        $connectormock->method('allowed_mimetypes')->willReturn([]);
-        if ($requestresponse !== null) {
-            $connectormock->method('make_request')->willReturn($requestresponse);
-        }
-        if ($promptresponse !== null) {
-            $connectormock->method('execute_prompt_completion')->willReturn($promptresponse);
-        }
-
-        $factorymock = $this->getMockBuilder(connector_factory::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $factorymock->method('get_connector_by_purpose')->willReturn($connectormock);
-        $factorymock->method('get_connector_by_connectorname')->willReturn($connectormock);
-        $factorymock->method('get_connector_instance_by_purpose')->willReturn($instancemock);
-        $factorymock->method('get_purpose_by_purpose_string')->willReturnCallback(
-            static fn(string $purpose) => new \aipurpose_singleprompt\purpose()
-        );
-
-        \core\di::set(connector_factory::class, $factorymock);
+    private function set_fake(array $responses = [], bool $shouldfail = false): void {
+        \core\di::set(ki_anfrage::class, new ki_anfrage_fake($responses, $shouldfail));
     }
 
     // --- KI-Mock-Tests ---
@@ -164,13 +99,12 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         // manager::perform_request() checks local_ai_manager:use against $USER.
         $this->setUser($student);
 
-        $this->mock_ai_success('Dies ist die Zusammenfassung.');
+        $this->set_fake(['Dies ist die Zusammenfassung.']);
 
         $result = zusammenfassung_erzeugen::execute($cmid, 'Mathe-Aufgabe', $context);
 
         $this->assertInstanceOf(summary::class, $result);
-        // local_ai_manager formats the connector's raw content to HTML before returning it.
-        $this->assertSame("<p>Dies ist die Zusammenfassung.</p>\n", $result->get('content'));
+        $this->assertSame('Dies ist die Zusammenfassung.', $result->get('content'));
         $this->assertNotNull(summary::get_for_cmid($cmid), 'Summary must be persisted.');
     }
 
@@ -186,7 +120,7 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         // manager::perform_request() checks local_ai_manager:use against $USER.
         $this->setUser($student);
 
-        $this->mock_ai_success('Zusammenfassung mit Schwerpunkt.');
+        $this->set_fake(['Zusammenfassung mit Schwerpunkt.']);
 
         $result = zusammenfassung_erzeugen::execute($cmid, 'Mathe-Aufgabe', $context, 'Verständnisfehler');
 
@@ -219,7 +153,7 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         // manager::perform_request() checks local_ai_manager:use against $USER.
         $this->setUser($student);
 
-        $this->mock_ai_failure(500, 'AI service unavailable');
+        $this->set_fake(shouldfail: true);
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessageMatches(

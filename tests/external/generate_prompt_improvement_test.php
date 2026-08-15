@@ -33,15 +33,11 @@
 
 namespace local_ai_task_guide\external;
 
-use aitool_chatgpt\connector;
-use aitool_chatgpt\instance;
-use GuzzleHttp\Psr7\Stream;
-use local_ai_manager\local\config_manager;
-use local_ai_manager\local\connector_factory;
-use local_ai_manager\local\prompt_response;
-use local_ai_manager\local\request_response;
-use local_ai_manager\local\usage;
 use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\fixtures\ki_anfrage_fake;
+use local_ai_task_guide\local\ki_anfrage;
+
+require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
 
 /**
  * Tests for {@see generate_prompt_improvement}.
@@ -103,65 +99,13 @@ final class generate_prompt_improvement_test extends \advanced_testcase {
     }
 
     /**
-     * Replace the AI manager's connector stack by mocks so the `singleprompt`
-     * round trip returns the prepared responses without any real AI call —
-     * prior art: local_ai_manager's manager_test.
+     * Register ki_anfrage_fake for the given responses.
      *
-     * @param request_response|null $requestresponse What the mocked connector's make_request returns.
-     * @param prompt_response|null $promptresponse What the mocked connector's execute_prompt_completion returns.
+     * @param string[] $responses Responses to return in order.
+     * @param bool     $shouldfail When true, every operation throws.
      */
-    private function mock_ai_manager(?request_response $requestresponse, ?prompt_response $promptresponse): void {
-        set_config('restricttenants', false, 'local_ai_manager');
-        \core\di::get(config_manager::class)->set_config('tenantenabled', '1');
-
-        $instancemock = $this->getMockBuilder(instance::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $instancemock->method('is_enabled')->willReturn(true);
-        $instancemock->method('get_connector')->willReturn('chatgpt');
-        $instancemock->method('get_model')->willReturn('gpt-4o');
-
-        $connectormock = $this->getMockBuilder(connector::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $connectormock->method('get_prompt_data')->willReturn([]);
-        $connectormock->method('get_instance')->willReturn($instancemock);
-        if ($requestresponse !== null) {
-            $connectormock->method('make_request')->willReturn($requestresponse);
-        }
-        if ($promptresponse !== null) {
-            $connectormock->method('execute_prompt_completion')->willReturn($promptresponse);
-        }
-
-        $factorymock = $this->getMockBuilder(connector_factory::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $factorymock->method('get_connector_by_purpose')->willReturn($connectormock);
-        $factorymock->method('get_connector_instance_by_purpose')->willReturn($instancemock);
-        $factorymock->method('get_purpose_by_purpose_string')->willReturn(new \aipurpose_singleprompt\purpose());
-
-        \core\di::set(connector_factory::class, $factorymock);
-    }
-
-    /**
-     * Prepare a successful AI round trip returning the given content.
-     *
-     * @param string $content The raw AI response content.
-     */
-    private function mock_ai_success(string $content): void {
-        $promptresponse = prompt_response::create_from_result('gpt-4o', new usage(50.0, 30.0, 20.0), $content);
-
-        $this->mock_ai_manager(request_response::create_from_result(new Stream(fopen('php://temp', 'r+'))), $promptresponse);
-    }
-
-    /**
-     * Prepare a failing AI round trip on the transport level.
-     *
-     * @param int $code The HTTP status code of the failure.
-     * @param string $errormessage The error message of the failure.
-     */
-    private function mock_ai_failure(int $code, string $errormessage): void {
-        $this->mock_ai_manager(request_response::create_from_error($code, $errormessage, ''), null);
+    private function set_fake(array $responses = [], bool $shouldfail = false): void {
+        \core\di::set(ki_anfrage::class, new ki_anfrage_fake($responses, $shouldfail));
     }
 
     /**
@@ -218,7 +162,7 @@ final class generate_prompt_improvement_test extends \advanced_testcase {
         [$course, $cmid] = $this->create_course_with_activity();
         $this->create_profile($cmid, 'Hilf bei Bruchrechnen.');
         $this->enrol_and_login($course, 'editingteacher');
-        $this->mock_ai_success('Du bist ein Mathematik-Tutor. Erkläre Bruchrechnen Schritt für Schritt.');
+        $this->set_fake(['Du bist ein Mathematik-Tutor. Erkläre Bruchrechnen Schritt für Schritt.']);
 
         $result = generate_prompt_improvement::execute($cmid);
 
@@ -235,7 +179,7 @@ final class generate_prompt_improvement_test extends \advanced_testcase {
         [$course, $cmid] = $this->create_course_with_activity();
         $this->create_profile($cmid, 'Hilf bei Bruchrechnen.');
         $this->enrol_and_login($course, 'editingteacher');
-        $this->mock_ai_success('<p>Du bist ein <strong>Mathematik-Tutor</strong>.</p>');
+        $this->set_fake(['<p>Du bist ein <strong>Mathematik-Tutor</strong>.</p>']);
 
         $result = generate_prompt_improvement::execute($cmid);
 
@@ -251,17 +195,12 @@ final class generate_prompt_improvement_test extends \advanced_testcase {
         [$course, $cmid] = $this->create_course_with_activity();
         $this->create_profile($cmid, 'Hilf bei Bruchrechnen.');
         $this->enrol_and_login($course, 'editingteacher');
-        $this->mock_ai_failure(500, 'AI backend unavailable');
+        $this->set_fake(shouldfail: true);
 
-        try {
-            generate_prompt_improvement::execute($cmid);
-            $this->fail('Expected the AI error to propagate as an API error.');
-        } catch (\moodle_exception $e) {
-            $this->assertStringContainsString(
-                get_string('improve_prompt_error_generic', 'local_ai_task_guide'),
-                $e->getMessage()
-            );
-            $this->assertSame('AI backend unavailable', $e->debuginfo);
-        }
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('improve_prompt_error_generic', 'local_ai_task_guide'), '/') . '/'
+        );
+        generate_prompt_improvement::execute($cmid);
     }
 }

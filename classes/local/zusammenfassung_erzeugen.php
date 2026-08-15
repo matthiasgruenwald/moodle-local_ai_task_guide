@@ -71,12 +71,9 @@ class zusammenfassung_erzeugen {
         $summaryfocus = self::resolve_effective_summaryfocus($cmid, $summaryfocusoverride);
 
         $prompt = summary_builder::build_prompt($activityname, $groups, $summaryfocus);
-        $aimanager = new \local_ai_manager\manager('singleprompt');
-        $result = $aimanager->perform_request($prompt, 'local_ai_task_guide', $context->id);
+        $aitext = \core\di::get(ki_anfrage::class)->einzelantwort($prompt, $context->id, 'dashboard_summary_error_generic');
 
-        ai_result_guard::require_success($result, 'dashboard_summary_error_generic');
-
-        return summary::store_for_cmid($cmid, $result->get_content(), $summaryfocus);
+        return summary::store_for_cmid($cmid, $aitext, $summaryfocus);
     }
 
     /**

@@ -36,8 +36,12 @@ namespace local_ai_task_guide\external;
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\fixtures\ki_anfrage_fake;
+use local_ai_task_guide\local\ki_anfrage;
 use local_ai_task_guide\message;
 use local_ai_task_guide\summary;
+
+require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
 
 
 /**
@@ -52,6 +56,7 @@ final class generate_summary_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        \core\di::set(ki_anfrage::class, new ki_anfrage_fake(array_fill(0, 5, 'KI-Zusammenfassung.')));
     }
 
     /**
@@ -188,20 +193,8 @@ final class generate_summary_test extends \advanced_testcase {
 
         $this->enrol_and_login($course, 'teacher');
 
-        // Past the capability/chats gates, the request reaches the AI round trip and
-        // fails there (local_ai_manager isn't configured in this test) — any
-        // exception other than a capability rejection proves the gates let the
-        // request through (the AI round trip itself is out of scope, see the class
-        // doc comment).
-        try {
-            generate_summary::execute($cmid, 'Abweichender Override');
-            $this->fail('Expected an exception from the (unconfigured) AI round trip.');
-        } catch (\required_capability_exception $e) {
-            $this->fail('Teacher without editing rights must not be blocked by a capability error.');
-        } catch (\moodle_exception $e) {
-            // Expected: the unconfigured AI round trip fails past the gates.
-            $this->assertNotEmpty($e->getMessage());
-        }
+        // Past the capability/chats gates, the fake AI succeeds — no exception expected.
+        generate_summary::execute($cmid, 'Abweichender Override');
 
         $reloaded = new aufgabenprofil($profile->get('id'));
         $this->assertSame('Default-Schwerpunkt', $reloaded->get('summaryfocus'));

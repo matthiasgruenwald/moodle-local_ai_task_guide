@@ -30,8 +30,8 @@ use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\local\activity_context_extractor;
-use local_ai_task_guide\local\ai_result_guard;
 use local_ai_task_guide\local\cm_resolver;
+use local_ai_task_guide\local\ki_anfrage;
 use local_ai_task_guide\local\prompt_builder;
 use moodle_exception;
 
@@ -84,39 +84,32 @@ class generate_prompt_improvement extends external_api {
             throw new moodle_exception('improve_prompt_error_noprompt', 'local_ai_task_guide');
         }
 
-        $result = self::request_improvement($cm, $context->id, $currentprompt);
-
-        ai_result_guard::require_success($result, 'improve_prompt_error_generic');
+        $aitext = self::request_improvement($cm, $context->id, $currentprompt);
 
         return [
             'originalprompt' => $currentprompt,
-            'improvedprompt' => prompt_builder::sanitize_improvement_response($result->get_content()),
+            'improvedprompt' => prompt_builder::sanitize_improvement_response($aitext),
         ];
     }
 
     /**
      * Send the improvement generation request through the `singleprompt` purpose.
      *
-     * A single-shot, non-conversational generation — the canonical
-     * local_ai_manager purpose for this shape, mirroring
-     * {@see \local_ai_task_guide\external\generate_summary::execute()}.
-     *
      * @param \cm_info $cm The course module info object.
      * @param int $contextid The Moodle context id of the activity.
      * @param string $currentprompt The current Aufgabenprompt to improve.
-     * @return \local_ai_manager\local\prompt_response The AI manager's response.
+     * @return string The AI's finished reply text.
+     * @throws \moodle_exception On AI failure.
      */
     private static function request_improvement(
         \cm_info $cm,
         int $contextid,
         string $currentprompt
-    ): \local_ai_manager\local\prompt_response {
+    ): string {
         $activitycontext = activity_context_extractor::extract($cm);
         $prompt = prompt_builder::build_improvement_prompt($activitycontext, $currentprompt);
 
-        $aimanager = new \local_ai_manager\manager('singleprompt');
-
-        return $aimanager->perform_request($prompt, 'local_ai_task_guide', $contextid);
+        return \core\di::get(ki_anfrage::class)->einzelantwort($prompt, $contextid, 'improve_prompt_error_generic');
     }
 
     /**
