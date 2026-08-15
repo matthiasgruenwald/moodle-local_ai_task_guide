@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architektur-Review — local_ai_task_guide</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({startOnLoad: true, theme: 'base', themeVariables: {
+    primaryColor: '#1e293b', primaryTextColor: '#e2e8f0', primaryBorderColor: '#475569',
+    lineColor: '#64748b', secondaryColor: '#0f172a', tertiaryColor: '#0f172a',
+    fontSize: '13px', fontFamily: 'ui-monospace, monospace'
+  }});
+</script>
+<style>
+  body { background:#0b1120; }
+  .card-shadow { box-shadow: 0 0 0 1px rgba(148,163,184,.15), 0 20px 40px -20px rgba(0,0,0,.8); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .mermaid { background:#0f172a; border-radius:.75rem; padding:1rem; overflow-x:auto; }
+  .box { border:1px solid #334155; border-radius:.5rem; padding:.45rem .6rem; font-size:.7rem;
+         font-family:ui-monospace,monospace; background:#0f172a; color:#cbd5e1; }
+  .box-hot { border-color:#b91c1c; background:#450a0a; color:#fecaca; }
+  .box-deep { border-color:#15803d; background:#052e16; color:#bbf7d0; }
+  .box-thin { border-color:#a16207; background:#422006; color:#fde68a; border-style:dashed; }
+  .scrollx { overflow-x:auto; }
+</style>
+</head>
+<body class="text-slate-300 antialiased">
+
+<header class="max-w-6xl mx-auto px-6 pt-16 pb-10">
+  <p class="mono text-xs uppercase tracking-[0.25em] text-sky-400 mb-4">Architektur-Review · Tiefe Module &amp; saubere Nähte</p>
+  <h1 class="text-4xl md:text-5xl font-semibold text-slate-100 leading-tight">local_ai_task_guide</h1>
+  <p class="mt-5 max-w-3xl text-slate-400 leading-relaxed">
+    Fokus laut Auftrag: <span class="text-slate-200">tiefe Module mit sauberen Nahtstellen</span>,
+    Wartbarkeit, und <span class="text-slate-200">Codenähe zu <span class="mono">block_ai_chat</span></span>.
+    Vokabular: <span class="mono text-sky-400">CONTEXT.md</span> für die Domäne (Aufgabenbot, Aufgabenprofil,
+    Aufgabenchat, Lesevertrag, Aktivitätskontext), <span class="mono text-sky-400">/codebase-design</span> für
+    die Architektur (Modul, Interface, Tiefe, Naht, Adapter, Hebel, Lokalität).
+  </p>
+  <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+    <div class="rounded-lg border border-slate-800 p-4"><div class="text-2xl text-slate-100 font-semibold">4</div><div class="text-slate-500 text-xs mt-1">Vertiefungs-Kandidaten</div></div>
+    <div class="rounded-lg border border-slate-800 p-4"><div class="text-2xl text-slate-100 font-semibold">6</div><div class="text-slate-500 text-xs mt-1">Aufrufstellen <span class="mono">new ai_manager()</span></div></div>
+    <div class="rounded-lg border border-slate-800 p-4"><div class="text-2xl text-slate-100 font-semibold">6</div><div class="text-slate-500 text-xs mt-1">external-Klassen ohne Fassade</div></div>
+    <div class="rounded-lg border border-slate-800 p-4"><div class="text-2xl text-slate-100 font-semibold">788</div><div class="text-slate-500 text-xs mt-1">Zeilen in <span class="mono">block_ai_chat\manager</span></div></div>
+  </div>
+</header>
+
+<!-- ============ Referenzrahmen ============ -->
+<section class="max-w-6xl mx-auto px-6 pb-14">
+  <div class="rounded-2xl border border-slate-800 bg-slate-900/40 p-7 card-shadow">
+    <h2 class="text-xl text-slate-100 font-semibold mb-2">Referenzrahmen: wie <span class="mono">block_ai_chat</span> schneidet</h2>
+    <p class="text-slate-400 text-sm leading-relaxed max-w-3xl mb-6">
+      <span class="mono">block_ai_chat</span> hat <em>ein</em> tiefes Modul, <span class="mono">classes/manager.php</span> (788 Z.),
+      konstruiert mit <span class="mono">(contextid, component)</span>. Jede external-Funktion ist eine 3-Zeilen-Schale:
+      <span class="mono">request_ai.php:92-93</span> macht <span class="mono">new manager(...)</span> → <span class="mono">-&gt;request_ai(...)</span>,
+      und <span class="mono">execute_returns()</span> gibt schlicht <span class="mono">manager::get_update_structure()</span> zurück
+      (<span class="mono">request_ai.php:102</span>). Der Rückgabevertrag lebt <em>neben</em> dem Code, der ihn erzeugt — das ist Lokalität.
+      Unser Plugin hat diese Fassade nicht; jede external-Klasse baut die Komposition selbst.
+    </p>
+    <div class="grid md:grid-cols-2 gap-5">
+      <div>
+        <div class="text-xs uppercase tracking-widest text-emerald-400 mb-2 mono">block_ai_chat</div>
+        <div class="mermaid">
+flowchart TD
+  E1["external/request_ai"] --> M["manager<br/>(contextid, component)"]
+  E2["external/get_messages"] --> M
+  E3["external/get_initial_state"] --> M
+  E4["external/delete_conversation"] --> M
+  M --> AI["local_ai_manager"]
+  M --> LOG["request_log"]
+        </div>
+      </div>
+      <div>
+        <div class="text-xs uppercase tracking-widest text-amber-400 mb-2 mono">local_ai_task_guide (heute)</div>
+        <div class="mermaid">
+flowchart TD
+  A1["external/send_message"] --> R["cm_resolver"]
+  A1 --> G["aufgabenbot::gate"]
+  A1 --> OP1["aufgabenchat_antwort"]
+  A2["external/get_initial_state"] --> R
+  A2 --> G
+  A2 --> LV["lesevertrag"]
+  A2 --> ML["message_limit"]
+  A2 --> AV["avatar_library"]
+  A3["external/generate_summary"] --> R
+  A3 --> OP2["zusammenfassung_erzeugen"]
+  OP1 --> AI["local_ai_manager"]
+  OP2 --> AI
+  A4["external/generate_prompt_improvement"] --> AI
+  IC["image_check"] --> AI
+        </div>
+      </div>
+    </div>
+    <p class="text-xs text-slate-500 mt-4 leading-relaxed">
+      Wichtig: nicht jede Abweichung ist Drift. Eigene <span class="mono">conversation</span>/<span class="mono">message</span>-Tabellen
+      statt <span class="mono">local_ai_manager_request_log</span> sind <em>sachlich begründet</em> — der Aufgabenchat hängt an
+      <span class="mono">cmid</span> und muss über den Lesevertrag von Lehrkräften lesbar sein. Ebenso die AMD-Architektur:
+      <span class="mono">reactive_init / mutations / components</span> spiegelt block_ai_chat bereits 1:1, und die
+      Nachrichten-Projektion ist über ein geteiltes Mustache-Template schon Single-Source (PHP <span class="mono">message::export</span>
+      → JS <span class="mono">components/message.js</span> rendert dasselbe Template). Diese Stellen sind gesund und stehen nicht zur Debatte.
+    </p>
+  </div>
+</section>
+
+<h2 class="max-w-6xl mx-auto px-6 text-2xl text-slate-100 font-semibold mb-6">Kandidaten</h2>
+
+<!-- ============ KANDIDAT 1 ============ -->
+<section class="max-w-6xl mx-auto px-6 pb-10">
+  <article class="rounded-2xl border border-slate-800 bg-slate-900/40 p-7 card-shadow">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-2xl text-slate-100 font-semibold">1 — KI-Anfrage als eine Naht statt sechs Direktaufrufe</h3>
+      <span class="shrink-0 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-600/40 px-3 py-1 text-xs mono uppercase tracking-wider">Strong</span>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 mt-6">
+      <div>
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2">Dateien</h4>
+        <ul class="text-sm space-y-1 mono text-slate-400">
+          <li>classes/local/aufgabenchat_antwort.php:131, :158</li>
+          <li>classes/local/zusammenfassung_erzeugen.php:74</li>
+          <li>classes/external/generate_prompt_improvement.php:117</li>
+          <li>classes/image_check.php:150, :156</li>
+          <li>classes/local/ai_result_guard.php:59 <span class="text-amber-400">(flach)</span></li>
+        </ul>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Problem</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          <span class="mono">new \local_ai_manager\manager($purpose)</span> steht an sechs Stellen in vier Modulen,
+          je einmal pro Purpose (<span class="mono">chat</span>, <span class="mono">itt</span>, <span class="mono">singleprompt</span>).
+          Es gibt keine Naht zum Fremdsystem — jedes Domänenmodul kennt Purpose-Namen, Options-Arrays,
+          <span class="mono">prompt_response</span>-Objekte und die Fehlerprüfung. <span class="mono">ai_result_guard</span> ist
+          der Versuch einer Naht, aber <em>flach</em>: eine statische Methode, die nur
+          <span class="mono">require_success()</span> prüft und wieder <span class="mono">void</span> liefert — der Aufrufer
+          hantiert danach weiter mit dem rohen <span class="mono">prompt_response</span>.
+        </p>
+        <p class="text-sm text-slate-400 leading-relaxed mt-3">
+          Der Preis steht in der Commit-Historie: <span class="mono">4c86244</span> „Testerwartungen an reales
+          local_ai_manager-Verhalten anpassen“, <span class="mono">522b5c7</span> „PHPUnit-Kapazitätsfehler“,
+          <span class="mono">7f228fd</span> „ai_manager:use auf 'user'-Role“. Jeder Test, der eine KI-berührende
+          Domänenoperation prüft, muss ein reales <span class="mono">local_ai_manager</span> mit Tenant, Capability und
+          Kapazität aufstellen — weil die Naht fehlt, an der man es ersetzen könnte.
+        </p>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Deletion-Test</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          <span class="mono">ai_result_guard</span> löschen und in ein echtes KI-Anfrage-Modul aufgehen lassen:
+          <span class="text-emerald-400">konzentriert</span>. Purpose-Wahl, Options-Bau, Erfolgsprüfung und
+          Text-Extraktion landen an <em>einer</em> Stelle statt verteilt.
+        </p>
+      </div>
+
+      <div>
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2">Lösung</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Ein Modul <span class="mono text-sky-300">local\ki_anfrage</span>, das die einzige Stelle im Plugin ist,
+          an der <span class="mono">local_ai_manager</span> vorkommt. Interface schmal, drei Operationen in der Sprache
+          der Domäne statt in der Sprache des Fremdsystems:
+        </p>
+        <pre class="mt-3 text-[11px] mono bg-slate-950 border border-slate-800 rounded-lg p-4 scrollx text-slate-300">antwort_im_gespraech(
+    string $prompt,
+    array  $verlauf        // conversationcontext
+): string
+
+antwort_zu_bild(
+    string $prompt,
+    string $bild
+): string
+
+einzelantwort(string $prompt): string</pre>
+        <p class="text-sm text-slate-400 leading-relaxed mt-3">
+          Hinter der Naht: Purpose-Namen, Options-Shape, <span class="mono">prompt_response</span>,
+          <span class="mono">require_success</span> mit der passenden Fehler-Kennung. Davor: nur Strings und Arrays,
+          die die Domäne ohnehin schon hat. <span class="mono">ai_result_guard</span> verschwindet ersatzlos.
+        </p>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Nutzen</h4>
+        <ul class="text-sm text-slate-400 space-y-2 list-disc list-inside leading-relaxed">
+          <li><strong class="text-slate-300">Hebel:</strong> ein Purpose-Wechsel, ein neues Option-Feld oder eine
+            geänderte Fehlerbehandlung von <span class="mono">local_ai_manager</span> ist eine Datei statt sechs Stellen.</li>
+          <li><strong class="text-slate-300">Testfläche:</strong> das Interface <em>ist</em> die Testfläche. Ein Fake
+            <span class="mono">ki_anfrage</span> ersetzt in <span class="mono">aufgabenchat_antwort_test</span>,
+            <span class="mono">zusammenfassung_erzeugen_test</span>, <span class="mono">image_check_test</span> und
+            <span class="mono">summary_test</span> das komplette Tenant-/Capability-/Kapazitäts-Setup.</li>
+          <li><strong class="text-slate-300">Codenähe:</strong> genau das Verhältnis, das
+            <span class="mono">block_ai_chat\manager:452</span> zu <span class="mono">local_ai_manager</span> hat —
+            ein Berührungspunkt, nicht sechs.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-3 mt-8">Vorher / Nachher</h4>
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="rounded-xl border border-red-900/40 bg-red-950/10 p-4">
+        <div class="text-xs mono text-red-400 mb-3">VORHER — sechs Berührungspunkte</div>
+        <div class="space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="box">aufgabenchat_antwort</div><div class="box">zusammenfassung_erzeugen</div>
+            <div class="box">generate_prompt_improvement</div><div class="box">image_check</div>
+          </div>
+          <div class="flex justify-center gap-4 text-red-500 text-lg leading-none py-1">↓ ↓ ↓ ↓ ↓ ↓</div>
+          <div class="box-thin box">ai_result_guard — nur require_success(), umgeht niemand</div>
+          <div class="flex justify-center text-red-500 text-lg leading-none py-1">↓</div>
+          <div class="box box-hot text-center">local_ai_manager — Purposes, Options, prompt_response</div>
+        </div>
+      </div>
+      <div class="rounded-xl border border-emerald-900/40 bg-emerald-950/10 p-4">
+        <div class="text-xs mono text-emerald-400 mb-3">NACHHER — eine Naht</div>
+        <div class="space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="box">aufgabenchat_antwort</div><div class="box">zusammenfassung_erzeugen</div>
+            <div class="box">generate_prompt_improvement</div><div class="box">image_check</div>
+          </div>
+          <div class="flex justify-center text-emerald-500 text-lg leading-none py-1">↓</div>
+          <div class="box box-deep text-center py-4">
+            <div class="font-semibold">ki_anfrage</div>
+            <div class="opacity-70 mt-1">antwort_im_gespraech · antwort_zu_bild · einzelantwort</div>
+            <div class="opacity-50 mt-2 text-[10px]">◀ Naht — hier setzt der Test-Fake an</div>
+          </div>
+          <div class="flex justify-center text-emerald-500 text-lg leading-none py-1">↓</div>
+          <div class="box text-center">local_ai_manager</div>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- ============ KANDIDAT 2 ============ -->
+<section class="max-w-6xl mx-auto px-6 pb-10">
+  <article class="rounded-2xl border border-slate-800 bg-slate-900/40 p-7 card-shadow">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-2xl text-slate-100 font-semibold">2 — Aufgabenbot-Fassade: die fehlende Entsprechung zu <span class="mono text-xl">block_ai_chat\manager</span></h3>
+      <span class="shrink-0 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-600/40 px-3 py-1 text-xs mono uppercase tracking-wider">Strong</span>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 mt-6">
+      <div>
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2">Dateien</h4>
+        <ul class="text-sm space-y-1 mono text-slate-400">
+          <li>classes/external/get_initial_state.php:82-125</li>
+          <li>classes/external/send_message.php:92-151</li>
+          <li>classes/external/generate_summary.php:82-119</li>
+          <li>classes/external/get_plenumsphase_status.php:71</li>
+          <li>classes/external/generate_image_check.php:66, :115</li>
+          <li>classes/external/generate_prompt_improvement.php:71, :109</li>
+        </ul>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Problem</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Jede external-Klasse ist ihr eigener Komponist. <span class="mono">get_initial_state::execute</span> ruft
+          <em>fünf</em> Module in Folge auf (<span class="mono">cm_resolver</span>, <span class="mono">aufgabenbot::gate</span>,
+          <span class="mono">avatar_library</span>, <span class="mono">message_limit</span>, <span class="mono">lesevertrag</span>)
+          und baut daraus von Hand ein 10-Feld-Array (:110-124). Direkt darunter beschreibt
+          <span class="mono">execute_returns()</span> dasselbe Array noch einmal (:125ff) — zwei Definitionen desselben
+          Vertrags, die niemand koppelt.
+        </p>
+        <p class="text-sm text-slate-400 leading-relaxed mt-3">
+          Das ist der Startzustand des Aufgabenbots — ein Domänenkonzept — aber es existiert kein Modul dafür.
+          Wer verstehen will, was ein Aufgabenbot beim Öffnen ist, muss durch fünf Module springen und findet
+          die Antwort nur im Body einer Webservice-Klasse. Fehlende <strong class="text-slate-300">Lokalität</strong>.
+          Dasselbe Muster in <span class="mono">generate_summary</span> (eigene <span class="mono">summary_to_external</span>
+          :105) und <span class="mono">generate_image_check</span> (eigene <span class="mono">check_to_external</span> :115) —
+          drei private Projektionsfunktionen, die alle dasselbe tun: eine Persistent in ein external-Array falten.
+        </p>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Deletion-Test</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Die <span class="mono">execute()</span>-Bodies löschen und in eine Fassade schieben:
+          <span class="text-emerald-400">konzentriert</span>. Sechs verstreute Kompositionen werden zu einem Modul,
+          in dem jedes Konzept einen Namen hat.
+        </p>
+      </div>
+
+      <div>
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2">Lösung</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Ein Modul <span class="mono text-sky-300">aufgabenbot_sitzung</span> (Arbeitsname), konstruiert mit
+          <span class="mono">(cmid, userid)</span> — die exakte Entsprechung zu
+          <span class="mono">block_ai_chat\manager(contextid, component)</span>. Es besitzt intern
+          <span class="mono">$cm</span>, <span class="mono">$context</span> und das Aufgabenprofil aus dem
+          <span class="mono">gate()</span> und bietet die Domänenoperationen an. Die
+          <span class="mono">external_single_structure</span>-Definitionen wandern <em>mit</em> — als statische
+          Methoden neben dem Code, der sie erfüllt, genau wie
+          <span class="mono">manager::get_initial_state_structure()</span> (block_ai_chat manager.php:677).
+        </p>
+        <pre class="mt-3 text-[11px] mono bg-slate-950 border border-slate-800 rounded-lg p-4 scrollx text-slate-300">// external/get_initial_state.php — danach
+public static function execute(int $cmid): array {
+    ['cmid' =&gt; $cmid] = self::validate_parameters(...);
+    return (new aufgabenbot_sitzung($cmid, $USER-&gt;id))
+        -&gt;startzustand();
+}
+public static function execute_returns() {
+    return aufgabenbot_sitzung::startzustand_struktur();
+}</pre>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Nutzen</h4>
+        <ul class="text-sm text-slate-400 space-y-2 list-disc list-inside leading-relaxed">
+          <li><strong class="text-slate-300">Lokalität:</strong> „Was ist der Startzustand eines Aufgabenbots?“ ist
+            <em>eine</em> Methode, nicht eine Kette durch fünf Module plus einen Webservice-Body.</li>
+          <li><strong class="text-slate-300">Testfläche:</strong> Startzustand, Antwort und Zusammenfassung werden
+            ohne <span class="mono">external_api</span>-Gerüst testbar. Die heutigen
+            <span class="mono">tests/external/*_test.php</span> testen Verträge, die sie nicht formulieren können.</li>
+          <li><strong class="text-slate-300">Hebel:</strong> ein Feld mehr im Startzustand ist eine Änderung an einem
+            Ort statt an zwei (Array + Struktur), die heute nur die Testsuite koppelt.</li>
+          <li><strong class="text-slate-300">Codenähe:</strong> ein AI-Entwickler, der beide Plugins liest, findet
+            dieselbe Form. Das ist der Kern des Auftrags.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-3 mt-8">Vorher / Nachher</h4>
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="rounded-xl border border-red-900/40 bg-red-950/10 p-4">
+        <div class="text-xs mono text-red-400 mb-3">VORHER — jede external-Klasse komponiert selbst</div>
+        <div class="mermaid">
+flowchart LR
+  X1["get_initial_state<br/>execute() 43 Z."] --> R["cm_resolver"]
+  X1 --> G["aufgabenbot::gate"]
+  X1 --> AV["avatar_library"]
+  X1 --> ML["message_limit"]
+  X1 --> LV["lesevertrag"]
+  X2["send_message<br/>execute() 59 Z."] --> R
+  X2 --> G
+  X2 --> AA["aufgabenchat_antwort"]
+  X3["generate_summary"] --> R
+  X3 --> ZE["zusammenfassung_erzeugen"]
+        </div>
+      </div>
+      <div class="rounded-xl border border-emerald-900/40 bg-emerald-950/10 p-4">
+        <div class="text-xs mono text-emerald-400 mb-3">NACHHER — schmale Schalen auf einem tiefen Modul</div>
+        <div class="mermaid">
+flowchart LR
+  X1["get_initial_state<br/>3 Z."] --> S["aufgabenbot_sitzung<br/>(cmid, userid)"]
+  X2["send_message<br/>3 Z."] --> S
+  X3["generate_summary<br/>3 Z."] --> S
+  X4["get_plenumsphase_status"] --> S
+  S --> G["gate · cm_resolver"]
+  S --> LV["lesevertrag"]
+  S --> AA["aufgabenchat_antwort"]
+  S --> ZE["zusammenfassung_erzeugen"]
+        </div>
+      </div>
+    </div>
+    <p class="text-xs text-slate-500 mt-4">
+      Kein ADR-Konflikt: ADR-0011 (Dashboard-Schülerauswahl ohne AMD) und ADR-0012 (Bootstrap 5 nativ) betreffen die
+      UI-Schicht, nicht den Schnitt der Server-Module.
+    </p>
+  </article>
+</section>
+
+<!-- ============ KANDIDAT 3 ============ -->
+<section class="max-w-6xl mx-auto px-6 pb-10">
+  <article class="rounded-2xl border border-slate-800 bg-slate-900/40 p-7 card-shadow">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-2xl text-slate-100 font-semibold">3 — <span class="mono text-xl">image_check</span> auf die Form von <span class="mono text-xl">summary</span> bringen</h3>
+      <span class="shrink-0 rounded-full bg-sky-500/15 text-sky-300 border border-sky-600/40 px-3 py-1 text-xs mono uppercase tracking-wider">Worth exploring</span>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 mt-6">
+      <div>
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2">Dateien</h4>
+        <ul class="text-sm space-y-1 mono text-slate-400">
+          <li>classes/image_check.php (404 Z. — größte Datei im Plugin)</li>
+          <li>vs. classes/summary.php (129) + local/summary_builder.php (121)<br>&nbsp;&nbsp;&nbsp;+ local/zusammenfassung_erzeugen.php (107)</li>
+        </ul>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Problem</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Dasselbe Muster — „KI-Ergebnis für eine Aktivität erzeugen und speichern“ — hat im Repo zwei verschiedene Formen.
+          Bei der Unterrichts-Zusammenfassung ist es sauber dreigeteilt: Persistent (<span class="mono">summary</span>),
+          Prompt-Bau (<span class="mono">summary_builder</span>), Domänenoperation
+          (<span class="mono">zusammenfassung_erzeugen</span>). Beim Bildverständnis-Check macht
+          <span class="mono">image_check</span> alles auf einmal: Persistent-Definition (:67), KI-Client (:141-171),
+          Prompt-Bau (:325), Antwort-Parser (:358), Anzeige-Formatierung (:401), Hash-Berechnung (:286-309)
+          und Zustands-Synchronisierung (:222-275). 14 öffentliche Methoden.
+        </p>
+        <p class="text-sm text-slate-400 leading-relaxed mt-3">
+          Das ist interne Drift, nicht Absicht — <span class="mono">3843cd5</span> („<span class="mono">get_suggestions</span>
+          umbenannt, persistent-Kollision“) zeigt die Reibung schon: die Persistent-Basisklasse und die Domänenlogik
+          streiten sich um Methodennamen, weil sie in derselben Klasse wohnen.
+        </p>
+      </div>
+      <div>
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2">Lösung</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Denselben Dreischnitt anwenden: <span class="mono">image_check</span> bleibt reine Persistent + Kontexthash;
+          <span class="mono">local\bildcheck_prompt</span> übernimmt Prompt-Bau und Parser (beide sind reine Funktionen
+          auf <span class="mono">activity_context</span> → sofort ohne DB testbar); eine Domänenoperation
+          <span class="mono">local\bildcheck_erzeugen</span> spiegelt <span class="mono">zusammenfassung_erzeugen</span>.
+          Nach Kandidat 1 schrumpft der KI-Teil ohnehin auf einen Aufruf.
+        </p>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Nutzen</h4>
+        <ul class="text-sm text-slate-400 space-y-2 list-disc list-inside leading-relaxed">
+          <li><strong class="text-slate-300">Lokalität:</strong> zwei gleichartige Fähigkeiten mit einer Form —
+            wer eine gelesen hat, kennt die andere. Direkt AI-navigierbar.</li>
+          <li><strong class="text-slate-300">Testfläche:</strong> Prompt-Bau und Parser werden ohne
+            <span class="mono">persistent</span>-Instanz prüfbar; <span class="mono">tests/image_check_test.php</span>
+            zerfällt in einen schnellen reinen und einen kleinen DB-Teil.</li>
+          <li>Namenskollisionen mit <span class="mono">persistent</span> hören strukturell auf.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-3 mt-8">Vorher / Nachher — Massenvergleich</h4>
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="rounded-xl border border-red-900/40 bg-red-950/10 p-4">
+        <div class="text-xs mono text-red-400 mb-3">VORHER</div>
+        <div class="flex items-end gap-6 h-52">
+          <div class="flex-1 flex flex-col items-center">
+            <div class="w-full bg-red-900/50 border border-red-700 rounded-t" style="height:100%"></div>
+            <div class="mono text-[10px] mt-2 text-red-300 text-center">image_check<br>404 Z. · 14 Methoden</div>
+          </div>
+          <div class="flex-1 flex flex-col items-center gap-1">
+            <div class="w-full bg-slate-700/50 border border-slate-600 rounded-t" style="height:32%"></div>
+            <div class="w-full bg-slate-700/50 border border-slate-600" style="height:30%"></div>
+            <div class="w-full bg-slate-700/50 border border-slate-600" style="height:26%"></div>
+            <div class="mono text-[10px] mt-1 text-slate-400 text-center">summary-Trio<br>129 / 121 / 107</div>
+          </div>
+        </div>
+      </div>
+      <div class="rounded-xl border border-emerald-900/40 bg-emerald-950/10 p-4">
+        <div class="text-xs mono text-emerald-400 mb-3">NACHHER — eine Form für beide</div>
+        <div class="grid grid-cols-2 gap-3 text-center">
+          <div class="space-y-1">
+            <div class="box box-deep">image_check<br><span class="opacity-60">persistent + hash</span></div>
+            <div class="box box-deep">bildcheck_prompt<br><span class="opacity-60">rein, DB-frei</span></div>
+            <div class="box box-deep">bildcheck_erzeugen<br><span class="opacity-60">Operation</span></div>
+          </div>
+          <div class="space-y-1">
+            <div class="box">summary<br><span class="opacity-60">persistent</span></div>
+            <div class="box">summary_builder<br><span class="opacity-60">rein, DB-frei</span></div>
+            <div class="box">zusammenfassung_erzeugen<br><span class="opacity-60">Operation</span></div>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-3 text-center mono">gleiche Form links wie rechts</p>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- ============ KANDIDAT 4 ============ -->
+<section class="max-w-6xl mx-auto px-6 pb-10">
+  <article class="rounded-2xl border border-slate-800 bg-slate-900/40 p-7 card-shadow">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-2xl text-slate-100 font-semibold">4 — Lehrkraftseiten-Rüstung: fünf Controller, ein Ritual</h3>
+      <span class="shrink-0 rounded-full bg-slate-600/20 text-slate-300 border border-slate-600/50 px-3 py-1 text-xs mono uppercase tracking-wider">Speculative</span>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 mt-6">
+      <div>
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2">Dateien</h4>
+        <ul class="text-sm space-y-1 mono text-slate-400">
+          <li>dashboard.php:56-68 · manage_profile.php:42-51</li>
+          <li>improve_prompt.php:39,78-82 · plenumsphase.php:40</li>
+          <li>course_cockpit.php:39-50 <span class="text-amber-400">(anderer Weg)</span></li>
+        </ul>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Problem</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Vier Aktivitätsseiten wiederholen dieselben sechs Zeilen:
+          <span class="mono">cm_resolver::resolve_for_page(...)</span> gefolgt von
+          <span class="mono">set_url / set_context / set_pagelayout('admin') / set_title / set_heading($cm-&gt;name)</span>.
+          <span class="mono">course_cockpit.php</span> tanzt aus der Reihe — es geht am
+          <span class="mono">cm_resolver</span> vorbei und baut Login und Capability selbst (:39-40), weil es
+          kursweit statt aktivitätsbezogen ist. Diese Ausnahme ist inhaltlich richtig, aber sie ist nirgends
+          als Regel formuliert; ein AI-Agent, der die vier Aktivitätsseiten als Muster liest, macht sie beim
+          nächsten kursweiten Werkzeug falsch.
+        </p>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Deletion-Test</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Grenzfall. Die Wiederholung ist <em>klein</em> (≈6 Zeilen) und in Moodle idiomatisch — YAGNI spricht
+          dagegen. Was einen Zug hätte, ist nicht das Einsparen der Zeilen, sondern das Festhalten der
+          <em>Regel</em>, dass eine Lehrkraft-Aktivitätsseite genau diese Rüstung hat und eine Kursseite eine andere.
+        </p>
+      </div>
+      <div>
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2">Lösung</h4>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Eine schmale Erweiterung von <span class="mono">cm_resolver</span> statt eines neuen Moduls —
+          <span class="mono">resolve_for_page()</span> setzt die <span class="mono">$PAGE</span>-Rüstung gleich mit und
+          nimmt Titel-String und URL entgegen. Zweiter Eingang für den Kursfall
+          (<span class="mono">course_cockpit</span>) daneben, damit die Ausnahme ein Name ist statt einer Abweichung.
+        </p>
+        <p class="text-sm text-slate-400 leading-relaxed mt-3">
+          <span class="text-amber-400">Vorsicht:</span> <span class="mono">cm_resolver</span> hat seinen zweiten
+          Eingang erst in <span class="mono">ab81eed</span> (#177) bewusst bekommen. Ein dritter braucht ein
+          echtes Argument, sonst wird das Modul flach — Interface-Breite ohne Zugewinn an Implementierungstiefe.
+          Deshalb hier bewusst nur als Notiz, nicht als Empfehlung.
+        </p>
+
+        <h4 class="text-xs uppercase tracking-widest text-slate-500 mono mb-2 mt-6">Nutzen</h4>
+        <ul class="text-sm text-slate-400 space-y-2 list-disc list-inside leading-relaxed">
+          <li><strong class="text-slate-300">Testfläche:</strong> die Zugriffs-Tests
+            (<span class="mono">dashboard_access_test</span>, <span class="mono">course_cockpit_access_test</span>,
+            <span class="mono">plenumsphase_access_test</span>) prüfen heute drei Mal dasselbe Ritual über drei
+            verschiedene Einstiegspunkte.</li>
+          <li>Geringer Hebel — deshalb der schwächste der vier Kandidaten.</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- ============ TOP-EMPFEHLUNG ============ -->
+<section class="max-w-6xl mx-auto px-6 pb-24">
+  <div class="rounded-2xl border-2 border-emerald-700/50 bg-gradient-to-br from-emerald-950/30 to-slate-900/50 p-8 card-shadow">
+    <p class="mono text-xs uppercase tracking-[0.25em] text-emerald-400 mb-3">Top-Empfehlung</p>
+    <h2 class="text-3xl text-slate-100 font-semibold">Kandidat 1 zuerst — <span class="mono text-2xl">ki_anfrage</span></h2>
+    <div class="grid md:grid-cols-3 gap-7 mt-6">
+      <div class="md:col-span-2 space-y-4 text-slate-400 leading-relaxed text-sm">
+        <p>
+          <strong class="text-slate-200">Warum vor Kandidat 2:</strong> Die KI-Naht ist die einzige der vier, die
+          heute <em>Schmerz erzeugt</em>, nicht nur Unordnung. Die letzten zwölf Commits vor dem Coverage-Gate sind
+          überwiegend CI-Reparaturen an Tests, die ein reales <span class="mono">local_ai_manager</span>
+          hochziehen müssen. Solange die Naht fehlt, kostet jeder Test an einer KI-berührenden Domänenoperation
+          Tenant-, Capability- und Kapazitäts-Setup — und das frisch gesetzte 80-%-Zeilen-Gate
+          (<span class="mono">0734c9e</span>) macht genau diese Tests zur Pflicht.
+        </p>
+        <p>
+          <strong class="text-slate-200">Warum es Kandidat 2 und 3 leichter macht:</strong> Beide werden danach kleiner.
+          Die Fassade aus Kandidat 2 komponiert dann Operationen, die selbst schon testbar sind;
+          <span class="mono">image_check</span> verliert 30 Zeilen KI-Client, bevor man es überhaupt schneidet.
+          Umgekehrt gilt das nicht — Kandidat 2 zuerst würde die sechs Direktaufrufe nur verschieben.
+        </p>
+        <p>
+          <strong class="text-slate-200">Warum es der günstigste Schnitt ist:</strong> Ein neues Modul, sechs
+          Aufrufstellen umgestellt, ein flaches Modul (<span class="mono">ai_result_guard</span>) gelöscht.
+          Keine DB-Migration, keine UI-Berührung, kein ADR-Konflikt. Die Nahtstelle liegt genau dort, wo
+          <span class="mono">block_ai_chat</span> sie auch hat — die Codenähe entsteht als Nebenprodukt.
+        </p>
+      </div>
+      <div class="rounded-xl border border-slate-700/60 bg-slate-950/50 p-5">
+        <div class="text-xs mono uppercase tracking-widest text-slate-500 mb-4">Reihenfolge</div>
+        <ol class="space-y-3 text-sm">
+          <li class="flex gap-3"><span class="mono text-emerald-400 shrink-0">1.</span><span class="text-slate-300"><span class="mono">ki_anfrage</span> — Naht zum Fremdsystem</span></li>
+          <li class="flex gap-3"><span class="mono text-sky-400 shrink-0">2.</span><span class="text-slate-400"><span class="mono">aufgabenbot_sitzung</span> — Fassade</span></li>
+          <li class="flex gap-3"><span class="mono text-slate-500 shrink-0">3.</span><span class="text-slate-500"><span class="mono">image_check</span> auf Dreischnitt</span></li>
+          <li class="flex gap-3"><span class="mono text-slate-600 shrink-0">4.</span><span class="text-slate-600">Seiten-Rüstung — nur bei echtem Anlass</span></li>
+        </ol>
+        <div class="mt-5 pt-4 border-t border-slate-800 text-xs text-slate-500 leading-relaxed">
+          Nicht angetastet, weil gesund: AMD-Architektur (spiegelt block_ai_chat bereits),
+          geteiltes Nachrichten-Template PHP↔JS, eigene <span class="mono">conversation</span>/<span class="mono">message</span>-Tabellen
+          (durch Lesevertrag und <span class="mono">cmid</span>-Bindung sachlich begründet).
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

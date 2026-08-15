@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture review — local_ai_task_guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+    </script>
+    <style>
+      .seam { stroke-dasharray: 5 4; }
+      .deepbox { background: linear-gradient(135deg, #0f172a, #1e293b); }
+      pre.mermaid { font-size: 12px; }
+      .lbl { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans antialiased">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-14">
+
+      <header class="border-b border-slate-300 pb-8">
+        <p class="lbl text-slate-500">Architecture review</p>
+        <h1 class="font-serif text-4xl mt-2">local_ai_task_guide</h1>
+        <p class="text-slate-600 mt-3 text-sm">
+          8. August 2026 · Fokus: Moodle-Vorgaben, code-Nähe zu <code class="font-mono">block_ai_chat</code>, bevorstehendes Release.
+          Vokabular: <em>module, interface, implementation, shallow/deep, seam, adapter, leverage, locality</em>.
+          Domänenbegriffe aus <code class="font-mono">CONTEXT.md</code>.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-600">
+          <span class="inline-flex items-center gap-2"><span class="inline-block w-6 h-3 border border-slate-400 bg-white"></span> module</span>
+          <span class="inline-flex items-center gap-2"><span class="inline-block w-6 h-3 deepbox"></span> deep module</span>
+          <span class="inline-flex items-center gap-2"><svg width="26" height="10"><line x1="0" y1="5" x2="26" y2="5" stroke="#64748b" stroke-width="2" class="seam"/></svg> seam</span>
+          <span class="inline-flex items-center gap-2"><svg width="26" height="10"><line x1="0" y1="5" x2="26" y2="5" stroke="#dc2626" stroke-width="2"/></svg> leakage</span>
+        </div>
+        <nav class="mt-6 text-sm flex flex-wrap gap-x-5 gap-y-1 text-slate-700">
+          <a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c1">1 Aufgabenchat-Antwort</a>
+          <a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c2">2 Datenbestand ⚠</a>
+          <a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c3">3 Aktivitätszugang</a>
+          <a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c4">4 Nachrichten-Lesevertrag</a>
+          <a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c5">5 Renderer</a>
+          <a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c6">6 AMD-Adapter</a>
+        </nav>
+      </header>
+
+      <section id="candidates" class="space-y-16">
+
+        <!-- ================= 1 ================= -->
+        <article id="c1" class="scroll-mt-6">
+          <div class="flex flex-wrap items-baseline gap-3">
+            <h2 class="font-serif text-2xl">1 · Aufgabenchat-Antwort aus der External Function herausziehen</h2>
+            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-medium">Strong</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-mono">in-process</span>
+          </div>
+
+          <p class="font-mono text-sm text-slate-600 mt-3">
+            classes/external/send_message.php:99–175 · classes/external/generate_summary.php:86–112 · dashboard.php:104–125 ·
+            classes/external/generate_image_check.php:66–86 (Gegenbeispiel)
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-4 mt-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4">
+              <p class="lbl text-slate-500 mb-2">Vorher</p>
+              <pre class="mermaid">
+flowchart TD
+  JS[reactive_init.js] --> SM["send_message::execute()<br/>~75 Zeilen Orchestrierung"]
+  SM --> P[attachment_policy]
+  SM --> C[conversation]
+  SM --> AC[activity_context_extractor]
+  SM --> PB[prompt_builder]
+  SM --> AI[local_ai_manager]
+  SM --> G[ai_result_guard]
+  DB["dashboard.php<br/>(Seiten-Controller)"] -.ruft WS-Adapter.-> GS["generate_summary::execute()"]
+  GS --> SB[summary_builder]
+  GS --> S[summary]
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#dc2626;
+  classDef fat fill:#fee2e2,stroke:#dc2626,stroke-width:2px;
+  class SM,GS fat
+  class DB leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-900 bg-white p-4">
+              <p class="lbl text-slate-500 mb-2">Nachher</p>
+              <pre class="mermaid">
+flowchart TD
+  JS[reactive_init.js] --> WS["send_message::execute()<br/>dünner adapter"]
+  PAGE["dashboard.php"] --> OPS["aufgabenchat::antworten()<br/>DEEP MODULE"]
+  WS --> OPS
+  WS2["generate_summary::execute()<br/>dünner adapter"] --> OPS2["unterrichtszusammenfassung::erzeugen()<br/>DEEP MODULE"]
+  PAGE --> OPS2
+  OPS --> IN["policy · conversation · prompt_builder<br/>· ai_manager · guard (intern)"]
+  OPS2 --> IN2["summary_builder · summary (intern)"]
+  classDef deep fill:#0f172a,stroke:#0f172a,color:#f8fafc,stroke-width:2px;
+  classDef faded fill:#f1f5f9,stroke:#cbd5e1,color:#64748b;
+  class OPS,OPS2 deep
+  class IN,IN2 faded
+              </pre>
+            </div>
+          </div>
+
+          <div class="mt-6 grid md:grid-cols-3 gap-6 text-sm">
+            <div>
+              <p class="lbl text-slate-500 mb-1">Problem</p>
+              <p>Die zentrale Domänenoperation des Plugins — eine Schülernachricht beantworten — lebt <em>im</em> Webservice-adapter; ein zweiter Aufrufer (<code class="font-mono">dashboard.php</code>) muss deshalb einen WS-adapter aufrufen und dokumentiert den Leak selbst: „<code class="font-mono">validate_context()</code> … resets <code class="font-mono">$PAGE</code>'s theme/output state".</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Lösung</p>
+              <p>Rumpf von <code class="font-mono">execute()</code> in ein module unter <code class="font-mono">classes/local/</code> verschieben; External Function und Seiten-Controller werden zwei adapters auf <em>eine</em> interface — genau das Muster, das <code class="font-mono">generate_image_check</code> mit <code class="font-mono">image_check::generate_for_cmid()</code> bereits vorlebt.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Wins</p>
+              <ul class="list-disc list-inside space-y-1 text-slate-700">
+                <li>Zwei adapters = echte seam</li>
+                <li>Test ohne <code class="font-mono">validate_context</code></li>
+                <li>Locality: eine Datei pro Operation</li>
+                <li><code class="font-mono">block_ai_chat::manager::request_ai</code>-Muster</li>
+                <li>Deletion-Test: konzentriert</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="mt-4 rounded border-l-4 border-slate-400 bg-slate-100 p-3 text-sm">
+            <span class="lbl text-slate-500">code-Nähe</span> ·
+            <code class="font-mono">block_ai_chat</code> hat genau diesen Schnitt: <code class="font-mono">classes/manager.php</code> hält die Operation,
+            <code class="font-mono">classes/external/request_ai.php</code> ist dünn. Unser <code class="font-mono">send_message.php</code> (253 Zeilen) ist der einzige Ort, an dem wir davon abweichen.
+          </div>
+        </article>
+
+        <!-- ================= 2 ================= -->
+        <article id="c2" class="scroll-mt-6">
+          <div class="flex flex-wrap items-baseline gap-3">
+            <h2 class="font-serif text-2xl">2 · Datenbestand um Person × Aktivität und einen Export-Ausgang vertiefen</h2>
+            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-medium">Strong</span>
+            <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 text-xs font-medium">Release-Gate</span>
+          </div>
+
+          <p class="font-mono text-sm text-slate-600 mt-3">
+            classes/privacy/provider.php:71–142, 150–214, 221–277, 298–320 · classes/local/datenbestand.php:58–146 ·
+            classes/local/anhangablage.php:239–271 · db/install.xml
+          </p>
+
+          <div class="mt-5 rounded border-l-4 border-red-500 bg-red-50 p-4 text-sm space-y-2">
+            <p class="font-semibold text-red-900">Drei belegte Befunde, alle aus derselben zu schmalen interface:</p>
+            <ol class="list-decimal list-inside space-y-1 text-red-900">
+              <li><code class="font-mono">provider::delete_data_for_user()</code> (:298) reicht nur die <em>userid</em> an <code class="font-mono">datenbestand::delete_for_user()</code> — die <code class="font-mono">approved_contextlist</code> wird verworfen. Löscht in <strong>allen</strong> Aktivitäten, auch den nicht genehmigten.</li>
+              <li><code class="font-mono">delete_data_for_users()</code> (:311) ignoriert ebenso <code class="font-mono">$userlist-&gt;get_context()</code> — dieselbe Über-Löschung pro Nutzer.</li>
+              <li><code class="font-mono">export_user_data()</code> (:221) exportiert <code class="font-mono">$message-&gt;attachment</code> (die alte TEXT-Spalte), aber <strong>keine</strong> Dateien der Anhangablage — und <code class="font-mono">get_metadata()</code> (:71–142) deklariert kein <code class="font-mono">add_subsystem_link('core_files', …)</code>.</li>
+            </ol>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 mt-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4">
+              <p class="lbl text-slate-500 mb-2">Vorher — Zuordnungswissen doppelt</p>
+              <pre class="mermaid">
+flowchart TB
+  subgraph PR["privacy/provider.php"]
+    M["get_metadata()<br/>6 Tabellen"]
+    Q["3× eigenes SQL<br/>contexts / users"]
+    E["export_user_data()<br/>eigene DB-Lesung"]
+    D["delete_data_for_*()"]
+  end
+  subgraph DBM["local/datenbestand.php"]
+    A["delete_for_activity"]
+    C["delete_for_course"]
+    U["delete_for_user"]
+  end
+  D -->|verliert Kontext-Scope| U
+  Q -.kennt Tabellen selbst.-> T[(6 Tabellen)]
+  E -.kennt Tabellen selbst.-> T
+  A --> T
+  U --> T
+  E -.-x F[(Anhangablage-Dateien)]
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#b91c1c;
+  class Q,E,D leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-900 bg-white p-4">
+              <p class="lbl text-slate-500 mb-2">Nachher — ein module kennt die Zuordnung</p>
+              <pre class="mermaid">
+flowchart TB
+  PR["privacy/provider.php<br/>reiner adapter"]
+  subgraph DBM["local/datenbestand.php — DEEP"]
+    A2["für Aktivität"]
+    C2["für Kurs"]
+    U2["für Person"]
+    PU["für Person × Aktivität ← neu"]
+    RD["auslesen(Person, Aktivität) ← neu"]
+  end
+  PR --> A2
+  PR --> PU
+  PR --> RD
+  A2 --> T[(6 Tabellen + Dateien)]
+  PU --> T
+  RD --> T
+  classDef deep fill:#0f172a,stroke:#0f172a,color:#f8fafc,stroke-width:2px;
+  class DBM deep
+              </pre>
+            </div>
+          </div>
+
+          <div class="mt-6 grid md:grid-cols-3 gap-6 text-sm">
+            <div>
+              <p class="lbl text-slate-500 mb-1">Problem</p>
+              <p><code class="font-mono">CONTEXT.md</code> erklärt den Datenbestand zum <em>einzigen</em> module, das die Zuordnung kennt — mit genau drei Eingängen. Die Privacy API braucht eine vierte Form (Person × Aktivität) und einen Lese-Ausgang. Beides fehlt, also baut der provider sie selbst nach und trifft dabei die falsche Löschentscheidung.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Lösung</p>
+              <p>Datenbestand um <code class="font-mono">delete_for_user_in_activity()</code> und einen Auslese-Ausgang erweitern; Anhangablage-Dateien beim Export mitliefern. Der provider wird dünn: contextlist → drei Aufrufe, kein SQL mehr.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Wins</p>
+              <ul class="list-disc list-inside space-y-1 text-slate-700">
+                <li>Über-Löschung verschwindet</li>
+                <li>Anhänge im Export</li>
+                <li>Tabellenwissen an einer Stelle</li>
+                <li>Release-Checkliste erfüllbar</li>
+                <li>Leverage: nächste Tabelle = eine Datei</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ================= 3 ================= -->
+        <article id="c3" class="scroll-mt-6">
+          <div class="flex flex-wrap items-baseline gap-3">
+            <h2 class="font-serif text-2xl">3 · Aktivitätszugang: eine seam für Webservice <em>und</em> Seiten</h2>
+            <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-xs font-medium">Worth exploring</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-mono">in-process</span>
+          </div>
+
+          <p class="font-mono text-sm text-slate-600 mt-3">
+            classes/local/cm_resolver.php:60–68 · dashboard.php:54–58 · manage_profile.php:41–45 · plenumsphase.php:39–44 ·
+            improve_prompt.php:38–42 · course_cockpit.php:36–40 · classes/external/get_plenumsphase_status.php:73–82
+          </p>
+
+          <div class="mt-6 grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-white p-5">
+              <p class="lbl text-slate-500 mb-3">Vorher — Querschnitt durch die Präambel</p>
+              <div class="space-y-1 text-xs font-mono">
+                <div class="h-8 flex items-center px-3 border-l-4 border-emerald-600 bg-emerald-50">5× WS: cm_resolver::resolve()</div>
+                <div class="h-8 flex items-center px-3 border-l-4 border-red-500 bg-red-50">1× WS: eigenes validate_context + manuelle Exception</div>
+                <div class="h-8 flex items-center px-3 border-l-4 border-amber-500 bg-amber-50">dashboard.php: get_coursemodule_from_id → context → login → cap</div>
+                <div class="h-8 flex items-center px-3 border-l-4 border-amber-500 bg-amber-50">manage_profile.php: dieselben 4 Zeilen</div>
+                <div class="h-8 flex items-center px-3 border-l-4 border-amber-500 bg-amber-50">plenumsphase.php: dieselben 4 Zeilen</div>
+                <div class="h-8 flex items-center px-3 border-l-4 border-amber-500 bg-amber-50">improve_prompt.php: dieselben 4 Zeilen</div>
+                <div class="h-8 flex items-center px-3 border-l-4 border-amber-500 bg-amber-50">course_cockpit.php: Kurs-Variante</div>
+              </div>
+              <p class="text-xs text-slate-500 mt-3">Das module existiert bereits — es bedient nur die eine Hälfte der Aufrufer.</p>
+            </div>
+            <div class="rounded-lg border border-slate-900 bg-white p-5">
+              <p class="lbl text-slate-500 mb-3">Nachher</p>
+              <div class="space-y-1 text-xs font-mono">
+                <div class="h-8 flex items-center px-3 border-l-4 border-slate-900 bg-slate-100">6× WS: aktivitätszugang::für_webservice()</div>
+                <div class="h-8 flex items-center px-3 border-l-4 border-slate-900 bg-slate-100">5× Seite: aktivitätszugang::für_seite(cmid, cap)</div>
+              </div>
+              <div class="mt-4 deepbox rounded p-4 text-slate-100">
+                <p class="lbl text-slate-400">deep module</p>
+                <p class="text-sm mt-1 font-mono">local\aktivitätszugang</p>
+                <p class="text-xs text-slate-400 mt-2">intern: course_modules-Lookup · context_module · require_login vs. validate_context · require_capability</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 grid md:grid-cols-3 gap-6 text-sm">
+            <div>
+              <p class="lbl text-slate-500 mb-1">Problem</p>
+              <p><code class="font-mono">cm_resolver</code> wurde aus den External Functions extrahiert und dort gelassen. Die fünf Seiten-Controller wiederholen dieselbe Sicherheitspräambel von Hand — und der Drift ist schon da: <code class="font-mono">get_plenumsphase_status</code> umgeht den resolver und wirft eine <code class="font-mono">required_capability_exception</code> selbst statt <code class="font-mono">require_capability()</code>.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Lösung</p>
+              <p>cm_resolver zum Aktivitätszugang erweitern: zwei Eingänge (Seite / Webservice), Capability als Parameter. Beide Aufrufergruppen sind adapters derselben interface.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Wins</p>
+              <ul class="list-disc list-inside space-y-1 text-slate-700">
+                <li>Sicherheitspräambel einmal testbar</li>
+                <li>Kein Drift zwischen 11 Stellen</li>
+                <li>Moodle-Review: eine Prüfstelle</li>
+                <li>Deletion-Test: konzentriert</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ================= 4 ================= -->
+        <article id="c4" class="scroll-mt-6">
+          <div class="flex flex-wrap items-baseline gap-3">
+            <h2 class="font-serif text-2xl">4 · Ein Lesevertrag für den Aufgabenchat — vier Leser, vier Projektionen</h2>
+            <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-xs font-medium">Worth exploring</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-mono">ports &amp; adapters</span>
+          </div>
+
+          <p class="font-mono text-sm text-slate-600 mt-3">
+            classes/message.php:236–291 · classes/external/get_initial_state.php:134–155 · classes/external/send_message.php:170–174 ·
+            classes/local/schuelerchat_overview.php:150–198 · classes/privacy/provider.php:237–252
+          </p>
+
+          <div class="mt-6 rounded-lg border border-slate-200 bg-white p-5">
+            <pre class="mermaid">
+flowchart LR
+  CONV[(local_ai_task_guide_msg)]
+  EX["message::export()<br/>kanonischer Exporter #142"]
+  CONV --> EX
+  EX --> R1["get_initial_state<br/>+ orphanednote"]
+  EX --> R2["send_message<br/>kanonisch"]
+  SO["schuelerchat_overview<br/>eigene Gruppen-Projektion"] --> CONV
+  PV["privacy/provider<br/>eigene DB-Lesung"] --> CONV
+  KCU["Kursweite Chatübersicht<br/>(CONTEXT.md, noch kein Code)"] -.braucht 5. Projektion.-> CONV
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#b91c1c;
+  classDef ghost fill:#f8fafc,stroke:#cbd5e1,stroke-dasharray:4 4,color:#64748b;
+  class SO,PV leak
+  class KCU ghost
+            </pre>
+          </div>
+
+          <div class="mt-6 grid md:grid-cols-3 gap-6 text-sm">
+            <div>
+              <p class="lbl text-slate-500 mb-1">Problem</p>
+              <p><code class="font-mono">message::export()</code> ist die kanonische Projektion, aber nur zwei der vier Leser gehen durch sie. Der Schülerchat-Überblick und der Privacy-provider lesen direkt an ihr vorbei. Die in <code class="font-mono">CONTEXT.md</code> beschriebene <strong>Kursweite Chatübersicht</strong> — der eigentliche <code class="font-mono">block_ai_chat</code>-Andockpunkt — hätte heute keine interface, an die sie andocken könnte.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Lösung</p>
+              <p>Aufgabenchat-Lesevertrag als eigenes module: „gib mir die Nachrichten dieser Person in dieser Aktivität, sofern sie sie sehen darf". Die vier heutigen Leser plus der künftige Kursbot werden adapters darauf. Autorisierung liegt im Vertrag, nicht beim Leser.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Wins</p>
+              <ul class="list-disc list-inside space-y-1 text-slate-700">
+                <li>block_ai_chat-Andockung vorbereitet</li>
+                <li>Sichtbarkeitsregel an einer Stelle</li>
+                <li>Löst Kandidat 2 mit</li>
+                <li>Locality: Lesen + Recht zusammen</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="mt-4 rounded border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+            <span class="lbl text-amber-700">Scope-Hinweis</span> ·
+            Die Kursweite Chatübersicht ist laut <code class="font-mono">CONTEXT.md</code> gesetzt, aber im Code noch nicht vorhanden.
+            Ohne sie ist das hier <em>ein</em> hypothetischer adapter zu viel — vor dem Release lohnt nur der Teil, den Kandidat 2 ohnehin braucht.
+          </div>
+        </article>
+
+        <!-- ================= 5 ================= -->
+        <article id="c5" class="scroll-mt-6">
+          <div class="flex flex-wrap items-baseline gap-3">
+            <h2 class="font-serif text-2xl">5 · Der renderer ist shallow — bis auf zwei Zeilen</h2>
+            <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-xs font-medium">Worth exploring</span>
+          </div>
+
+          <p class="font-mono text-sm text-slate-600 mt-3">
+            classes/output/renderer.php:48–195 (9 × <code>render_*</code>) · /opt/moodle/blocks/ai_chat/classes/output/renderer.php (1 Methode)
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-4 mt-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-5">
+              <p class="lbl text-slate-500 mb-4">Vorher — mass diagram</p>
+              <div class="flex items-end gap-4 h-56">
+                <div class="flex-1 text-center">
+                  <div class="bg-red-200 border border-red-400" style="height:150px"></div>
+                  <p class="lbl text-slate-600 mt-2">interface<br/>9 Methoden, 24 Domänen-Parameter</p>
+                </div>
+                <div class="flex-1 text-center">
+                  <div class="bg-slate-200 border border-slate-400" style="height:165px"></div>
+                  <p class="lbl text-slate-600 mt-2">implementation<br/>9 × new + render_from_template</p>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 mt-3">Interface fast so hoch wie die implementation. Die Aufrufer kennen die Domänen-Argumente ohnehin.</p>
+            </div>
+            <div class="rounded-lg border border-slate-900 bg-white p-5">
+              <p class="lbl text-slate-500 mb-4">Nachher</p>
+              <div class="flex items-end gap-4 h-56">
+                <div class="flex-1 text-center">
+                  <div class="bg-emerald-200 border border-emerald-500" style="height:34px"></div>
+                  <p class="lbl text-slate-600 mt-2">interface<br/>$OUTPUT-&gt;render($renderable)</p>
+                </div>
+                <div class="flex-1 text-center">
+                  <div class="deepbox" style="height:60px"></div>
+                  <p class="lbl text-slate-600 mt-2">renderer-Rest<br/>nur die 2 MathJax-typeset-Aufrufe</p>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 mt-3">Renderables bleiben; Moodle dispatcht per <code class="font-mono">render_&lt;classname&gt;</code>.</p>
+            </div>
+          </div>
+
+          <div class="mt-6 grid md:grid-cols-3 gap-6 text-sm">
+            <div>
+              <p class="lbl text-slate-500 mb-1">Problem</p>
+              <p>Neun Methoden, die nichts tun außer ein <code class="font-mono">renderable</code> zu konstruieren und ein Template zu rendern — das kann Moodle selbst. <code class="font-mono">block_ai_chat</code> kommt mit einer Methode aus.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Lösung</p>
+              <p>Aufrufer konstruieren ihr renderable und rufen <code class="font-mono">$OUTPUT-&gt;render()</code>. Im renderer bleibt nur, was echten Inhalt hat: die zwei <code class="font-mono">filter_mathjaxloader/loader</code>-typeset-Aufrufe.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Wins</p>
+              <ul class="list-disc list-inside space-y-1 text-slate-700">
+                <li>~150 Zeilen weg</li>
+                <li>Moodle-Konvention statt Eigenbau</li>
+                <li>Tests treffen renderables direkt</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="mt-4 rounded border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+            <span class="lbl text-amber-700">Deletion-Test ehrlich</span> ·
+            Ein Teil verschiebt Komplexität nur zu den Aufrufern, statt sie zu konzentrieren. Der Gewinn ist Konventionsnähe und Zeilen —
+            nicht Tiefe. Deshalb <em>nicht</em> vor dem Release.
+          </div>
+        </article>
+
+        <!-- ================= 6 ================= -->
+        <article id="c6" class="scroll-mt-6">
+          <div class="flex flex-wrap items-baseline gap-3">
+            <h2 class="font-serif text-2xl">6 · AMD-Adapter: Fork von block_ai_chat, bewusst gedriftet</h2>
+            <span class="px-2 py-0.5 rounded bg-slate-400 text-white text-xs font-medium">Speculative</span>
+          </div>
+
+          <p class="font-mono text-sm text-slate-600 mt-3">
+            amd/src/utils.js:29–64 · amd/src/constants.js · amd/src/reactive_init.js (302 Z.) ·
+            block_ai_chat: amd/src/utils.js, events.js, constants.js
+          </p>
+
+          <div class="mt-6 rounded-lg border border-slate-200 bg-white p-5">
+            <pre class="mermaid">
+flowchart LR
+  subgraph B["block_ai_chat"]
+    BU["utils.callExternalFunction<br/>code/message/content-Envelope"]
+    BE["events.js<br/>dokumentiertes CustomEvent"]
+  end
+  subgraph A["local_ai_task_guide"]
+    AU["utils.callExternalFunction<br/>+ silent / onError"]
+    AX["kein events.js"]
+  end
+  BU -.Fork #152.-> AU
+  BE -.nicht übernommen.-> AX
+  classDef ok fill:#ecfdf5,stroke:#059669;
+  classDef gap fill:#fef3c7,stroke:#d97706,stroke-dasharray:4 4;
+  class AU ok
+  class AX gap
+            </pre>
+          </div>
+
+          <div class="mt-6 grid md:grid-cols-3 gap-6 text-sm">
+            <div>
+              <p class="lbl text-slate-500 mb-1">Befund</p>
+              <p>Der Fork von <code class="font-mono">callExternalFunction</code> ist <strong>berechtigt</strong> und dokumentiert: unsere External Functions werfen Exceptions statt einen <code class="font-mono">code/message</code>-Envelope zurückzugeben. Die Erweiterung um <code class="font-mono">silent</code>/<code class="font-mono">onError</code> ist echter Inhalt, kein Drift.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Lücke</p>
+              <p>Wir haben kein <code class="font-mono">events.js</code>. <code class="font-mono">block_ai_chat</code> veröffentlicht seine Zustandsänderungen als CustomEvent — genau die interface, über die die Kursweite Chatübersicht später beide Bots koppeln müsste.</p>
+            </div>
+            <div>
+              <p class="lbl text-slate-500 mb-1">Empfehlung</p>
+              <p>Vor dem Release nichts tun. Erst wenn die Kursweite Chatübersicht gebaut wird, ist ein zweiter adapter da — vorher wäre das eine hypothetische seam.</p>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- ================= TOP ================= -->
+      <section id="top-recommendation" class="scroll-mt-6">
+        <div class="deepbox rounded-xl p-8 text-slate-100">
+          <p class="lbl text-slate-400">Top recommendation</p>
+          <h2 class="font-serif text-3xl mt-2">Kandidat 2 — Datenbestand vertiefen</h2>
+          <p class="mt-4 text-slate-300 max-w-3xl">
+            Als einziger Kandidat blockiert er das Release doppelt: die Privacy-API-Löschung überschreitet heute den genehmigten Scope,
+            und Anhänge fehlen im Export samt <code class="font-mono text-slate-100">core_files</code>-Deklaration. Beides sind Symptome
+            derselben zu schmalen interface — der Datenbestand hat drei Eingänge, die Privacy API braucht vier plus einen Lese-Ausgang.
+            Der Fix macht den provider zum reinen adapter und stellt die in <code class="font-mono text-slate-100">CONTEXT.md</code>
+            festgeschriebene Regel wieder her, dass genau <em>ein</em> module die Datenzuordnung kennt.
+          </p>
+          <p class="mt-4 text-sm">
+            <a href="#c2" class="underline decoration-slate-500 hover:decoration-slate-100">→ zur Karte</a>
+          </p>
+          <div class="mt-8 pt-6 border-t border-slate-700 text-sm text-slate-400">
+            <p><strong class="text-slate-200">Danach:</strong> Kandidat 1 (Domänenoperation aus dem WS-adapter) — größter Hebel auf Testbarkeit und die stärkste code-Nähe zu <code class="font-mono">block_ai_chat</code>. Kandidat 3 gehört ins selbe Fenster, weil er dieselbe Sicherheitspräambel betrifft, die ein Moodle-Review prüft.</p>
+            <p class="mt-2"><strong class="text-slate-200">Nach dem Release:</strong> 4, 5, 6.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="text-xs text-slate-500 pt-4">
+        Keine ADR-Konflikte gefunden: ADR-0009 (eigenes Repo, moo-gpt als Referenz), 0010/0012 (Bootstrap-5-UI),
+        0011 (Dashboard ohne AMD), 0013 (Portfolio zurückgestellt) berühren keinen der Kandidaten.
+      </footer>
+
+    </main>
+  </body>
+</html>

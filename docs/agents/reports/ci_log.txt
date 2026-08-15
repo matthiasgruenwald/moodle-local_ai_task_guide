@@ -1,0 +1,1567 @@
+﻿2026-08-08T10:31:15.3198804Z Current runner version: '2.336.0'
+2026-08-08T10:31:15.3275780Z ##[group]Runner Image Provisioner
+2026-08-08T10:31:15.3277202Z Hosted Compute Agent
+2026-08-08T10:31:15.3278414Z Version: 20260707.563
+2026-08-08T10:31:15.3279547Z Commit: 02667638d2b423fbc733a8e32a88b44996a3ba6e
+2026-08-08T10:31:15.3280847Z Build Date: 2026-07-07T19:33:50Z
+2026-08-08T10:31:15.3282321Z Worker ID: {117e1f4d-67df-444b-ba2d-f75eda9205fd}
+2026-08-08T10:31:15.3283597Z Azure Region: westus
+2026-08-08T10:31:15.3284972Z ##[endgroup]
+2026-08-08T10:31:15.3287422Z ##[group]Operating System
+2026-08-08T10:31:15.3288487Z Ubuntu
+2026-08-08T10:31:15.3289460Z 22.04.5
+2026-08-08T10:31:15.3290321Z LTS
+2026-08-08T10:31:15.3291152Z ##[endgroup]
+2026-08-08T10:31:15.3292187Z ##[group]Runner Image
+2026-08-08T10:31:15.3293168Z Image: ubuntu-22.04
+2026-08-08T10:31:15.3294189Z Version: 20260720.234.2
+2026-08-08T10:31:15.3316790Z Included Software: https://github.com/actions/runner-images/blob/ubuntu22/20260720.234/images/ubuntu/Ubuntu2204-Readme.md
+2026-08-08T10:31:15.3319445Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu22%2F20260720.234
+2026-08-08T10:31:15.3321180Z ##[endgroup]
+2026-08-08T10:31:15.3323218Z ##[group]GITHUB_TOKEN Permissions
+2026-08-08T10:31:15.3346399Z Contents: read
+2026-08-08T10:31:15.3347353Z Metadata: read
+2026-08-08T10:31:15.3348424Z Packages: read
+2026-08-08T10:31:15.3349370Z ##[endgroup]
+2026-08-08T10:31:15.3352470Z Secret source: Actions
+2026-08-08T10:31:15.3354794Z Prepare workflow directory
+2026-08-08T10:31:15.4433384Z Prepare all required actions
+2026-08-08T10:31:15.4591223Z Getting action download info
+2026-08-08T10:31:15.8927945Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-08-08T10:31:17.0958372Z Download action repository 'shivammathur/setup-php@v2' (SHA:f3e473d116dcccaddc5834248c87452386958240)
+2026-08-08T10:31:17.5013459Z Complete job name: test (8.2, MOODLE_500_STABLE, mariadb)
+2026-08-08T10:31:17.5699616Z ##[group]Checking docker version
+2026-08-08T10:31:17.5713778Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+2026-08-08T10:31:17.6700919Z '1.48'
+2026-08-08T10:31:17.6722953Z Docker daemon API version: '1.48'
+2026-08-08T10:31:17.6725961Z ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+2026-08-08T10:31:17.6937252Z '1.48'
+2026-08-08T10:31:17.6942257Z Docker client API version: '1.48'
+2026-08-08T10:31:17.6949799Z ##[endgroup]
+2026-08-08T10:31:17.6953672Z ##[group]Clean up resources from previous jobs
+2026-08-08T10:31:17.6960724Z ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=ded227"
+2026-08-08T10:31:17.7130166Z ##[command]/usr/bin/docker network prune --force --filter "label=ded227"
+2026-08-08T10:31:17.7299222Z ##[endgroup]
+2026-08-08T10:31:17.7300318Z ##[group]Create local container network
+2026-08-08T10:31:17.7312066Z ##[command]/usr/bin/docker network create --label ded227 github_network_2dbd385636464a5dbbc6e532b2c6821d
+2026-08-08T10:31:17.8013231Z a109733ff96528fea30d5d049626c179a28bed2a69780072a67f98654b7ba3ee
+2026-08-08T10:31:17.8023538Z ##[endgroup]
+2026-08-08T10:31:17.8052764Z ##[group]Starting postgres service container
+2026-08-08T10:31:17.8077389Z ##[command]/usr/bin/docker pull postgres:13
+2026-08-08T10:31:18.7490515Z 13: Pulling from library/postgres
+2026-08-08T10:31:18.9683165Z d7ecded7702a: Pulling fs layer
+2026-08-08T10:31:18.9683883Z 80e8d95fdf53: Pulling fs layer
+2026-08-08T10:31:18.9685161Z fcfd49225910: Pulling fs layer
+2026-08-08T10:31:18.9685742Z 947bdcac0ea3: Pulling fs layer
+2026-08-08T10:31:18.9686229Z 097f34b018c0: Pulling fs layer
+2026-08-08T10:31:18.9686718Z 4d2c7a7b3dba: Pulling fs layer
+2026-08-08T10:31:18.9687060Z 8cb000c698bc: Pulling fs layer
+2026-08-08T10:31:18.9687355Z ba168ff08d42: Pulling fs layer
+2026-08-08T10:31:18.9687656Z bad194149a82: Pulling fs layer
+2026-08-08T10:31:18.9687965Z 5f1cded65589: Pulling fs layer
+2026-08-08T10:31:18.9688243Z 7d0650bb210f: Pulling fs layer
+2026-08-08T10:31:18.9688551Z 23a39b1003e9: Pulling fs layer
+2026-08-08T10:31:18.9689152Z 21f7a31efcb7: Pulling fs layer
+2026-08-08T10:31:18.9689441Z ae52c8ce1a35: Pulling fs layer
+2026-08-08T10:31:18.9689766Z ba168ff08d42: Waiting
+2026-08-08T10:31:18.9690019Z bad194149a82: Waiting
+2026-08-08T10:31:18.9690263Z 5f1cded65589: Waiting
+2026-08-08T10:31:18.9690515Z 7d0650bb210f: Waiting
+2026-08-08T10:31:18.9690765Z 23a39b1003e9: Waiting
+2026-08-08T10:31:18.9691011Z 21f7a31efcb7: Waiting
+2026-08-08T10:31:18.9691248Z ae52c8ce1a35: Waiting
+2026-08-08T10:31:18.9691494Z 947bdcac0ea3: Waiting
+2026-08-08T10:31:18.9691734Z 4d2c7a7b3dba: Waiting
+2026-08-08T10:31:18.9691969Z 097f34b018c0: Waiting
+2026-08-08T10:31:18.9692204Z 8cb000c698bc: Waiting
+2026-08-08T10:31:19.1780609Z 80e8d95fdf53: Verifying Checksum
+2026-08-08T10:31:19.1787160Z 80e8d95fdf53: Download complete
+2026-08-08T10:31:19.2199669Z fcfd49225910: Verifying Checksum
+2026-08-08T10:31:19.2208056Z fcfd49225910: Download complete
+2026-08-08T10:31:19.2938283Z d7ecded7702a: Verifying Checksum
+2026-08-08T10:31:19.2941933Z d7ecded7702a: Download complete
+2026-08-08T10:31:19.4179611Z 947bdcac0ea3: Verifying Checksum
+2026-08-08T10:31:19.4181354Z 947bdcac0ea3: Download complete
+2026-08-08T10:31:19.5391631Z 4d2c7a7b3dba: Verifying Checksum
+2026-08-08T10:31:19.5396211Z 4d2c7a7b3dba: Download complete
+2026-08-08T10:31:19.5423960Z 097f34b018c0: Verifying Checksum
+2026-08-08T10:31:19.5428404Z 097f34b018c0: Download complete
+2026-08-08T10:31:19.6337650Z 8cb000c698bc: Verifying Checksum
+2026-08-08T10:31:19.6355507Z 8cb000c698bc: Download complete
+2026-08-08T10:31:19.7744116Z ba168ff08d42: Verifying Checksum
+2026-08-08T10:31:19.7769786Z ba168ff08d42: Download complete
+2026-08-08T10:31:19.8649832Z 5f1cded65589: Verifying Checksum
+2026-08-08T10:31:19.8650693Z 5f1cded65589: Download complete
+2026-08-08T10:31:20.0216301Z 7d0650bb210f: Verifying Checksum
+2026-08-08T10:31:20.0217014Z 7d0650bb210f: Download complete
+2026-08-08T10:31:20.0870593Z 23a39b1003e9: Verifying Checksum
+2026-08-08T10:31:20.0896603Z 23a39b1003e9: Download complete
+2026-08-08T10:31:20.2388295Z bad194149a82: Verifying Checksum
+2026-08-08T10:31:20.2389309Z bad194149a82: Download complete
+2026-08-08T10:31:20.2476005Z 21f7a31efcb7: Verifying Checksum
+2026-08-08T10:31:20.2477142Z 21f7a31efcb7: Download complete
+2026-08-08T10:31:20.3161518Z ae52c8ce1a35: Verifying Checksum
+2026-08-08T10:31:20.3162495Z ae52c8ce1a35: Download complete
+2026-08-08T10:31:20.9290005Z d7ecded7702a: Pull complete
+2026-08-08T10:31:22.7761084Z 80e8d95fdf53: Pull complete
+2026-08-08T10:31:23.0001011Z fcfd49225910: Pull complete
+2026-08-08T10:31:23.0503767Z 947bdcac0ea3: Pull complete
+2026-08-08T10:31:23.4375318Z 097f34b018c0: Pull complete
+2026-08-08T10:31:23.5233089Z 4d2c7a7b3dba: Pull complete
+2026-08-08T10:31:23.5312788Z 8cb000c698bc: Pull complete
+2026-08-08T10:31:23.5420208Z ba168ff08d42: Pull complete
+2026-08-08T10:31:27.7990558Z bad194149a82: Pull complete
+2026-08-08T10:31:27.8226995Z 5f1cded65589: Pull complete
+2026-08-08T10:31:27.8380438Z 7d0650bb210f: Pull complete
+2026-08-08T10:31:27.8503493Z 23a39b1003e9: Pull complete
+2026-08-08T10:31:27.8659975Z 21f7a31efcb7: Pull complete
+2026-08-08T10:31:27.8740413Z ae52c8ce1a35: Pull complete
+2026-08-08T10:31:27.8788609Z Digest: sha256:4689940c683801b4ab839ab3b0a0a3555a5fe425371422310944e89eca7d8068
+2026-08-08T10:31:27.8809313Z Status: Downloaded newer image for postgres:13
+2026-08-08T10:31:27.8828425Z docker.io/library/postgres:13
+2026-08-08T10:31:27.8899556Z ##[command]/usr/bin/docker create --name 89f4c738c5ae46768d2ba28024eec707_postgres13_f66728 --label ded227 --network github_network_2dbd385636464a5dbbc6e532b2c6821d --network-alias postgres -p 5432:5432  -e "POSTGRES_USER=postgres" -e "POSTGRES_HOST_AUTH_METHOD=trust" -e GITHUB_ACTIONS=true -e CI=true postgres:13
+2026-08-08T10:31:27.9176852Z d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e
+2026-08-08T10:31:27.9203185Z ##[command]/usr/bin/docker start d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e
+2026-08-08T10:31:28.1903392Z d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e
+2026-08-08T10:31:28.1938672Z ##[command]/usr/bin/docker ps --all --filter id=d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+2026-08-08T10:31:28.2150862Z d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e Up Less than a second
+2026-08-08T10:31:28.2181557Z ##[command]/usr/bin/docker port d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e
+2026-08-08T10:31:28.2395745Z 5432/tcp -> 0.0.0.0:5432
+2026-08-08T10:31:28.2410550Z 5432/tcp -> [::]:5432
+2026-08-08T10:31:28.2458483Z ##[endgroup]
+2026-08-08T10:31:28.2459921Z ##[group]Starting mariadb service container
+2026-08-08T10:31:28.2461529Z ##[command]/usr/bin/docker pull mariadb:10.11
+2026-08-08T10:31:29.1670357Z 10.11: Pulling from library/mariadb
+2026-08-08T10:31:29.4301741Z 39a945af8df2: Pulling fs layer
+2026-08-08T10:31:29.4302842Z 72271d0e485a: Pulling fs layer
+2026-08-08T10:31:29.4303785Z 11d1623c5fd8: Pulling fs layer
+2026-08-08T10:31:29.4304742Z 6c321427c4d7: Pulling fs layer
+2026-08-08T10:31:29.4305438Z ea2f2b862ebe: Pulling fs layer
+2026-08-08T10:31:29.4306026Z 28308b5e0b05: Pulling fs layer
+2026-08-08T10:31:29.4306618Z 8acea3ceb42f: Pulling fs layer
+2026-08-08T10:31:29.4307209Z a0178eeb35cb: Pulling fs layer
+2026-08-08T10:31:29.4307791Z 28308b5e0b05: Waiting
+2026-08-08T10:31:29.4308328Z 8acea3ceb42f: Waiting
+2026-08-08T10:31:29.4308849Z a0178eeb35cb: Waiting
+2026-08-08T10:31:29.4309344Z 6c321427c4d7: Waiting
+2026-08-08T10:31:29.4309870Z ea2f2b862ebe: Waiting
+2026-08-08T10:31:29.6414989Z 72271d0e485a: Verifying Checksum
+2026-08-08T10:31:29.6416091Z 72271d0e485a: Download complete
+2026-08-08T10:31:29.6774237Z 11d1623c5fd8: Verifying Checksum
+2026-08-08T10:31:29.6775592Z 11d1623c5fd8: Download complete
+2026-08-08T10:31:29.7521731Z 39a945af8df2: Verifying Checksum
+2026-08-08T10:31:29.7523315Z 39a945af8df2: Download complete
+2026-08-08T10:31:29.8541105Z 6c321427c4d7: Verifying Checksum
+2026-08-08T10:31:29.8542341Z 6c321427c4d7: Download complete
+2026-08-08T10:31:29.8771762Z ea2f2b862ebe: Verifying Checksum
+2026-08-08T10:31:29.8781933Z ea2f2b862ebe: Download complete
+2026-08-08T10:31:30.1181472Z 8acea3ceb42f: Verifying Checksum
+2026-08-08T10:31:30.1197383Z 8acea3ceb42f: Download complete
+2026-08-08T10:31:30.1347130Z a0178eeb35cb: Verifying Checksum
+2026-08-08T10:31:30.1348238Z a0178eeb35cb: Download complete
+2026-08-08T10:31:30.2604074Z 28308b5e0b05: Verifying Checksum
+2026-08-08T10:31:30.2610261Z 28308b5e0b05: Download complete
+2026-08-08T10:31:31.0715879Z 39a945af8df2: Pull complete
+2026-08-08T10:31:31.6375544Z 72271d0e485a: Pull complete
+2026-08-08T10:31:32.2983471Z 11d1623c5fd8: Pull complete
+2026-08-08T10:31:32.3123773Z 6c321427c4d7: Pull complete
+2026-08-08T10:31:32.3288521Z ea2f2b862ebe: Pull complete
+2026-08-08T10:31:35.1909506Z 28308b5e0b05: Pull complete
+2026-08-08T10:31:35.2091753Z 8acea3ceb42f: Pull complete
+2026-08-08T10:31:35.2266484Z a0178eeb35cb: Pull complete
+2026-08-08T10:31:35.2315420Z Digest: sha256:de61fed4a40d3842f3ee09944ba52792156cfd9adf489b2cc670fc6ded28df8d
+2026-08-08T10:31:35.2330260Z Status: Downloaded newer image for mariadb:10.11
+2026-08-08T10:31:35.2345601Z docker.io/library/mariadb:10.11
+2026-08-08T10:31:35.2356223Z ##[command]/usr/bin/docker create --name d75abb8ca7de44b5be16b7238ea9795f_mariadb1011_555306 --label ded227 --network github_network_2dbd385636464a5dbbc6e532b2c6821d --network-alias mariadb -p 3306:3306  -e "MYSQL_USER=root" -e "MYSQL_ALLOW_EMPTY_PASSWORD=true" -e GITHUB_ACTIONS=true -e CI=true mariadb:10.11
+2026-08-08T10:31:35.2626898Z ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070
+2026-08-08T10:31:35.2651126Z ##[command]/usr/bin/docker start ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070
+2026-08-08T10:31:35.4555435Z ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070
+2026-08-08T10:31:35.4559997Z ##[command]/usr/bin/docker ps --all --filter id=ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+2026-08-08T10:31:35.4760468Z ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070 Up Less than a second
+2026-08-08T10:31:35.4764833Z ##[command]/usr/bin/docker port ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070
+2026-08-08T10:31:35.5025218Z 3306/tcp -> 0.0.0.0:3306
+2026-08-08T10:31:35.5025868Z 3306/tcp -> [::]:3306
+2026-08-08T10:31:35.5043891Z ##[endgroup]
+2026-08-08T10:31:35.5059695Z ##[group]Waiting for all services to be ready
+2026-08-08T10:31:35.5077585Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e
+2026-08-08T10:31:35.5496638Z postgres service is healthy.
+2026-08-08T10:31:35.5498594Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070
+2026-08-08T10:31:35.5723300Z mariadb service is healthy.
+2026-08-08T10:31:35.5723898Z ##[endgroup]
+2026-08-08T10:31:35.6142332Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-08-08T10:31:35.6155800Z ##[group]Run actions/checkout@v4
+2026-08-08T10:31:35.6156600Z with:
+2026-08-08T10:31:35.6156963Z   path: plugin
+2026-08-08T10:31:35.6157469Z   repository: matthiasgruenwald/moodle-local_ai_task_guide
+2026-08-08T10:31:35.6162490Z   token: ***
+2026-08-08T10:31:35.6162941Z   ssh-strict: true
+2026-08-08T10:31:35.6163316Z   ssh-user: git
+2026-08-08T10:31:35.6163686Z   persist-credentials: true
+2026-08-08T10:31:35.6164088Z   clean: true
+2026-08-08T10:31:35.6164928Z   sparse-checkout-cone-mode: true
+2026-08-08T10:31:35.6165500Z   fetch-depth: 1
+2026-08-08T10:31:35.6165869Z   fetch-tags: false
+2026-08-08T10:31:35.6166251Z   show-progress: true
+2026-08-08T10:31:35.6166701Z   lfs: false
+2026-08-08T10:31:35.6167060Z   submodules: false
+2026-08-08T10:31:35.6167456Z   set-safe-directory: true
+2026-08-08T10:31:35.6168045Z   allow-unsafe-pr-checkout: false
+2026-08-08T10:31:35.6168945Z ##[endgroup]
+2026-08-08T10:31:35.8101560Z Syncing repository: matthiasgruenwald/moodle-local_ai_task_guide
+2026-08-08T10:31:35.8103727Z ##[group]Getting Git version info
+2026-08-08T10:31:35.8104924Z Working directory is '/home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/plugin'
+2026-08-08T10:31:35.8106047Z [command]/usr/bin/git version
+2026-08-08T10:31:35.8352775Z git version 2.54.0
+2026-08-08T10:31:35.8416002Z ##[endgroup]
+2026-08-08T10:31:35.8497765Z Temporarily overriding HOME='/home/runner/work/_temp/1e05fd83-4c94-43f4-8227-7e5be569197c' before making global git config changes
+2026-08-08T10:31:35.8520878Z Adding repository directory to the temporary git global config as a safe directory
+2026-08-08T10:31:35.8537975Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/plugin
+2026-08-08T10:31:35.8669736Z ##[group]Initializing the repository
+2026-08-08T10:31:35.8670955Z [command]/usr/bin/git init /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/plugin
+2026-08-08T10:31:35.8879313Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-08-08T10:31:35.8905361Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-08-08T10:31:35.8968256Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-08-08T10:31:35.9067500Z hint: call:
+2026-08-08T10:31:35.9068174Z hint:
+2026-08-08T10:31:35.9126760Z hint: 	git config --global init.defaultBranch <name>
+2026-08-08T10:31:35.9141010Z hint:
+2026-08-08T10:31:35.9161267Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-08-08T10:31:35.9165887Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-08-08T10:31:35.9184870Z hint:
+2026-08-08T10:31:35.9185592Z hint: 	git branch -m <name>
+2026-08-08T10:31:35.9186301Z hint:
+2026-08-08T10:31:35.9187335Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-08-08T10:31:35.9188779Z Initialized empty Git repository in /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/plugin/.git/
+2026-08-08T10:31:35.9196092Z [command]/usr/bin/git remote add origin https://github.com/matthiasgruenwald/moodle-local_ai_task_guide
+2026-08-08T10:31:35.9246361Z ##[endgroup]
+2026-08-08T10:31:35.9249688Z ##[group]Disabling automatic garbage collection
+2026-08-08T10:31:35.9250532Z [command]/usr/bin/git config --local gc.auto 0
+2026-08-08T10:31:35.9252307Z ##[endgroup]
+2026-08-08T10:31:35.9253715Z ##[group]Setting up auth
+2026-08-08T10:31:35.9254958Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-08-08T10:31:35.9261659Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-08-08T10:31:35.9993397Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-08-08T10:31:36.0098976Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-08-08T10:31:36.0578851Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-08-08T10:31:36.0689086Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-08-08T10:31:36.1251100Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-08-08T10:31:36.1385599Z ##[endgroup]
+2026-08-08T10:31:36.1409456Z ##[group]Fetching the repository
+2026-08-08T10:31:36.1410968Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4b3ebfaed777a89715185467ed998bcb302703c8:refs/remotes/origin/main
+2026-08-08T10:31:36.9695909Z From https://github.com/matthiasgruenwald/moodle-local_ai_task_guide
+2026-08-08T10:31:36.9697246Z  * [new ref]         4b3ebfaed777a89715185467ed998bcb302703c8 -> origin/main
+2026-08-08T10:31:36.9727779Z ##[endgroup]
+2026-08-08T10:31:36.9728706Z ##[group]Determining the checkout info
+2026-08-08T10:31:36.9730835Z ##[endgroup]
+2026-08-08T10:31:36.9738644Z [command]/usr/bin/git sparse-checkout disable
+2026-08-08T10:31:36.9795265Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-08-08T10:31:36.9833873Z ##[group]Checking out the ref
+2026-08-08T10:31:36.9839503Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-08-08T10:31:37.0154967Z Switched to a new branch 'main'
+2026-08-08T10:31:37.0155889Z branch 'main' set up to track 'origin/main'.
+2026-08-08T10:31:37.0167742Z ##[endgroup]
+2026-08-08T10:31:37.0250224Z [command]/usr/bin/git log -1 --format=%H
+2026-08-08T10:31:37.0280457Z 4b3ebfaed777a89715185467ed998bcb302703c8
+2026-08-08T10:31:37.0504701Z ##[group]Run shivammathur/setup-php@v2
+2026-08-08T10:31:37.0505120Z with:
+2026-08-08T10:31:37.0505319Z   php-version: 8.2
+2026-08-08T10:31:37.0505556Z   extensions: pgsql, zip, gd, mbstring, curl
+2026-08-08T10:31:37.0505845Z   ini-values: max_input_vars=5000
+2026-08-08T10:31:37.0506083Z   coverage: none
+2026-08-08T10:31:37.0506279Z   ini-file: production
+2026-08-08T10:31:37.0508791Z   github-token: ***
+2026-08-08T10:31:37.0508996Z ##[endgroup]
+2026-08-08T10:31:37.0946211Z [command]/usr/bin/bash /home/runner/work/_actions/shivammathur/setup-php/v2/src/scripts/run.sh
+2026-08-08T10:31:37.1376447Z 
+2026-08-08T10:31:37.1377564Z [90;1m==> [0m[37;1mSetup PHP[0m
+2026-08-08T10:31:42.5200395Z [32;1m✓ [0m[34;1mPHP [0m[90;1mInstalled PHP 8.2.33[0m
+2026-08-08T10:31:42.5201140Z 
+2026-08-08T10:31:42.5201778Z [90;1m==> [0m[37;1mSetup Extensions[0m
+2026-08-08T10:31:42.5816821Z [32;1m✓ [0m[34;1mpgsql [0m[90;1mEnabled[0m
+2026-08-08T10:31:42.5855917Z [32;1m✓ [0m[34;1mzip [0m[90;1mEnabled[0m
+2026-08-08T10:31:42.5889583Z [32;1m✓ [0m[34;1mgd [0m[90;1mEnabled[0m
+2026-08-08T10:31:42.5926770Z [32;1m✓ [0m[34;1mmbstring [0m[90;1mEnabled[0m
+2026-08-08T10:31:42.5968011Z [32;1m✓ [0m[34;1mcurl [0m[90;1mEnabled[0m
+2026-08-08T10:31:42.5968822Z 
+2026-08-08T10:31:42.5969421Z [90;1m==> [0m[37;1mSetup Tools[0m
+2026-08-08T10:31:42.9826432Z [32;1m✓ [0m[34;1mcomposer [0m[90;1mAdded composer 2.10.2[0m
+2026-08-08T10:31:42.9827280Z 
+2026-08-08T10:31:42.9827561Z [90;1m==> [0m[37;1mSetup Coverage[0m
+2026-08-08T10:31:43.2531219Z [32;1m✓ [0m[34;1mnone [0m[90;1mDisabled Xdebug and PCOV[0m
+2026-08-08T10:31:43.2531531Z 
+2026-08-08T10:31:43.2531689Z [90;1m==> [0m[37;1mAdd php.ini values[0m
+2026-08-08T10:31:43.2637010Z [32;1m✓ [0m[34;1mmax_input_vars=5000 [0m[90;1mAdded to php.ini[0m
+2026-08-08T10:31:43.2638034Z 
+2026-08-08T10:31:43.2638676Z [90;1m==> [0m[37;1mSponsor setup-php[0m
+2026-08-08T10:31:43.2639727Z [32;1m✓ [0m[34;1msetup-php [0m[90;1mhttps://setup-php.com/sponsor[0m
+2026-08-08T10:31:43.2764096Z ##[group]Run composer create-project -n --no-dev --repository=https://packagist.org moodlehq/moodle-plugin-ci ci ^4
+2026-08-08T10:31:43.2765333Z [36;1mcomposer create-project -n --no-dev --repository=https://packagist.org moodlehq/moodle-plugin-ci ci ^4[0m
+2026-08-08T10:31:43.2765899Z [36;1mecho $(cd ci/bin; pwd) >> $GITHUB_PATH[0m
+2026-08-08T10:31:43.2766233Z [36;1mecho $(cd ci/vendor/bin; pwd) >> $GITHUB_PATH[0m
+2026-08-08T10:31:43.2766547Z [36;1msudo locale-gen en_AU.UTF-8[0m
+2026-08-08T10:31:43.2897301Z shell: /usr/bin/bash -e {0}
+2026-08-08T10:31:43.2897570Z env:
+2026-08-08T10:31:43.2897796Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-08-08T10:31:43.2898063Z   COMPOSER_NO_INTERACTION: 1
+2026-08-08T10:31:43.2898310Z   COMPOSER_NO_AUDIT: 1
+2026-08-08T10:31:43.2898526Z ##[endgroup]
+2026-08-08T10:31:46.1387935Z Creating a "moodlehq/moodle-plugin-ci" project at "./ci"
+2026-08-08T10:31:46.5164726Z Installing moodlehq/moodle-plugin-ci (4.5.11)
+2026-08-08T10:31:46.5185291Z   - Downloading moodlehq/moodle-plugin-ci (4.5.11)
+2026-08-08T10:31:47.0796030Z   - Installing moodlehq/moodle-plugin-ci (4.5.11): Extracting archive
+2026-08-08T10:31:47.5061195Z Created project in /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/ci
+2026-08-08T10:31:47.5340938Z Installing dependencies from lock file
+2026-08-08T10:31:47.5360193Z Verifying lock file contents can be installed on current platform.
+2026-08-08T10:31:47.6010380Z Package operations: 43 installs, 0 updates, 0 removals
+2026-08-08T10:31:47.6014055Z   - Downloading squizlabs/php_codesniffer (3.13.6)
+2026-08-08T10:31:47.6019006Z   - Downloading dealerdirect/phpcodesniffer-composer-installer (v1.2.1)
+2026-08-08T10:31:47.6021922Z   - Downloading composer/pcre (3.4.0)
+2026-08-08T10:31:47.6025997Z   - Downloading laravel-zero/phar-updater (v1.1.1)
+2026-08-08T10:31:47.6029731Z   - Downloading marcj/topsort (2.0.0)
+2026-08-08T10:31:47.6033457Z   - Downloading mustache/mustache (v2.14.2)
+2026-08-08T10:31:47.6048686Z   - Downloading phpcsstandards/phpcsutils (1.2.3)
+2026-08-08T10:31:47.6065361Z   - Downloading phpcsstandards/phpcsextra (1.5.1)
+2026-08-08T10:31:47.6072318Z   - Downloading moodlehq/moodle-cs (v3.7.0)
+2026-08-08T10:31:47.6073032Z   - Downloading moodlehq/moodle-local_ci (v1.1.4)
+2026-08-08T10:31:47.6074256Z   - Syncing moodlehq/moodle-local_moodlecheck (1.3.2) into cache
+2026-08-08T10:31:48.2645840Z   - Downloading nikic/php-parser (v5.8.0)
+2026-08-08T10:31:48.2651477Z   - Downloading php-parallel-lint/php-console-color (v1.0.1)
+2026-08-08T10:31:48.2655265Z   - Downloading php-parallel-lint/php-console-highlighter (v1.0.0)
+2026-08-08T10:31:48.2665699Z   - Downloading php-parallel-lint/php-parallel-lint (v1.4.0)
+2026-08-08T10:31:48.2666646Z   - Downloading symfony/polyfill-mbstring (v1.38.2)
+2026-08-08T10:31:48.2667613Z   - Downloading symfony/polyfill-php80 (v1.37.0)
+2026-08-08T10:31:48.2668915Z   - Downloading symfony/polyfill-ctype (v1.37.0)
+2026-08-08T10:31:48.2669773Z   - Downloading symfony/filesystem (v5.4.45)
+2026-08-08T10:31:48.2670642Z   - Downloading symfony/deprecation-contracts (v2.5.4)
+2026-08-08T10:31:48.2671583Z   - Downloading psr/container (1.1.2)
+2026-08-08T10:31:48.2673248Z   - Downloading symfony/service-contracts (v2.5.4)
+2026-08-08T10:31:48.2675797Z   - Downloading symfony/polyfill-php81 (v1.38.1)
+2026-08-08T10:31:48.2677949Z   - Downloading symfony/dependency-injection (v5.4.48)
+2026-08-08T10:31:48.2680058Z   - Downloading symfony/config (v5.4.46)
+2026-08-08T10:31:48.2705266Z   - Downloading pdepend/pdepend (2.16.2)
+2026-08-08T10:31:48.2706026Z   - Downloading psr/log (1.1.4)
+2026-08-08T10:31:48.2706712Z   - Downloading composer/xdebug-handler (3.0.5)
+2026-08-08T10:31:48.2707569Z   - Downloading phpmd/phpmd (2.15.0)
+2026-08-08T10:31:48.2708267Z   - Downloading sebastian/version (3.0.2)
+2026-08-08T10:31:48.2708953Z   - Downloading sebastian/cli-parser (1.0.2)
+2026-08-08T10:31:48.2709682Z   - Downloading phpunit/php-timer (5.0.3)
+2026-08-08T10:31:48.2710441Z   - Downloading phpunit/php-file-iterator (3.0.6)
+2026-08-08T10:31:48.2711602Z   - Downloading sebastian/phpcpd (6.0.3)
+2026-08-08T10:31:48.2712400Z   - Downloading symfony/polyfill-intl-normalizer (v1.38.0)
+2026-08-08T10:31:48.2713310Z   - Downloading symfony/polyfill-intl-grapheme (v1.41.0)
+2026-08-08T10:31:48.2714056Z   - Downloading symfony/string (v5.4.47)
+2026-08-08T10:31:48.2715122Z   - Downloading symfony/polyfill-php73 (v1.37.0)
+2026-08-08T10:31:48.2715781Z   - Downloading symfony/console (v5.4.47)
+2026-08-08T10:31:48.2716454Z   - Downloading symfony/dotenv (v5.4.48)
+2026-08-08T10:31:48.2717090Z   - Downloading symfony/finder (v5.4.45)
+2026-08-08T10:31:48.2717854Z   - Downloading symfony/process (v5.4.51)
+2026-08-08T10:31:48.2718451Z   - Downloading symfony/yaml (v5.4.53)
+2026-08-08T10:31:50.2119338Z   - Installing squizlabs/php_codesniffer (3.13.6): Extracting archive
+2026-08-08T10:31:50.5378652Z   - Installing dealerdirect/phpcodesniffer-composer-installer (v1.2.1): Extracting archive
+2026-08-08T10:31:50.5580409Z   - Installing composer/pcre (3.4.0): Extracting archive
+2026-08-08T10:31:50.5608587Z   - Installing laravel-zero/phar-updater (v1.1.1): Extracting archive
+2026-08-08T10:31:50.5675183Z   - Installing marcj/topsort (2.0.0): Extracting archive
+2026-08-08T10:31:50.5700153Z   - Installing mustache/mustache (v2.14.2): Extracting archive
+2026-08-08T10:31:50.5748754Z   - Installing phpcsstandards/phpcsutils (1.2.3): Extracting archive
+2026-08-08T10:31:50.5789589Z   - Installing phpcsstandards/phpcsextra (1.5.1): Extracting archive
+2026-08-08T10:31:50.5875541Z   - Installing moodlehq/moodle-cs (v3.7.0): Extracting archive
+2026-08-08T10:31:50.5955416Z   - Installing moodlehq/moodle-local_ci (v1.1.4): Extracting archive
+2026-08-08T10:31:50.6065435Z   - Installing moodlehq/moodle-local_moodlecheck (1.3.2): Cloning v1.3.2 from cache
+2026-08-08T10:31:50.7309488Z   - Installing nikic/php-parser (v5.8.0): Extracting archive
+2026-08-08T10:31:50.7355344Z   - Installing php-parallel-lint/php-console-color (v1.0.1): Extracting archive
+2026-08-08T10:31:50.7374620Z   - Installing php-parallel-lint/php-console-highlighter (v1.0.0): Extracting archive
+2026-08-08T10:31:50.7405432Z   - Installing php-parallel-lint/php-parallel-lint (v1.4.0): Extracting archive
+2026-08-08T10:31:50.7415860Z   - Installing symfony/polyfill-mbstring (v1.38.2): Extracting archive
+2026-08-08T10:31:50.7435337Z   - Installing symfony/polyfill-php80 (v1.37.0): Extracting archive
+2026-08-08T10:31:50.7445352Z   - Installing symfony/polyfill-ctype (v1.37.0): Extracting archive
+2026-08-08T10:31:50.7455226Z   - Installing symfony/filesystem (v5.4.45): Extracting archive
+2026-08-08T10:31:50.7475269Z   - Installing symfony/deprecation-contracts (v2.5.4): Extracting archive
+2026-08-08T10:31:50.7495151Z   - Installing psr/container (1.1.2): Extracting archive
+2026-08-08T10:31:50.7515180Z   - Installing symfony/service-contracts (v2.5.4): Extracting archive
+2026-08-08T10:31:50.7516606Z   - Installing symfony/polyfill-php81 (v1.38.1): Extracting archive
+2026-08-08T10:31:50.7535364Z   - Installing symfony/dependency-injection (v5.4.48): Extracting archive
+2026-08-08T10:31:50.7555082Z   - Installing symfony/config (v5.4.46): Extracting archive
+2026-08-08T10:31:50.7575084Z   - Installing pdepend/pdepend (2.16.2): Extracting archive
+2026-08-08T10:31:50.7575950Z   - Installing psr/log (1.1.4): Extracting archive
+2026-08-08T10:31:50.7595467Z   - Installing composer/xdebug-handler (3.0.5): Extracting archive
+2026-08-08T10:31:50.7615149Z   - Installing phpmd/phpmd (2.15.0): Extracting archive
+2026-08-08T10:31:50.7635188Z   - Installing sebastian/version (3.0.2): Extracting archive
+2026-08-08T10:31:50.7636172Z   - Installing sebastian/cli-parser (1.0.2): Extracting archive
+2026-08-08T10:31:50.7655185Z   - Installing phpunit/php-timer (5.0.3): Extracting archive
+2026-08-08T10:31:50.7675184Z   - Installing phpunit/php-file-iterator (3.0.6): Extracting archive
+2026-08-08T10:31:50.7695074Z   - Installing sebastian/phpcpd (6.0.3): Extracting archive
+2026-08-08T10:31:50.7715410Z   - Installing symfony/polyfill-intl-normalizer (v1.38.0): Extracting archive
+2026-08-08T10:31:50.7716610Z   - Installing symfony/polyfill-intl-grapheme (v1.41.0): Extracting archive
+2026-08-08T10:31:50.7735142Z   - Installing symfony/string (v5.4.47): Extracting archive
+2026-08-08T10:31:50.7752907Z   - Installing symfony/polyfill-php73 (v1.37.0): Extracting archive
+2026-08-08T10:31:50.7753850Z   - Installing symfony/console (v5.4.47): Extracting archive
+2026-08-08T10:31:50.7754920Z   - Installing symfony/dotenv (v5.4.48): Extracting archive
+2026-08-08T10:31:50.7755838Z   - Installing symfony/finder (v5.4.45): Extracting archive
+2026-08-08T10:31:50.7756705Z   - Installing symfony/process (v5.4.51): Extracting archive
+2026-08-08T10:31:50.7757583Z   - Installing symfony/yaml (v5.4.53): Extracting archive
+2026-08-08T10:31:51.4435161Z Package sebastian/phpcpd is abandoned, you should avoid using it. No replacement was suggested.
+2026-08-08T10:31:51.4436500Z Generating autoload files
+2026-08-08T10:31:51.4648909Z 32 packages you are using are looking for funding.
+2026-08-08T10:31:51.4649829Z Use the `composer fund` command to find out more!
+2026-08-08T10:31:51.6728851Z PHP CodeSniffer Config installed_paths set to ../../moodlehq/moodle-cs,../../phpcsstandards/phpcsextra,../../phpcsstandards/phpcsutils
+2026-08-08T10:31:51.6730298Z > cd vendor/moodlehq/moodle-local_ci && npm install --no-progress
+2026-08-08T10:31:54.8085044Z 
+2026-08-08T10:31:54.8095646Z added 1 package, and audited 2 packages in 3s
+2026-08-08T10:31:54.8102491Z 
+2026-08-08T10:31:54.8103127Z 1 moderate severity vulnerability
+2026-08-08T10:31:54.8103704Z 
+2026-08-08T10:31:54.8104177Z To address all issues (including breaking changes), run:
+2026-08-08T10:31:54.8105231Z   npm audit fix --force
+2026-08-08T10:31:54.8105691Z 
+2026-08-08T10:31:54.8106041Z Run `npm audit` for details.
+2026-08-08T10:31:54.8518106Z > cd vendor/moodlehq/moodle-local_ci && npm install --no-progress
+2026-08-08T10:31:55.2394727Z 
+2026-08-08T10:31:55.2396038Z up to date, audited 2 packages in 328ms
+2026-08-08T10:31:55.2426459Z 
+2026-08-08T10:31:55.2427036Z 1 moderate severity vulnerability
+2026-08-08T10:31:55.2427664Z 
+2026-08-08T10:31:55.2428165Z To address all issues (including breaking changes), run:
+2026-08-08T10:31:55.2429040Z   npm audit fix --force
+2026-08-08T10:31:55.2429553Z 
+2026-08-08T10:31:55.2429947Z Run `npm audit` for details.
+2026-08-08T10:31:55.3118772Z Generating locales (this might take a while)...
+2026-08-08T10:31:57.5705427Z   en_AU.UTF-8... done
+2026-08-08T10:31:57.5736566Z Generation complete.
+2026-08-08T10:31:57.5777276Z ##[group]Run moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
+2026-08-08T10:31:57.5777836Z [36;1mmoodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1[0m
+2026-08-08T10:31:57.5835223Z shell: /usr/bin/bash -e {0}
+2026-08-08T10:31:57.5835472Z env:
+2026-08-08T10:31:57.5835663Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-08-08T10:31:57.5836085Z   COMPOSER_NO_INTERACTION: 1
+2026-08-08T10:31:57.5836311Z   COMPOSER_NO_AUDIT: 1
+2026-08-08T10:31:57.5836516Z   DB: mariadb
+2026-08-08T10:31:57.5836716Z   MOODLE_BRANCH: MOODLE_500_STABLE
+2026-08-08T10:31:57.5836955Z ##[endgroup]
+2026-08-08T10:32:05.3868493Z  0/9 [>---------------------------]   0% < 1 sec [Starting install]
+2026-08-08T10:32:05.5408083Z  2/9 [======>---------------------]  22% 8 secs [Moodle assets]
+2026-08-08T10:32:05.7953293Z Found '/home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/.nvmrc' with version <lts/jod>
+2026-08-08T10:32:05.9761969Z Downloading and installing node v22.23.2...
+2026-08-08T10:32:06.1343531Z Downloading https://nodejs.org/dist/v22.23.2/node-v22.23.2-linux-x64.tar.xz...
+2026-08-08T10:32:06.2627621Z 
+2026-08-08T10:32:06.3686456Z ##                                                                         3.2%
+2026-08-08T10:32:06.4706780Z ###                                                                        5.3%
+2026-08-08T10:32:06.4795261Z #############################################################             84.8%
+2026-08-08T10:32:06.4796197Z ######################################################################## 100.0%
+2026-08-08T10:32:06.4955408Z Computing checksum with sha256sum
+2026-08-08T10:32:06.6200692Z Checksums matched!
+2026-08-08T10:32:09.6720649Z Now using node v22.23.2 (npm v10.9.8)
+2026-08-08T10:32:09.7093752Z Found '/home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/.nvmrc' with version <lts/jod>
+2026-08-08T10:32:09.9250603Z Now using node v22.23.2 (npm v10.9.8)
+2026-08-08T10:32:09.9251469Z NVM_BIN=/home/runner/.nvm/versions/node/v22.23.2/bin
+2026-08-08T10:32:09.9265386Z  4/9 [============>---------------]  44% 8 secs [Installing Node.js]
+2026-08-08T10:32:15.1635776Z  5/9 [===============>------------]  55% 12 secs [Install global dependencies]
+2026-08-08T10:32:32.8526430Z  6/9 [=================>--------]  66% 18 secs [Install Moodle npm dependencies]
+2026-08-08T10:33:43.8580379Z  7/9 [====================>-----]  77% 35 secs [Initialize test suite]
+2026-08-08T10:33:45.5816521Z  8/9 [=======================>--]  88%  1 min [Building configs]
+2026-08-08T10:33:45.5822316Z 
+2026-08-08T10:33:45.5947656Z  9/9 [==========================] 100%  1 min [Install completed]
+2026-08-08T10:33:45.5992863Z ##[group]Run moodle-plugin-ci phplint
+2026-08-08T10:33:45.5993456Z [36;1mmoodle-plugin-ci phplint[0m
+2026-08-08T10:33:45.6069397Z shell: /usr/bin/bash -e {0}
+2026-08-08T10:33:45.6070113Z env:
+2026-08-08T10:33:45.6070459Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-08-08T10:33:45.6070912Z   COMPOSER_NO_INTERACTION: 1
+2026-08-08T10:33:45.6071692Z   COMPOSER_NO_AUDIT: 1
+2026-08-08T10:33:45.6072064Z ##[endgroup]
+2026-08-08T10:33:45.7080428Z  RUN  PHP Lint on local_ai_task_guide
+2026-08-08T10:33:45.7345512Z PHP 8.2.33 | 10 parallel jobs
+2026-08-08T10:33:46.6024000Z ............................................................  60/123 ( 48%)
+2026-08-08T10:33:47.0557167Z ............................................................ 120/123 ( 97%)
+2026-08-08T10:33:47.0563045Z ...                                                          123/123 (100%)
+2026-08-08T10:33:47.0563693Z 
+2026-08-08T10:33:47.0563930Z 
+2026-08-08T10:33:47.0564655Z Checked 123 files in 1.3 seconds
+2026-08-08T10:33:47.0565353Z No syntax error found
+2026-08-08T10:33:47.0736953Z ##[group]Run moodle-plugin-ci phpcpd
+2026-08-08T10:33:47.0737517Z [36;1mmoodle-plugin-ci phpcpd[0m
+2026-08-08T10:33:47.0806128Z shell: /usr/bin/bash -e {0}
+2026-08-08T10:33:47.0806383Z env:
+2026-08-08T10:33:47.0806579Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-08-08T10:33:47.0806834Z   COMPOSER_NO_INTERACTION: 1
+2026-08-08T10:33:47.0807060Z   COMPOSER_NO_AUDIT: 1
+2026-08-08T10:33:47.0807265Z ##[endgroup]
+2026-08-08T10:33:47.1612752Z ##[warning]The phpcpd command is deprecated and will be removed in 5.0.0. No replacement is planned.
+2026-08-08T10:33:47.1715363Z  RUN  PHP Copy/Paste Detector on local_ai_task_guide
+2026-08-08T10:33:47.2479372Z Found 9 clones with 223 duplicated lines in 9 files:
+2026-08-08T10:33:47.2480321Z 
+2026-08-08T10:33:47.2481784Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/external/generate_prompt_improvement_test.php:51-97 (46 lines)
+2026-08-08T10:33:47.2483934Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/external/generate_summary_test.php:48-94
+2026-08-08T10:33:47.2485498Z 
+2026-08-08T10:33:47.2486039Z final class generate_prompt_improvement_test extends \advanced_testcase {
+2026-08-08T10:33:47.2486906Z     /**
+2026-08-08T10:33:47.2487427Z      * Set up before every test.
+2026-08-08T10:33:47.2488028Z      */
+2026-08-08T10:33:47.2488568Z     public function setUp(): void {
+2026-08-08T10:33:47.2495597Z         parent::setUp();
+2026-08-08T10:33:47.2496365Z         $this->resetAfterTest();
+2026-08-08T10:33:47.2496989Z     }
+2026-08-08T10:33:47.2497369Z 
+2026-08-08T10:33:47.2497685Z     /**
+2026-08-08T10:33:47.2498491Z      * Create a course with a visible page activity, returning course and cmid.
+2026-08-08T10:33:47.2499316Z      *
+2026-08-08T10:33:47.2499868Z      * @return array{0: \stdClass, 1: int} course, cmid
+2026-08-08T10:33:47.2500486Z      */
+2026-08-08T10:33:47.2501060Z     private function create_course_with_activity(): array {
+2026-08-08T10:33:47.2501826Z         $generator = $this->getDataGenerator();
+2026-08-08T10:33:47.2502429Z         $course = $generator->create_course();
+2026-08-08T10:33:47.2503166Z         $page = $generator->create_module('page', ['course' => $course->id]);
+2026-08-08T10:33:47.2503777Z 
+2026-08-08T10:33:47.2504129Z         return [$course, (int) $page->cmid];
+2026-08-08T10:33:47.2505108Z     }
+2026-08-08T10:33:47.2505473Z 
+2026-08-08T10:33:47.2505785Z     /**
+2026-08-08T10:33:47.2506336Z      * Enrol a user with the given role and switch to them.
+2026-08-08T10:33:47.2506981Z      *
+2026-08-08T10:33:47.2507446Z      * @param \stdClass $course
+2026-08-08T10:33:47.2508034Z      * @param string $role
+2026-08-08T10:33:47.2508662Z      * @return \stdClass the enrolled user
+2026-08-08T10:33:47.2509252Z      */
+2026-08-08T10:33:47.2509907Z     private function enrol_and_login(\stdClass $course, string $role): \stdClass {
+2026-08-08T10:33:47.2510814Z         $user = $this->getDataGenerator()->create_user();
+2026-08-08T10:33:47.2511644Z         $this->getDataGenerator()->enrol_user($user->id, $course->id, $role);
+2026-08-08T10:33:47.2516487Z         $this->setUser($user);
+2026-08-08T10:33:47.2516966Z 
+2026-08-08T10:33:47.2517301Z         return $user;
+2026-08-08T10:33:47.2517843Z     }
+2026-08-08T10:33:47.2518202Z 
+2026-08-08T10:33:47.2518510Z     /**
+2026-08-08T10:33:47.2520229Z      * Store an Aufgabenprofil with the given Aufgabenprompt for the activity.
+2026-08-08T10:33:47.2521045Z      *
+2026-08-08T10:33:47.2521558Z      * @param int $cmid The course module id.
+2026-08-08T10:33:47.2522265Z      * @param string $prompt The Aufgabenprompt to store.
+2026-08-08T10:33:47.2522976Z      * @return aufgabenprofil
+2026-08-08T10:33:47.2523534Z      */
+2026-08-08T10:33:47.2524256Z     private function create_profile(int $cmid, string $prompt): aufgabenprofil {
+2026-08-08T10:33:47.2525594Z         $profile = new aufgabenprofil(0, (object) [
+2026-08-08T10:33:47.2526143Z 
+2026-08-08T10:33:47.2527637Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/zusammenfassung_erzeugen_test.php:88-129 (41 lines)
+2026-08-08T10:33:47.2529650Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/aufgabenchat_antwort_test.php:100-141
+2026-08-08T10:33:47.2530754Z 
+2026-08-08T10:33:47.2531185Z     private function mock_ai_success(string $content): void {
+2026-08-08T10:33:47.2532281Z         $promptresponse = prompt_response::create_from_result('gpt-4o', new usage(50.0, 30.0, 20.0), $content);
+2026-08-08T10:33:47.2533231Z         $this->mock_ai_manager(
+2026-08-08T10:33:47.2534026Z             request_response::create_from_result(new Stream(fopen('php://temp', 'r+'))),
+2026-08-08T10:33:47.2535392Z             $promptresponse
+2026-08-08T10:33:47.2535922Z         );
+2026-08-08T10:33:47.2536377Z     }
+2026-08-08T10:33:47.2536707Z 
+2026-08-08T10:33:47.2537012Z     /**
+2026-08-08T10:33:47.2537505Z      * Wire a failing AI response.
+2026-08-08T10:33:47.2538073Z      *
+2026-08-08T10:33:47.2538745Z      * @param int    $code         HTTP-level error code.
+2026-08-08T10:33:47.2539475Z      * @param string $errormessage Error message.
+2026-08-08T10:33:47.2540090Z      */
+2026-08-08T10:33:47.2540743Z     private function mock_ai_failure(int $code, string $errormessage): void {
+2026-08-08T10:33:47.2541837Z         $this->mock_ai_manager(request_response::create_from_error($code, $errormessage, ''), null);
+2026-08-08T10:33:47.2542706Z     }
+2026-08-08T10:33:47.2543047Z 
+2026-08-08T10:33:47.2543332Z     /**
+2026-08-08T10:33:47.2544054Z      * Set up the local_ai_manager mock stack (after image_check_test's mock_ai_manager).
+2026-08-08T10:33:47.2545255Z      *
+2026-08-08T10:33:47.2545832Z      * @param request_response|null  $requestresponse
+2026-08-08T10:33:47.2546586Z      * @param prompt_response|null   $promptresponse
+2026-08-08T10:33:47.2547239Z      */
+2026-08-08T10:33:47.2548119Z     private function mock_ai_manager(?request_response $requestresponse, ?prompt_response $promptresponse): void {
+2026-08-08T10:33:47.2549240Z         set_config('restricttenants', false, 'local_ai_manager');
+2026-08-08T10:33:47.2550097Z         \core\di::get(config_manager::class)->set_config('tenantenabled', '1');
+2026-08-08T10:33:47.2550710Z 
+2026-08-08T10:33:47.2551131Z         $instancemock = $this->getMockBuilder(instance::class)
+2026-08-08T10:33:47.2551808Z             ->onlyMethods(['is_enabled'])
+2026-08-08T10:33:47.2552402Z             ->getMock();
+2026-08-08T10:33:47.2553052Z         $instancemock->method('is_enabled')->willReturn(true);
+2026-08-08T10:33:47.2553821Z         $instancemock->set_connector('chatgpt');
+2026-08-08T10:33:47.2554798Z         $instancemock->set_model('gpt-4o');
+2026-08-08T10:33:47.2555329Z 
+2026-08-08T10:33:47.2555781Z         $connectormock = $this->getMockBuilder(connector::class)
+2026-08-08T10:33:47.2556541Z             ->disableOriginalConstructor()
+2026-08-08T10:33:47.2557182Z             ->getMock();
+2026-08-08T10:33:47.2557870Z         $connectormock->method('get_prompt_data')->willReturn([]);
+2026-08-08T10:33:47.2558768Z         $connectormock->method('get_instance')->willReturn($instancemock);
+2026-08-08T10:33:47.2559850Z         $connectormock->method('get_models_by_purpose')->willReturn(['singleprompt' => ['gpt-4o']]);
+2026-08-08T10:33:47.2560672Z 
+2026-08-08T10:33:47.2561701Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/lesevertrag_test.php:70-93 (23 lines)
+2026-08-08T10:33:47.2563598Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/external/get_initial_state_test.php:114-137
+2026-08-08T10:33:47.2565023Z 
+2026-08-08T10:33:47.2565368Z     private function insert_message(
+2026-08-08T10:33:47.2565988Z         int $cmid,
+2026-08-08T10:33:47.2566506Z         int $userid,
+2026-08-08T10:33:47.2567027Z         string $sender,
+2026-08-08T10:33:47.2567571Z         string $text,
+2026-08-08T10:33:47.2568435Z         string $attachment = '',
+2026-08-08T10:33:47.2569094Z         string $attachmenttype = ''
+2026-08-08T10:33:47.2569705Z     ): message {
+2026-08-08T10:33:47.2570356Z         $conv = conversation::get_for_cmid_and_user($cmid, $userid);
+2026-08-08T10:33:47.2571114Z         if ($conv === null) {
+2026-08-08T10:33:47.2571877Z             $conv = new conversation(0, (object) ['cmid' => $cmid, 'userid' => $userid]);
+2026-08-08T10:33:47.2572710Z             $conv->create();
+2026-08-08T10:33:47.2573260Z         }
+2026-08-08T10:33:47.2573779Z         $msg = new message(0, (object) [
+2026-08-08T10:33:47.2574643Z             'conversationid' => $conv->get('id'),
+2026-08-08T10:33:47.2575644Z             'sender' => $sender,
+2026-08-08T10:33:47.2576225Z             'message' => $text,
+2026-08-08T10:33:47.2576805Z             'attachment' => '',
+2026-08-08T10:33:47.2577419Z             'attachmenttype' => $attachmenttype,
+2026-08-08T10:33:47.2578050Z         ]);
+2026-08-08T10:33:47.2578531Z         $msg->create();
+2026-08-08T10:33:47.2579095Z         if ($attachment !== '') {
+2026-08-08T10:33:47.2580015Z             anhangablage::store($attachment, context_module::instance($cmid), (int) $msg->get('id'));
+2026-08-08T10:33:47.2580817Z 
+2026-08-08T10:33:47.2581841Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/aufgabenchat_antwort_test.php:141-163 (22 lines)
+2026-08-08T10:33:47.2583738Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/image_check_test.php:180-202
+2026-08-08T10:33:47.2585095Z 
+2026-08-08T10:33:47.2585438Z             'chat' => ['gpt-4o'],
+2026-08-08T10:33:47.2586038Z             'itt' => ['gpt-4o'],
+2026-08-08T10:33:47.2586585Z         ]);
+2026-08-08T10:33:47.2587511Z         $connectormock->method('allowed_mimetypes')->willReturn(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+2026-08-08T10:33:47.2588735Z         if ($requestresponse !== null) {
+2026-08-08T10:33:47.2589607Z             $connectormock->method('make_request')->willReturn($requestresponse);
+2026-08-08T10:33:47.2590418Z         }
+2026-08-08T10:33:47.2590921Z         if ($promptresponse !== null) {
+2026-08-08T10:33:47.2591802Z             $connectormock->method('execute_prompt_completion')->willReturn($promptresponse);
+2026-08-08T10:33:47.2592682Z         }
+2026-08-08T10:33:47.2593043Z 
+2026-08-08T10:33:47.2593553Z         $factorymock = $this->getMockBuilder(connector_factory::class)
+2026-08-08T10:33:47.2594594Z             ->disableOriginalConstructor()
+2026-08-08T10:33:47.2595392Z             ->getMock();
+2026-08-08T10:33:47.2596177Z         $factorymock->method('get_connector_by_purpose')->willReturn($connectormock);
+2026-08-08T10:33:47.2597313Z         $factorymock->method('get_connector_by_connectorname')->willReturn($connectormock);
+2026-08-08T10:33:47.2598478Z         $factorymock->method('get_connector_instance_by_purpose')->willReturn($instancemock);
+2026-08-08T10:33:47.2599596Z         $factorymock->method('get_purpose_by_purpose_string')->willReturnCallback(
+2026-08-08T10:33:47.2600572Z             static function (string $purpose): \local_ai_manager\base_purpose {
+2026-08-08T10:33:47.2601630Z                 return $purpose === 'itt' ? new \aipurpose_itt\purpose() : new \aipurpose_chat\purpose();
+2026-08-08T10:33:47.2602527Z             }
+2026-08-08T10:33:47.2603007Z         );
+2026-08-08T10:33:47.2603365Z 
+2026-08-08T10:33:47.2604880Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/zusammenfassung_erzeugen_test.php:112-134 (22 lines)
+2026-08-08T10:33:47.2606773Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/image_check_test.php:159-181
+2026-08-08T10:33:47.2607834Z 
+2026-08-08T10:33:47.2608636Z     private function mock_ai_manager(?request_response $requestresponse, ?prompt_response $promptresponse): void {
+2026-08-08T10:33:47.2610050Z         set_config('restricttenants', false, 'local_ai_manager');
+2026-08-08T10:33:47.2611009Z         \core\di::get(config_manager::class)->set_config('tenantenabled', '1');
+2026-08-08T10:33:47.2611679Z 
+2026-08-08T10:33:47.2612121Z         $instancemock = $this->getMockBuilder(instance::class)
+2026-08-08T10:33:47.2612878Z             ->onlyMethods(['is_enabled'])
+2026-08-08T10:33:47.2613502Z             ->getMock();
+2026-08-08T10:33:47.2614143Z         $instancemock->method('is_enabled')->willReturn(true);
+2026-08-08T10:33:47.2615234Z         $instancemock->set_connector('chatgpt');
+2026-08-08T10:33:47.2615844Z         $instancemock->set_model('gpt-4o');
+2026-08-08T10:33:47.2616306Z 
+2026-08-08T10:33:47.2616998Z         $connectormock = $this->getMockBuilder(connector::class)
+2026-08-08T10:33:47.2617760Z             ->disableOriginalConstructor()
+2026-08-08T10:33:47.2618449Z             ->getMock();
+2026-08-08T10:33:47.2619072Z         $connectormock->method('get_prompt_data')->willReturn([]);
+2026-08-08T10:33:47.2619952Z         $connectormock->method('get_instance')->willReturn($instancemock);
+2026-08-08T10:33:47.2621001Z         $connectormock->method('get_models_by_purpose')->willReturn(['singleprompt' => ['gpt-4o']]);
+2026-08-08T10:33:47.2622047Z         $connectormock->method('allowed_mimetypes')->willReturn([]);
+2026-08-08T10:33:47.2622804Z         if ($requestresponse !== null) {
+2026-08-08T10:33:47.2623606Z             $connectormock->method('make_request')->willReturn($requestresponse);
+2026-08-08T10:33:47.2624613Z         }
+2026-08-08T10:33:47.2625252Z         if ($promptresponse !== null) {
+2026-08-08T10:33:47.2625726Z 
+2026-08-08T10:33:47.2626646Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/lib_test.php:82-104 (22 lines)
+2026-08-08T10:33:47.2628226Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/lib_test.php:111-133
+2026-08-08T10:33:47.2629187Z 
+2026-08-08T10:33:47.2629857Z     public function test_activity_settings_navigation_hides_profile_editor_without_capability(): void {
+2026-08-08T10:33:47.2630820Z         global $CFG, $PAGE;
+2026-08-08T10:33:47.2631240Z 
+2026-08-08T10:33:47.2631709Z         require_once($CFG->dirroot . '/local/ai_task_guide/lib.php');
+2026-08-08T10:33:47.2632270Z 
+2026-08-08T10:33:47.2632605Z         $generator = $this->getDataGenerator();
+2026-08-08T10:33:47.2633245Z         $course = $generator->create_course();
+2026-08-08T10:33:47.2634089Z         \local_ai_task_guide\kurseinstellung::set_enabled_for_course($course->id, true);
+2026-08-08T10:33:47.2635452Z         $page = $generator->create_module('page', ['course' => $course->id]);
+2026-08-08T10:33:47.2636273Z         $teacher = $generator->create_user();
+2026-08-08T10:33:47.2637057Z         $generator->enrol_user($teacher->id, $course->id, 'teacher');
+2026-08-08T10:33:47.2637855Z         $this->setUser($teacher);
+2026-08-08T10:33:47.2638278Z 
+2026-08-08T10:33:47.2638660Z         $modinfo = get_fast_modinfo($course, $teacher->id);
+2026-08-08T10:33:47.2639351Z         $cm = $modinfo->get_cm($page->cmid);
+2026-08-08T10:33:47.2640039Z         $context = \context_module::instance($cm->id);
+2026-08-08T10:33:47.2640697Z         $PAGE->set_cm($cm, $course);
+2026-08-08T10:33:47.2641426Z         $PAGE->set_context($context);
+2026-08-08T10:33:47.2642185Z         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+2026-08-08T10:33:47.2642725Z 
+2026-08-08T10:33:47.2643236Z         \local_ai_task_guide_extend_settings_navigation($PAGE->settingsnav, $context);
+2026-08-08T10:33:47.2644548Z         $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
+2026-08-08T10:33:47.2645334Z 
+2026-08-08T10:33:47.2646294Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/seitenentscheid_test.php:145-162 (17 lines)
+2026-08-08T10:33:47.2648294Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/seitenentscheid_test.php:256-273
+2026-08-08T10:33:47.2649374Z 
+2026-08-08T10:33:47.2649861Z     public function test_for_page_returns_same_instance_on_second_call(): void {
+2026-08-08T10:33:47.2650638Z         global $PAGE;
+2026-08-08T10:33:47.2651015Z 
+2026-08-08T10:33:47.2651352Z         $generator = $this->getDataGenerator();
+2026-08-08T10:33:47.2651979Z         $course = $generator->create_course();
+2026-08-08T10:33:47.2652754Z         kurseinstellung::set_enabled_for_course($course->id, true);
+2026-08-08T10:33:47.2653649Z         $page = $generator->create_module('page', ['course' => $course->id]);
+2026-08-08T10:33:47.2654704Z         $user = $generator->create_user();
+2026-08-08T10:33:47.2655684Z         $generator->enrol_user($user->id, $course->id, 'student');
+2026-08-08T10:33:47.2656405Z         $this->setUser($user);
+2026-08-08T10:33:47.2656832Z 
+2026-08-08T10:33:47.2657206Z         $modinfo = get_fast_modinfo($course, $user->id);
+2026-08-08T10:33:47.2657868Z         $cm = $modinfo->get_cm($page->cmid);
+2026-08-08T10:33:47.2658578Z         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+2026-08-08T10:33:47.2659286Z         $PAGE->set_cm($cm, $course);
+2026-08-08T10:33:47.2659750Z 
+2026-08-08T10:33:47.2660175Z         $first = seitenentscheid::for_page($cm, (int) $user->id);
+2026-08-08T10:33:47.2660747Z 
+2026-08-08T10:33:47.2661713Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/seitenentscheid_test.php:173-189 (16 lines)
+2026-08-08T10:33:47.2663751Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/seitenentscheid_test.php:215-231
+2026-08-08T10:33:47.2665109Z 
+2026-08-08T10:33:47.2665471Z         $page = $generator->create_module('page', ['course' => $course->id]);
+2026-08-08T10:33:47.2666133Z         $user = $generator->create_user();
+2026-08-08T10:33:47.2666731Z         $generator->enrol_user($user->id, $course->id, 'editingteacher');
+2026-08-08T10:33:47.2667349Z         $this->setUser($user);
+2026-08-08T10:33:47.2667602Z 
+2026-08-08T10:33:47.2667799Z         $profile = new aufgabenprofil(0, (object) [
+2026-08-08T10:33:47.2668292Z             'cmid' => $page->cmid,
+2026-08-08T10:33:47.2668732Z             'prompt' => 'Hilf bei dieser Aufgabe.',
+2026-08-08T10:33:47.2669179Z         ]);
+2026-08-08T10:33:47.2669484Z         $profile->create();
+2026-08-08T10:33:47.2669884Z         $profile->activate();
+2026-08-08T10:33:47.2670131Z 
+2026-08-08T10:33:47.2670336Z         $modinfo = get_fast_modinfo($course, $user->id);
+2026-08-08T10:33:47.2670853Z         $cm = $modinfo->get_cm($page->cmid);
+2026-08-08T10:33:47.2671394Z         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+2026-08-08T10:33:47.2671943Z         $PAGE->set_cm($cm, $course);
+2026-08-08T10:33:47.2672221Z 
+2026-08-08T10:33:47.2672931Z   - /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/lib_test.php:58-72 (14 lines)
+2026-08-08T10:33:47.2673863Z     /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/lib_test.php:203-217
+2026-08-08T10:33:47.2674339Z 
+2026-08-08T10:33:47.2674905Z         $page = $generator->create_module('page', ['course' => $course->id]);
+2026-08-08T10:33:47.2675308Z         $teacher = $generator->create_user();
+2026-08-08T10:33:47.2675669Z         $generator->enrol_user($teacher->id, $course->id, 'editingteacher');
+2026-08-08T10:33:47.2676028Z         $this->setUser($teacher);
+2026-08-08T10:33:47.2676196Z 
+2026-08-08T10:33:47.2676322Z         $modinfo = get_fast_modinfo($course, $teacher->id);
+2026-08-08T10:33:47.2676635Z         $cm = $modinfo->get_cm($page->cmid);
+2026-08-08T10:33:47.2676953Z         $context = \context_module::instance($cm->id);
+2026-08-08T10:33:47.2677239Z         $PAGE->set_cm($cm, $course);
+2026-08-08T10:33:47.2677487Z         $PAGE->set_context($context);
+2026-08-08T10:33:47.2677784Z         $PAGE->set_url('/mod/page/view.php', ['id' => $cm->id]);
+2026-08-08T10:33:47.2678214Z 
+2026-08-08T10:33:47.2678427Z         \local_ai_task_guide_extend_settings_navigation($PAGE->settingsnav, $context);
+2026-08-08T10:33:47.2679006Z         $modulesettings = $PAGE->settingsnav->find('modulesettings', \navigation_node::TYPE_SETTING);
+2026-08-08T10:33:47.2679366Z 
+2026-08-08T10:33:47.2679502Z 0.85% duplicated lines out of 26317 total lines of code.
+2026-08-08T10:33:47.2679890Z Average size of duplication is 24 lines, largest clone has 46 of lines
+2026-08-08T10:33:47.2680156Z 
+2026-08-08T10:33:47.2680242Z Time: 00:00.089, Memory: 20.50 MB
+2026-08-08T10:33:47.2683374Z ##[error]Process completed with exit code 1.
+2026-08-08T10:33:47.2725073Z ##[group]Run moodle-plugin-ci phpmd
+2026-08-08T10:33:47.2725638Z [36;1mmoodle-plugin-ci phpmd[0m
+2026-08-08T10:33:47.2782872Z shell: /usr/bin/bash -e {0}
+2026-08-08T10:33:47.2783122Z env:
+2026-08-08T10:33:47.2783317Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-08-08T10:33:47.2783571Z   COMPOSER_NO_INTERACTION: 1
+2026-08-08T10:33:47.2783803Z   COMPOSER_NO_AUDIT: 1
+2026-08-08T10:33:47.2784007Z ##[endgroup]
+2026-08-08T10:33:47.3668712Z  RUN  PHP Mess Detector on local_ai_task_guide
+2026-08-08T10:33:50.7380724Z 
+2026-08-08T10:33:50.7394844Z FILE: local/ai_task_guide/classes/external/generate_summary.php
+2026-08-08T10:33:50.7395753Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7421806Z  ==== =========== =============================================== 
+2026-08-08T10:33:50.7422800Z   83   VIOLATION   Avoid unused local variables such as '$USER'.  
+2026-08-08T10:33:50.7423722Z  ==== =========== =============================================== 
+2026-08-08T10:33:50.7424625Z 
+2026-08-08T10:33:50.7425251Z FILE: local/ai_task_guide/classes/form/aufgabenprofil_form.php
+2026-08-08T10:33:50.7426268Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7427197Z  ===== =========== =========================================== 
+2026-08-08T10:33:50.7428342Z   162   VIOLATION   Avoid unused parameters such as '$data'.   
+2026-08-08T10:33:50.7429985Z   162   VIOLATION   Avoid unused parameters such as '$files'.  
+2026-08-08T10:33:50.7431069Z  ===== =========== =========================================== 
+2026-08-08T10:33:50.7431734Z 
+2026-08-08T10:33:50.7432286Z FILE: local/ai_task_guide/classes/image_check.php
+2026-08-08T10:33:50.7433380Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7434815Z  ==== =========== ========================================================================================================================== 
+2026-08-08T10:33:50.7436721Z   49   VIOLATION   The class image_check has 11 public methods. Consider refactoring image_check to keep number of public methods under 10.  
+2026-08-08T10:33:50.7438508Z  ==== =========== ========================================================================================================================== 
+2026-08-08T10:33:50.7439443Z 
+2026-08-08T10:33:50.7440026Z FILE: local/ai_task_guide/classes/local/anhangablage.php
+2026-08-08T10:33:50.7441217Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7442140Z  ===== =========== ===================================================================== 
+2026-08-08T10:33:50.7443595Z   150   VIOLATION   Avoid using local_ai_task_guide\local\count() function in do loops.  
+2026-08-08T10:33:50.7445123Z  ===== =========== ===================================================================== 
+2026-08-08T10:33:50.7465916Z 
+2026-08-08T10:33:50.7466498Z FILE: local/ai_task_guide/classes/local/aufgabenchat_antwort.php
+2026-08-08T10:33:50.7467405Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7468288Z  ==== =========== ==================================================================================================================================== 
+2026-08-08T10:33:50.7469948Z   53   VIOLATION   The class aufgabenchat_antwort has a coupling between objects value of 14. Consider to reduce the number of dependencies under 13.  
+2026-08-08T10:33:50.7471610Z  ==== =========== ==================================================================================================================================== 
+2026-08-08T10:33:50.7472389Z 
+2026-08-08T10:33:50.7472899Z FILE: local/ai_task_guide/classes/local/context_diagnosis.php
+2026-08-08T10:33:50.7473747Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7474911Z  ==== =========== ============================================================================================================= 
+2026-08-08T10:33:50.7476276Z   87   VIOLATION   The method build() has a Cyclomatic Complexity of 12. The configured cyclomatic complexity threshold is 10.  
+2026-08-08T10:33:50.7478481Z   87   VIOLATION   The method build() has an NPath complexity of 576. The configured NPath complexity threshold is 200.         
+2026-08-08T10:33:50.7480080Z  ==== =========== ============================================================================================================= 
+2026-08-08T10:33:50.7480813Z 
+2026-08-08T10:33:50.7481263Z FILE: local/ai_task_guide/classes/local/summary_builder.php
+2026-08-08T10:33:50.7482101Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7482862Z  ===== =========== ======================================================== 
+2026-08-08T10:33:50.7483802Z   104   VIOLATION   Avoid unused private methods such as 'format_message'.  
+2026-08-08T10:33:50.7485059Z  ===== =========== ======================================================== 
+2026-08-08T10:33:50.7485694Z 
+2026-08-08T10:33:50.7486244Z FILE: local/ai_task_guide/classes/output/aufgabenbot_config_icon.php
+2026-08-08T10:33:50.7487133Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7487814Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7488695Z   55   VIOLATION   Avoid unused parameters such as '$output'.  
+2026-08-08T10:33:50.7489525Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7490050Z 
+2026-08-08T10:33:50.7490507Z FILE: local/ai_task_guide/classes/output/context_preview.php
+2026-08-08T10:33:50.7491288Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7491963Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7492802Z   59   VIOLATION   Avoid unused parameters such as '$output'.  
+2026-08-08T10:33:50.7493656Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7494207Z 
+2026-08-08T10:33:50.7495023Z FILE: local/ai_task_guide/classes/output/course_cockpit.php
+2026-08-08T10:33:50.7495877Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7496559Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7497376Z   62   VIOLATION   Avoid unused parameters such as '$output'.  
+2026-08-08T10:33:50.7498238Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7498817Z 
+2026-08-08T10:33:50.7499305Z FILE: local/ai_task_guide/classes/output/dashboard_chats.php
+2026-08-08T10:33:50.7500107Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7500803Z  ===== =========== ============================================ 
+2026-08-08T10:33:50.7501749Z   104   VIOLATION   Avoid unused parameters such as '$output'.  
+2026-08-08T10:33:50.7502607Z  ===== =========== ============================================ 
+2026-08-08T10:33:50.7503186Z 
+2026-08-08T10:33:50.7503708Z FILE: local/ai_task_guide/classes/output/dashboard_summary.php
+2026-08-08T10:33:50.7504804Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7505487Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7506281Z   63   VIOLATION   Avoid unused parameters such as '$output'.  
+2026-08-08T10:33:50.7507118Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7507700Z 
+2026-08-08T10:33:50.7508209Z FILE: local/ai_task_guide/classes/output/image_check_panel.php
+2026-08-08T10:33:50.7509028Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7509648Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7510438Z   68   VIOLATION   Avoid unused parameters such as '$output'.  
+2026-08-08T10:33:50.7511252Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7511828Z 
+2026-08-08T10:33:50.7512359Z FILE: local/ai_task_guide/classes/output/plenumsphase_control.php
+2026-08-08T10:33:50.7513219Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7513885Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7514959Z   62   VIOLATION   Avoid unused parameters such as '$output'.  
+2026-08-08T10:33:50.7515783Z  ==== =========== ============================================ 
+2026-08-08T10:33:50.7516343Z 
+2026-08-08T10:33:50.7516805Z FILE: local/ai_task_guide/classes/output/renderer.php
+2026-08-08T10:33:50.7517833Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7518837Z  ==== =========== ======================================================================================================================== 
+2026-08-08T10:33:50.7520453Z   40   VIOLATION   The class renderer has a coupling between objects value of 16. Consider to reduce the number of dependencies under 13.  
+2026-08-08T10:33:50.7522052Z  ==== =========== ======================================================================================================================== 
+2026-08-08T10:33:50.7522867Z 
+2026-08-08T10:33:50.7523316Z FILE: local/ai_task_guide/classes/privacy/provider.php
+2026-08-08T10:33:50.7524113Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7525204Z  ===== =========== ======================================================================================================================== 
+2026-08-08T10:33:50.7526700Z   64    VIOLATION   The class provider has a coupling between objects value of 14. Consider to reduce the number of dependencies under 13.  
+2026-08-08T10:33:50.7528569Z   200   VIOLATION   The method export_user_data() has a Cyclomatic Complexity of 11. The configured cyclomatic complexity threshold is 10.  
+2026-08-08T10:33:50.7530072Z  ===== =========== ======================================================================================================================== 
+2026-08-08T10:33:50.7530791Z 
+2026-08-08T10:33:50.7531152Z FILE: local/ai_task_guide/db/upgrade.php
+2026-08-08T10:33:50.7531886Z FOUND 0 ERRORS AND 3 VIOLATIONS
+2026-08-08T10:33:50.7532772Z  ==== =========== =========================================================================================================================================== 
+2026-08-08T10:33:50.7534603Z   31   VIOLATION   The function xmldb_local_ai_task_guide_upgrade() has a Cyclomatic Complexity of 20. The configured cyclomatic complexity threshold is 10.  
+2026-08-08T10:33:50.7536715Z   31   VIOLATION   The function xmldb_local_ai_task_guide_upgrade() has an NPath complexity of 36450. The configured NPath complexity threshold is 200.       
+2026-08-08T10:33:50.7538804Z   31   VIOLATION   The function xmldb_local_ai_task_guide_upgrade() has 163 lines of code. Current threshold is set to 100. Avoid really long methods.        
+2026-08-08T10:33:50.7540386Z  ==== =========== =========================================================================================================================================== 
+2026-08-08T10:33:50.7541134Z 
+2026-08-08T10:33:50.7541488Z FILE: local/ai_task_guide/lib.php
+2026-08-08T10:33:50.7542086Z FOUND 0 ERRORS AND 4 VIOLATIONS
+2026-08-08T10:33:50.7542820Z  ===== =========== ======================================================================================================================================================== 
+2026-08-08T10:33:50.7544292Z   42    VIOLATION   The function local_ai_task_guide_pluginfile() has a Cyclomatic Complexity of 16. The configured cyclomatic complexity threshold is 10.                  
+2026-08-08T10:33:50.7546227Z   42    VIOLATION   Avoid unused parameters such as '$course'.                                                                                                              
+2026-08-08T10:33:50.7547550Z   42    VIOLATION   Avoid unused parameters such as '$cm'.                                                                                                                  
+2026-08-08T10:33:50.7549317Z   111   VIOLATION   The function local_ai_task_guide_extend_settings_navigation() has a Cyclomatic Complexity of 10. The configured cyclomatic complexity threshold is 10.  
+2026-08-08T10:33:50.7550853Z  ===== =========== ======================================================================================================================================================== 
+2026-08-08T10:33:50.7551508Z 
+2026-08-08T10:33:50.7551867Z FILE: local/ai_task_guide/tests/aufgabenbot_test.php
+2026-08-08T10:33:50.7552476Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7553374Z  ==== =========== ==================================================================================================================================== 
+2026-08-08T10:33:50.7555228Z   39   VIOLATION   The class aufgabenbot_test has 11 public methods. Consider refactoring aufgabenbot_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7556737Z  ==== =========== ==================================================================================================================================== 
+2026-08-08T10:33:50.7557471Z 
+2026-08-08T10:33:50.7557870Z FILE: local/ai_task_guide/tests/aufgabenprofil_test.php
+2026-08-08T10:33:50.7558567Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7559334Z  ==== =========== ========================================================================================================================================== 
+2026-08-08T10:33:50.7560759Z   37   VIOLATION   The class aufgabenprofil_test has 16 public methods. Consider refactoring aufgabenprofil_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7562258Z  ==== =========== ========================================================================================================================================== 
+2026-08-08T10:33:50.7562970Z 
+2026-08-08T10:33:50.7565170Z FILE: local/ai_task_guide/tests/backup_restore_test.php
+2026-08-08T10:33:50.7565913Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7569522Z  ==== =========== =================================================================================================================================== 
+2026-08-08T10:33:50.7570943Z   41   VIOLATION   The class backup_restore_test has a coupling between objects value of 14. Consider to reduce the number of dependencies under 13.  
+2026-08-08T10:33:50.7573514Z  ==== =========== =================================================================================================================================== 
+2026-08-08T10:33:50.7574265Z 
+2026-08-08T10:33:50.7574971Z FILE: local/ai_task_guide/tests/conversation_store_test.php
+2026-08-08T10:33:50.7576693Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7577517Z  ==== =========== =========================================================================================================================================================== 
+2026-08-08T10:33:50.7579059Z   41   VIOLATION   The class conversation_store_test has 27 non-getter- and setter-methods. Consider refactoring conversation_store_test to keep number of methods under 25.  
+2026-08-08T10:33:50.7581075Z   41   VIOLATION   The class conversation_store_test has 24 public methods. Consider refactoring conversation_store_test to keep number of public methods under 10.           
+2026-08-08T10:33:50.7582581Z  ==== =========== =========================================================================================================================================================== 
+2026-08-08T10:33:50.7583277Z 
+2026-08-08T10:33:50.7583772Z FILE: local/ai_task_guide/tests/external/generate_prompt_improvement_test.php
+2026-08-08T10:33:50.7584812Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7585614Z  ==== =========== ================================================================================================================================================ 
+2026-08-08T10:33:50.7587201Z   51   VIOLATION   The class generate_prompt_improvement_test has a coupling between objects value of 15. Consider to reduce the number of dependencies under 13.  
+2026-08-08T10:33:50.7588645Z  ==== =========== ================================================================================================================================================ 
+2026-08-08T10:33:50.7589323Z 
+2026-08-08T10:33:50.7589749Z FILE: local/ai_task_guide/tests/external/get_initial_state_test.php
+2026-08-08T10:33:50.7590472Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7591215Z  ==== =========== ================================================================================================================================================ 
+2026-08-08T10:33:50.7592899Z   37   VIOLATION   The class get_initial_state_test has 12 public methods. Consider refactoring get_initial_state_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7594758Z  ==== =========== ================================================================================================================================================ 
+2026-08-08T10:33:50.7595755Z 
+2026-08-08T10:33:50.7596227Z FILE: local/ai_task_guide/tests/external/send_message_test.php
+2026-08-08T10:33:50.7597047Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7597852Z  ==== =========== ====================================================================================================================================== 
+2026-08-08T10:33:50.7599329Z   45   VIOLATION   The class send_message_test has 20 public methods. Consider refactoring send_message_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7600790Z  ==== =========== ====================================================================================================================================== 
+2026-08-08T10:33:50.7601530Z 
+2026-08-08T10:33:50.7602106Z FILE: local/ai_task_guide/tests/external/services_declaration_test.php
+2026-08-08T10:33:50.7602931Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7603558Z  ==== =========== ==================================================== 
+2026-08-08T10:33:50.7604703Z   69   VIOLATION   Avoid unused local variables such as '$functions'.  
+2026-08-08T10:33:50.7605575Z  ==== =========== ==================================================== 
+2026-08-08T10:33:50.7606115Z 
+2026-08-08T10:33:50.7606576Z FILE: local/ai_task_guide/tests/form/aufgabenprofil_form_test.php
+2026-08-08T10:33:50.7607354Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7607992Z  ==== =========== ============================================== 
+2026-08-08T10:33:50.7608774Z   54   VIOLATION   Avoid unused local variables such as '$CFG'.  
+2026-08-08T10:33:50.7609540Z  ==== =========== ============================================== 
+2026-08-08T10:33:50.7610053Z 
+2026-08-08T10:33:50.7610464Z FILE: local/ai_task_guide/tests/image_check_test.php
+2026-08-08T10:33:50.7611173Z FOUND 0 ERRORS AND 3 VIOLATIONS
+2026-08-08T10:33:50.7612192Z  ==== =========== ============================================================================================================================================= 
+2026-08-08T10:33:50.7613957Z   55   VIOLATION   The class image_check_test has 36 non-getter- and setter-methods. Consider refactoring image_check_test to keep number of methods under 25.  
+2026-08-08T10:33:50.7616387Z   55   VIOLATION   The class image_check_test has 29 public methods. Consider refactoring image_check_test to keep number of public methods under 10.           
+2026-08-08T10:33:50.7618303Z   55   VIOLATION   The class image_check_test has a coupling between objects value of 20. Consider to reduce the number of dependencies under 13.               
+2026-08-08T10:33:50.7619836Z  ==== =========== ============================================================================================================================================= 
+2026-08-08T10:33:50.7620609Z 
+2026-08-08T10:33:50.7621056Z FILE: local/ai_task_guide/tests/local/anhangablage_test.php
+2026-08-08T10:33:50.7621917Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7622708Z  ==== =========== ====================================================================================================================================== 
+2026-08-08T10:33:50.7625282Z   37   VIOLATION   The class anhangablage_test has 16 public methods. Consider refactoring anhangablage_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7626799Z  ==== =========== ====================================================================================================================================== 
+2026-08-08T10:33:50.7627532Z 
+2026-08-08T10:33:50.7627993Z FILE: local/ai_task_guide/tests/local/attachment_policy_test.php
+2026-08-08T10:33:50.7628777Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7629825Z  ==== =========== ================================================================================================================================================ 
+2026-08-08T10:33:50.7631580Z   41   VIOLATION   The class attachment_policy_test has 18 public methods. Consider refactoring attachment_policy_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7633137Z  ==== =========== ================================================================================================================================================ 
+2026-08-08T10:33:50.7633840Z 
+2026-08-08T10:33:50.7634671Z FILE: local/ai_task_guide/tests/local/aufgabenchat_antwort_test.php
+2026-08-08T10:33:50.7635469Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7636270Z  ===== =========== ========================================================================================================================================= 
+2026-08-08T10:33:50.7637766Z   44    VIOLATION   The class aufgabenchat_antwort_test has a coupling between objects value of 17. Consider to reduce the number of dependencies under 13.  
+2026-08-08T10:33:50.7639501Z   114   VIOLATION   Avoid unused private methods such as 'mock_ai_failure'.                                                                                  
+2026-08-08T10:33:50.7640802Z  ===== =========== ========================================================================================================================================= 
+2026-08-08T10:33:50.7641532Z 
+2026-08-08T10:33:50.7641961Z FILE: local/ai_task_guide/tests/local/cm_resolver_test.php
+2026-08-08T10:33:50.7642694Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7643320Z  ===== =========== ================================================= 
+2026-08-08T10:33:50.7644130Z   99    VIOLATION   Avoid unused local variables such as '$course'.  
+2026-08-08T10:33:50.7645343Z   161   VIOLATION   Avoid unused local variables such as '$course'.  
+2026-08-08T10:33:50.7646150Z  ===== =========== ================================================= 
+2026-08-08T10:33:50.7646693Z 
+2026-08-08T10:33:50.7647125Z FILE: local/ai_task_guide/tests/local/datenbestand_test.php
+2026-08-08T10:33:50.7647867Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7648661Z  ===== =========== ====================================================================================================================================== 
+2026-08-08T10:33:50.7650108Z   45    VIOLATION   The class datenbestand_test has 15 public methods. Consider refactoring datenbestand_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7651708Z   480   VIOLATION   Avoid unused local variables such as '$DB'.                                                                                           
+2026-08-08T10:33:50.7652918Z  ===== =========== ====================================================================================================================================== 
+2026-08-08T10:33:50.7653640Z 
+2026-08-08T10:33:50.7654088Z FILE: local/ai_task_guide/tests/local/hook_callbacks_test.php
+2026-08-08T10:33:50.7655157Z FOUND 0 ERRORS AND 3 VIOLATIONS
+2026-08-08T10:33:50.7655947Z  ==== =========== =================================================================================================================================================== 
+2026-08-08T10:33:50.7657497Z   38   VIOLATION   The class hook_callbacks_test has 33 non-getter- and setter-methods. Consider refactoring hook_callbacks_test to keep number of methods under 25.  
+2026-08-08T10:33:50.7659489Z   38   VIOLATION   The class hook_callbacks_test has 29 public methods. Consider refactoring hook_callbacks_test to keep number of public methods under 10.           
+2026-08-08T10:33:50.7661448Z   38   VIOLATION   The class hook_callbacks_test has a coupling between objects value of 17. Consider to reduce the number of dependencies under 13.                  
+2026-08-08T10:33:50.7663314Z  ==== =========== =================================================================================================================================================== 
+2026-08-08T10:33:50.7664208Z 
+2026-08-08T10:33:50.7664923Z FILE: local/ai_task_guide/tests/local/lesevertrag_test.php
+2026-08-08T10:33:50.7665640Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7666207Z  ===== =========== ============================================= 
+2026-08-08T10:33:50.7666950Z   217   VIOLATION   Avoid unused local variables such as '$DB'.  
+2026-08-08T10:33:50.7667679Z  ===== =========== ============================================= 
+2026-08-08T10:33:50.7668121Z 
+2026-08-08T10:33:50.7668509Z FILE: local/ai_task_guide/tests/local/prompt_builder_test.php
+2026-08-08T10:33:50.7669205Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7669957Z  ==== =========== ========================================================================================================================================== 
+2026-08-08T10:33:50.7671394Z   42   VIOLATION   The class prompt_builder_test has 13 public methods. Consider refactoring prompt_builder_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7672827Z  ==== =========== ========================================================================================================================================== 
+2026-08-08T10:33:50.7673495Z 
+2026-08-08T10:33:50.7673938Z FILE: local/ai_task_guide/tests/local/schuelerchat_overview_test.php
+2026-08-08T10:33:50.7674974Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7675771Z  ==== =========== ======================================================================================================================================================== 
+2026-08-08T10:33:50.7677372Z   42   VIOLATION   The class schuelerchat_overview_test has 15 public methods. Consider refactoring schuelerchat_overview_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7679054Z  ==== =========== ======================================================================================================================================================== 
+2026-08-08T10:33:50.7679793Z 
+2026-08-08T10:33:50.7680214Z FILE: local/ai_task_guide/tests/local/seitenentscheid_test.php
+2026-08-08T10:33:50.7680909Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7681645Z  ==== =========== ================================================================================================================================== 
+2026-08-08T10:33:50.7682907Z   47   VIOLATION   The method visibility_matrix_provider() has a Cyclomatic Complexity of 12. The configured cyclomatic complexity threshold is 10.  
+2026-08-08T10:33:50.7684259Z  ==== =========== ================================================================================================================================== 
+2026-08-08T10:33:50.7685237Z 
+2026-08-08T10:33:50.7685705Z FILE: local/ai_task_guide/tests/local/zusammenfassung_erzeugen_test.php
+2026-08-08T10:33:50.7686454Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7687244Z  ===== =========== ============================================================================================================================================= 
+2026-08-08T10:33:50.7688727Z   45    VIOLATION   The class zusammenfassung_erzeugen_test has a coupling between objects value of 17. Consider to reduce the number of dependencies under 13.  
+2026-08-08T10:33:50.7690323Z   144   VIOLATION   Avoid unused parameters such as '$purpose'.                                                                                                  
+2026-08-08T10:33:50.7691517Z  ===== =========== ============================================================================================================================================= 
+2026-08-08T10:33:50.7692194Z 
+2026-08-08T10:33:50.7692593Z FILE: local/ai_task_guide/tests/output/aufgabenbot_message_test.php
+2026-08-08T10:33:50.7693294Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7693869Z  ==== =========== ============================================================== 
+2026-08-08T10:33:50.7695162Z   98   VIOLATION   Avoid unused private methods such as 'normalize_whitespace'.  
+2026-08-08T10:33:50.7696163Z  ==== =========== ============================================================== 
+2026-08-08T10:33:50.7696667Z 
+2026-08-08T10:33:50.7697086Z FILE: local/ai_task_guide/tests/output/aufgabenbot_widget_test.php
+2026-08-08T10:33:50.7697768Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7698556Z  ==== =========== ================================================================================================================================================== 
+2026-08-08T10:33:50.7700115Z   42   VIOLATION   The class aufgabenbot_widget_test has 18 public methods. Consider refactoring aufgabenbot_widget_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7701685Z  ==== =========== ================================================================================================================================================== 
+2026-08-08T10:33:50.7702405Z 
+2026-08-08T10:33:50.7702834Z FILE: local/ai_task_guide/tests/output/course_cockpit_test.php
+2026-08-08T10:33:50.7703549Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7704264Z  ==== =========== ========================================================================================================================================== 
+2026-08-08T10:33:50.7705977Z   39   VIOLATION   The class course_cockpit_test has 15 public methods. Consider refactoring course_cockpit_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7707854Z   55   VIOLATION   The method make_item has a boolean flag argument $visible, which is a certain sign of a Single Responsibility Principle violation.        
+2026-08-08T10:33:50.7709916Z  ==== =========== ========================================================================================================================================== 
+2026-08-08T10:33:50.7710464Z 
+2026-08-08T10:33:50.7711194Z FILE: local/ai_task_guide/tests/output/dashboard_chats_test.php
+2026-08-08T10:33:50.7711812Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7712430Z  ==== =========== ============================================================================================================================================ 
+2026-08-08T10:33:50.7713772Z   49   VIOLATION   The class dashboard_chats_test has 19 public methods. Consider refactoring dashboard_chats_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7715354Z  ==== =========== ============================================================================================================================================ 
+2026-08-08T10:33:50.7715904Z 
+2026-08-08T10:33:50.7716130Z FILE: local/ai_task_guide/tests/plenumsphase_test.php
+2026-08-08T10:33:50.7716646Z FOUND 0 ERRORS AND 1 VIOLATIONS
+2026-08-08T10:33:50.7717245Z  ==== =========== ====================================================================================================================================== 
+2026-08-08T10:33:50.7718540Z   40   VIOLATION   The class plenumsphase_test has 11 public methods. Consider refactoring plenumsphase_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7719808Z  ==== =========== ====================================================================================================================================== 
+2026-08-08T10:33:50.7720157Z 
+2026-08-08T10:33:50.7720306Z FILE: local/ai_task_guide/tests/privacy/provider_test.php
+2026-08-08T10:33:50.7720625Z FOUND 0 ERRORS AND 2 VIOLATIONS
+2026-08-08T10:33:50.7720963Z  ==== =========== ============================================================================================================================== 
+2026-08-08T10:33:50.7721666Z   49   VIOLATION   The class provider_test has 21 public methods. Consider refactoring provider_test to keep number of public methods under 10.  
+2026-08-08T10:33:50.7722560Z   49   VIOLATION   The class provider_test has a coupling between objects value of 15. Consider to reduce the number of dependencies under 13.   
+2026-08-08T10:33:50.7723555Z  ==== =========== ============================================================================================================================== 
+2026-08-08T10:33:50.7723968Z 
+2026-08-08T10:33:50.7751421Z ##[group]Run moodle-plugin-ci codechecker
+2026-08-08T10:33:50.7751771Z [36;1mmoodle-plugin-ci codechecker[0m
+2026-08-08T10:33:50.7808746Z shell: /usr/bin/bash -e {0}
+2026-08-08T10:33:50.7808986Z env:
+2026-08-08T10:33:50.7809175Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-08-08T10:33:50.7809421Z   COMPOSER_NO_INTERACTION: 1
+2026-08-08T10:33:50.7809646Z   COMPOSER_NO_AUDIT: 1
+2026-08-08T10:33:50.7809848Z ##[endgroup]
+2026-08-08T10:33:50.8686344Z  RUN  Moodle CodeSniffer standard on local_ai_task_guide
+2026-08-08T10:33:53.1282021Z EW............WW.....E....EW.......E........................  60 / 123 (49%)
+2026-08-08T10:33:54.1935852Z ..............WW..................E...E.................E..W 120 / 123 (98%)
+2026-08-08T10:33:54.2261542Z ...                                                          123 / 123 (100%)
+2026-08-08T10:33:54.2262523Z 
+2026-08-08T10:33:54.2262843Z 
+2026-08-08T10:33:54.2276819Z 
+2026-08-08T10:33:54.2277846Z FILE: /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/dashboard.php
+2026-08-08T10:33:54.2279223Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2280117Z FOUND 3 ERRORS AND 1 WARNING AFFECTING 2 LINES
+2026-08-08T10:33:54.2280961Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2282294Z   40 | WARNING | [ ] Expected login check (require_login, require_course_login, require_admin, admin_externalpage_setup) following
+2026-08-08T10:33:54.2283514Z      |         |     config inclusion. None found. (moodle.Files.RequireLogin.Missing)
+2026-08-08T10:33:54.2284749Z  246 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2285792Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2286797Z  246 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2287739Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2288754Z  246 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2289747Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2290856Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2291882Z PHPCBF CAN FIX THE 3 MARKED SNIFF VIOLATIONS AUTOMATICALLY
+2026-08-08T10:33:54.2292859Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2293684Z 
+2026-08-08T10:33:54.2293868Z 
+2026-08-08T10:33:54.2294908Z FILE: /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/plenumsphase.php
+2026-08-08T10:33:54.2296362Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2297307Z FOUND 0 ERRORS AND 1 WARNING AFFECTING 1 LINE
+2026-08-08T10:33:54.2298177Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2299481Z  34 | WARNING | Expected login check (require_login, require_course_login, require_admin, admin_externalpage_setup) following
+2026-08-08T10:33:54.2300710Z     |         | config inclusion. None found. (moodle.Files.RequireLogin.Missing)
+2026-08-08T10:33:54.2301749Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2302514Z 
+2026-08-08T10:33:54.2302683Z 
+2026-08-08T10:33:54.2303952Z FILE: ...moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/zusammenfassung_erzeugen_test.php
+2026-08-08T10:33:54.2306039Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2307241Z FOUND 0 ERRORS AND 2 WARNINGS AFFECTING 2 LINES
+2026-08-08T10:33:54.2308317Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2309574Z  150 | WARNING | Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2310560Z      |         | (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2311517Z  221 | WARNING | Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2312521Z      |         | (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2313659Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2315346Z 
+2026-08-08T10:33:54.2315551Z 
+2026-08-08T10:33:54.2316462Z FILE: .../runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/cm_resolver_test.php
+2026-08-08T10:33:54.2317986Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2319030Z FOUND 0 ERRORS AND 3 WARNINGS AFFECTING 3 LINES
+2026-08-08T10:33:54.2319989Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2321167Z  126 | WARNING | Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2322087Z      |         | (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2322974Z  127 | WARNING | Inline comments must end in full-stops, exclamation marks, or question marks
+2026-08-08T10:33:54.2324016Z      |         | (moodle.Commenting.InlineComment.InvalidEndChar)
+2026-08-08T10:33:54.2325276Z  184 | WARNING | Inline comments must end in full-stops, exclamation marks, or question marks
+2026-08-08T10:33:54.2326293Z      |         | (moodle.Commenting.InlineComment.InvalidEndChar)
+2026-08-08T10:33:54.2327474Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2328462Z 
+2026-08-08T10:33:54.2328648Z 
+2026-08-08T10:33:54.2329518Z FILE: .../runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/lesevertrag_test.php
+2026-08-08T10:33:54.2330995Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2332015Z FOUND 5 ERRORS AND 9 WARNINGS AFFECTING 12 LINES
+2026-08-08T10:33:54.2333001Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2334276Z   99 | ERROR   | [ ] No one-line description found in phpdocs for docblock of function image_data_uri
+2026-08-08T10:33:54.2335584Z      |         |     (moodle.Commenting.DocblockDescription.Missing)
+2026-08-08T10:33:54.2336604Z  103 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2337601Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2338588Z  124 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2339629Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2340594Z  143 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2341581Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2342860Z  169 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2344064Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2345632Z  185 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2346688Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2347679Z  211 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2348686Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2349748Z  240 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2350952Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2352002Z  240 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2353020Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2354123Z  241 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2355414Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2356439Z  241 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2357519Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2358540Z  244 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2359480Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2360499Z  247 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2361492Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2362479Z  248 | WARNING | [ ] Inline comments must end in full-stops, exclamation marks, or question marks
+2026-08-08T10:33:54.2363525Z      |         |     (moodle.Commenting.InlineComment.InvalidEndChar)
+2026-08-08T10:33:54.2364853Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2365958Z PHPCBF CAN FIX THE 4 MARKED SNIFF VIOLATIONS AUTOMATICALLY
+2026-08-08T10:33:54.2367007Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2367831Z 
+2026-08-08T10:33:54.2368021Z 
+2026-08-08T10:33:54.2368875Z FILE: ...ork/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/aufgabenchat_antwort_test.php
+2026-08-08T10:33:54.2370363Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2371383Z FOUND 34 ERRORS AND 4 WARNINGS AFFECTING 11 LINES
+2026-08-08T10:33:54.2372393Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2373586Z   91 | ERROR   | [ ] No one-line description found in phpdocs for docblock of function image_data_uri
+2026-08-08T10:33:54.2374799Z      |         |     (moodle.Commenting.DocblockDescription.Missing)
+2026-08-08T10:33:54.2375832Z  167 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2376836Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2377722Z  181 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2378774Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2379772Z  181 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2380757Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2382202Z  181 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2383239Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2384242Z  181 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2385569Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2386458Z  181 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2387423Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2388342Z  181 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2389288Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2390241Z  181 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2391199Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2392228Z  196 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2393196Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2394069Z  208 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2395365Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2396348Z  208 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2397305Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2398261Z  208 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2399217Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2400123Z  209 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2401062Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2401981Z  209 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2402967Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2403952Z  216 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2405254Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2406152Z  230 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2407091Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2408037Z  230 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2409003Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2409956Z  230 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2410937Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2412055Z  230 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2413020Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2413953Z  230 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2415207Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2416126Z  230 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2417061Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2418276Z  230 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2419496Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2420547Z  242 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2421490Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2422366Z  255 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2423325Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2424294Z  255 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2439092Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2440134Z  255 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2441268Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2442389Z  255 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2443427Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2444740Z  255 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2445737Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2446704Z  255 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2447677Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2448648Z  255 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2449609Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2450519Z  260 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2451457Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2452388Z  260 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2453315Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2454229Z  260 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2455645Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2456642Z  260 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2457613Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2458566Z  260 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2459530Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2460522Z  260 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2461435Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2462370Z  260 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2463304Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2464317Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2465662Z PHPCBF CAN FIX THE 33 MARKED SNIFF VIOLATIONS AUTOMATICALLY
+2026-08-08T10:33:54.2466662Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2467458Z 
+2026-08-08T10:33:54.2467623Z 
+2026-08-08T10:33:54.2468437Z FILE: ...runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/local/datenbestand_test.php
+2026-08-08T10:33:54.2470384Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2471346Z FOUND 0 ERRORS AND 1 WARNING AFFECTING 1 LINE
+2026-08-08T10:33:54.2472261Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2473410Z  433 | WARNING | Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2474339Z      |         | (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2475820Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2476591Z 
+2026-08-08T10:33:54.2476749Z 
+2026-08-08T10:33:54.2477587Z FILE: ...e/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/tests/privacy/provider_test.php
+2026-08-08T10:33:54.2479089Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2480059Z FOUND 32 ERRORS AND 1 WARNING AFFECTING 17 LINES
+2026-08-08T10:33:54.2480982Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2482117Z  490 | WARNING | [ ] Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2483051Z      |         |     (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2484005Z  509 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2485488Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2486539Z  509 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2487564Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2488612Z  510 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2489601Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2490575Z  510 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2491686Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2492786Z  511 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2493927Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2495192Z  511 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2496259Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2497349Z  512 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2498356Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2499346Z  512 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2500389Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2501490Z  513 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2502641Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2503673Z  513 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2504994Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2506088Z  514 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2507546Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2508536Z  514 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2509592Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2510690Z  534 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2511844Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2512861Z  534 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2513848Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2515184Z  535 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2516278Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2517371Z  535 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2518374Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2519429Z  538 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2520585Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2521613Z  538 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2522597Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2523640Z  539 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2524875Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2525861Z  539 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2526920Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2528016Z  540 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2529184Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2530206Z  540 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2531188Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2532219Z  541 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2533185Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2534130Z  541 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2535531Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2536647Z  542 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2537780Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2538785Z  542 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2539753Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2540791Z  543 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2541844Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2542889Z  543 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2543958Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2545732Z  544 | ERROR   | [x] Opening parenthesis of a multi-line function call must be the last content on the line
+2026-08-08T10:33:54.2546841Z      |         |     (PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket)
+2026-08-08T10:33:54.2547846Z  544 | ERROR   | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2548836Z      |         |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2549879Z  545 | ERROR   | [x] Multi-line function call not indented correctly; expected 8 spaces but found 12
+2026-08-08T10:33:54.2550822Z      |         |     (PSR2.Methods.FunctionCallSignature.Indent)
+2026-08-08T10:33:54.2551691Z  545 | ERROR   | [x] Closing parenthesis of a multi-line function call must be on a line by itself
+2026-08-08T10:33:54.2552689Z      |         |     (PSR2.Methods.FunctionCallSignature.CloseBracketLine)
+2026-08-08T10:33:54.2553726Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2555049Z PHPCBF CAN FIX THE 32 MARKED SNIFF VIOLATIONS AUTOMATICALLY
+2026-08-08T10:33:54.2556185Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2557005Z 
+2026-08-08T10:33:54.2557161Z 
+2026-08-08T10:33:54.2557940Z FILE: /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/manage_profile.php
+2026-08-08T10:33:54.2559362Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2560354Z FOUND 0 ERRORS AND 1 WARNING AFFECTING 1 LINE
+2026-08-08T10:33:54.2561262Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2562594Z  37 | WARNING | Expected login check (require_login, require_course_login, require_admin, admin_externalpage_setup) following
+2026-08-08T10:33:54.2563814Z     |         | config inclusion. None found. (moodle.Files.RequireLogin.Missing)
+2026-08-08T10:33:54.2565284Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2566078Z 
+2026-08-08T10:33:54.2566226Z 
+2026-08-08T10:33:54.2566983Z FILE: /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/improve_prompt.php
+2026-08-08T10:33:54.2568346Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2569296Z FOUND 0 ERRORS AND 1 WARNING AFFECTING 1 LINE
+2026-08-08T10:33:54.2570241Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2571494Z  34 | WARNING | Expected login check (require_login, require_course_login, require_admin, admin_externalpage_setup) following
+2026-08-08T10:33:54.2572750Z     |         | config inclusion. None found. (moodle.Files.RequireLogin.Missing)
+2026-08-08T10:33:54.2573892Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2574870Z 
+2026-08-08T10:33:54.2575017Z 
+2026-08-08T10:33:54.2575811Z FILE: ...ome/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/classes/local/lesevertrag.php
+2026-08-08T10:33:54.2577256Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2578185Z FOUND 2 ERRORS AFFECTING 2 LINES
+2026-08-08T10:33:54.2579046Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2580084Z  80 | ERROR | Variable "is_orphaned" must not contain underscores.
+2026-08-08T10:33:54.2581447Z     |       | (moodle.NamingConventions.ValidVariableName.VariableNameUnderscore)
+2026-08-08T10:33:54.2582381Z  82 | ERROR | Variable "is_orphaned" must not contain underscores.
+2026-08-08T10:33:54.2583320Z     |       | (moodle.NamingConventions.ValidVariableName.VariableNameUnderscore)
+2026-08-08T10:33:54.2584717Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2585533Z 
+2026-08-08T10:33:54.2585684Z 
+2026-08-08T10:33:54.2586517Z FILE: ...home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/classes/privacy/provider.php
+2026-08-08T10:33:54.2587977Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2588900Z FOUND 1 ERROR AFFECTING 1 LINE
+2026-08-08T10:33:54.2589748Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2591062Z  64 | ERROR | [x] The interface names in a "class implements" statement should be ordered alphabetically.
+2026-08-08T10:33:54.2592420Z     |       |     Expected: \core_privacy\local\metadata\provider, \core_privacy\local\request\core_userlist_provider,
+2026-08-08T10:33:54.2594323Z     |       |     \core_privacy\local\request\plugin\provider; Found: \core_privacy\local\request\core_userlist_provider,
+2026-08-08T10:33:54.2596351Z     |       |     \core_privacy\local\metadata\provider, \core_privacy\local\request\plugin\provider
+2026-08-08T10:33:54.2597624Z     |       |     (Universal.OOStructures.AlphabeticExtendsImplements.ImplementsWrongOrder)
+2026-08-08T10:33:54.2598751Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2599653Z PHPCBF CAN FIX THE 1 MARKED SNIFF VIOLATIONS AUTOMATICALLY
+2026-08-08T10:33:54.2600551Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2601197Z 
+2026-08-08T10:33:54.2601202Z 
+2026-08-08T10:33:54.2601901Z FILE: ...runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/classes/external/send_message.php
+2026-08-08T10:33:54.2603230Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2604038Z FOUND 7 ERRORS AFFECTING 1 LINE
+2026-08-08T10:33:54.2605133Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2606079Z  130 | ERROR | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2606580Z      |       |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2607058Z  130 | ERROR | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2607528Z      |       |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2608005Z  130 | ERROR | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2608464Z      |       |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2608913Z  130 | ERROR | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2609361Z      |       |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2609807Z  130 | ERROR | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2610259Z      |       |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2610705Z  130 | ERROR | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2611155Z      |       |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2611912Z  130 | ERROR | [x] Only one argument is allowed per line in a multi-line function call
+2026-08-08T10:33:54.2612373Z      |       |     (PSR2.Methods.FunctionCallSignature.MultipleArguments)
+2026-08-08T10:33:54.2612891Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2613397Z PHPCBF CAN FIX THE 7 MARKED SNIFF VIOLATIONS AUTOMATICALLY
+2026-08-08T10:33:54.2613903Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2614268Z 
+2026-08-08T10:33:54.2614271Z 
+2026-08-08T10:33:54.2615381Z FILE: .../moodle-local_ai_task_guide/moodle-local_ai_task_guide/moodle/local/ai_task_guide/classes/external/get_plenumsphase_status.php
+2026-08-08T10:33:54.2616292Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2616786Z FOUND 0 ERRORS AND 1 WARNING AFFECTING 1 LINE
+2026-08-08T10:33:54.2617247Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2617833Z  74 | WARNING | Inline comments must start with a capital letter, digit or 3-dots sequence
+2026-08-08T10:33:54.2618290Z     |         | (moodle.Commenting.InlineComment.NotCapital)
+2026-08-08T10:33:54.2618774Z ------------------------------------------------------------------------------------------------------------------------------------
+2026-08-08T10:33:54.2619133Z 
+2026-08-08T10:33:54.2619220Z Time: 3.3 secs; Memory: 20MB
+2026-08-08T10:33:54.2619367Z 
+2026-08-08T10:33:54.2620284Z ##[error]Process completed with exit code 1.
+2026-08-08T10:33:54.2753287Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-08-08T10:33:54.2754806Z Post job cleanup.
+2026-08-08T10:33:54.3782171Z [command]/usr/bin/git version
+2026-08-08T10:33:54.3869374Z git version 2.54.0
+2026-08-08T10:33:54.3933335Z Temporarily overriding HOME='/home/runner/work/_temp/e15d7637-fe73-4191-8679-763b4cb064ca' before making global git config changes
+2026-08-08T10:33:54.3955484Z Adding repository directory to the temporary git global config as a safe directory
+2026-08-08T10:33:54.3957202Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/moodle-local_ai_task_guide/moodle-local_ai_task_guide/plugin
+2026-08-08T10:33:54.4015847Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-08-08T10:33:54.4086933Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-08-08T10:33:54.4483013Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-08-08T10:33:54.4525929Z http.https://github.com/.extraheader
+2026-08-08T10:33:54.4548664Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-08-08T10:33:54.4618982Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-08-08T10:33:54.5023385Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-08-08T10:33:54.5079424Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-08-08T10:33:54.5698438Z Print service container logs: 89f4c738c5ae46768d2ba28024eec707_postgres13_f66728
+2026-08-08T10:33:54.5703505Z ##[command]/usr/bin/docker logs --details d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e
+2026-08-08T10:33:54.5861194Z  ********************************************************************************
+2026-08-08T10:33:54.5862316Z  The files belonging to this database system will be owned by user "postgres".
+2026-08-08T10:33:54.5862985Z  This user must also own the server process.
+2026-08-08T10:33:54.5863560Z  
+2026-08-08T10:33:54.5864384Z  The database cluster will be initialized with locale "en_US.utf8".
+2026-08-08T10:33:54.5865708Z  The default database encoding has accordingly been set to "UTF8".
+2026-08-08T10:33:54.5866841Z  The default text search configuration will be set to "english".
+2026-08-08T10:33:54.5867532Z  
+2026-08-08T10:33:54.5868006Z  Data page checksums are disabled.
+2026-08-08T10:33:54.5868579Z  
+2026-08-08T10:33:54.5869264Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
+2026-08-08T10:33:54.5870085Z  creating subdirectories ... ok
+2026-08-08T10:33:54.5870749Z  selecting dynamic shared memory implementation ... posix
+2026-08-08T10:33:54.5871455Z  selecting default max_connections ... 100
+2026-08-08T10:33:54.5872096Z  selecting default shared_buffers ... 128MB
+2026-08-08T10:33:54.5872703Z  selecting default time zone ... Etc/UTC
+2026-08-08T10:33:54.5873299Z  creating configuration files ... ok
+2026-08-08T10:33:54.5873876Z  running bootstrap script ... ok
+2026-08-08T10:33:54.5874677Z  performing post-bootstrap initialization ... ok
+2026-08-08T10:33:54.5875374Z  syncing data to disk ... ok
+2026-08-08T10:33:54.5875932Z  
+2026-08-08T10:33:54.5876363Z  
+2026-08-08T10:33:54.5876886Z  Success. You can now start the database server using:
+2026-08-08T10:33:54.5877495Z  
+2026-08-08T10:33:54.5878014Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
+2026-08-08T10:33:54.5878668Z  
+2026-08-08T10:33:54.5880095Z  waiting for server to start....2026-08-08 10:31:28.939 UTC [47] LOG:  starting PostgreSQL 13.23 (Debian 13.23-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-08-08T10:33:54.5881796Z  WARNING: POSTGRES_HOST_AUTH_METHOD has been set to "trust". This will allow
+2026-08-08T10:33:54.5882644Z           anyone with access to the Postgres port to access your database without
+2026-08-08T10:33:54.5883424Z           a password, even if POSTGRES_PASSWORD is set. See PostgreSQL
+2026-08-08T10:33:54.5884016Z           documentation about "trust":
+2026-08-08T10:33:54.5884752Z           https://www.postgresql.org/docs/current/auth-trust.html
+2026-08-08T10:33:54.5885455Z           In Docker's default configuration, this is effectively any other
+2026-08-08T10:33:54.5886058Z           container on the same system.
+2026-08-08T10:33:54.5886465Z  
+2026-08-08T10:33:54.5886917Z           It is not recommended to use POSTGRES_HOST_AUTH_METHOD=trust. Replace
+2026-08-08T10:33:54.5888602Z           it with "-e POSTGRES_PASSWORD=password" instead to set a password in
+2026-08-08T10:33:54.5889234Z           "docker run".
+2026-08-08T10:33:54.5889648Z  ********************************************************************************
+2026-08-08T10:33:54.5890325Z  initdb: warning: enabling "trust" authentication for local connections
+2026-08-08T10:33:54.5891096Z  You can change this by editing pg_hba.conf or using the option -A, or
+2026-08-08T10:33:54.5891808Z  --auth-local and --auth-host, the next time you run initdb.
+2026-08-08T10:33:54.5892957Z  2026-08-08 10:31:29.188 UTC [1] LOG:  starting PostgreSQL 13.23 (Debian 13.23-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+2026-08-08T10:33:54.5894167Z  2026-08-08 10:31:29.188 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-08-08T10:33:54.5895267Z  2026-08-08 10:31:29.189 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-08-08T10:33:54.5896090Z  2026-08-08 10:31:29.190 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-08-08T10:33:54.5896708Z  2026-08-08 10:31:29.193 UTC [60] LOG:  database system was shut down at 2026-08-08 10:31:29 UTC
+2026-08-08T10:33:54.5897376Z  2026-08-08 10:31:29.199 UTC [1] LOG:  database system is ready to accept connections
+2026-08-08T10:33:54.5897914Z  2026-08-08 10:31:28.940 UTC [47] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-08-08T10:33:54.5898466Z  2026-08-08 10:31:28.942 UTC [48] LOG:  database system was shut down at 2026-08-08 10:31:28 UTC
+2026-08-08T10:33:54.5898967Z  2026-08-08 10:31:28.947 UTC [47] LOG:  database system is ready to accept connections
+2026-08-08T10:33:54.5899322Z   done
+2026-08-08T10:33:54.5899494Z  server started
+2026-08-08T10:33:54.5899674Z  
+2026-08-08T10:33:54.5899979Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+2026-08-08T10:33:54.5900359Z  
+2026-08-08T10:33:54.5900600Z  2026-08-08 10:31:29.059 UTC [47] LOG:  received fast shutdown request
+2026-08-08T10:33:54.5901110Z  waiting for server to shut down....2026-08-08 10:31:29.060 UTC [47] LOG:  aborting any active transactions
+2026-08-08T10:33:54.5901778Z  2026-08-08 10:31:29.063 UTC [47] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
+2026-08-08T10:33:54.5902299Z  2026-08-08 10:31:29.063 UTC [49] LOG:  shutting down
+2026-08-08T10:33:54.5902645Z  2026-08-08 10:31:29.071 UTC [47] LOG:  database system is shut down
+2026-08-08T10:33:54.5902956Z   done
+2026-08-08T10:33:54.5903128Z  server stopped
+2026-08-08T10:33:54.5903312Z  
+2026-08-08T10:33:54.5903535Z  PostgreSQL init process complete; ready for start up.
+2026-08-08T10:33:54.5903824Z  
+2026-08-08T10:33:54.5910327Z Stop and remove container: 89f4c738c5ae46768d2ba28024eec707_postgres13_f66728
+2026-08-08T10:33:54.5915876Z ##[command]/usr/bin/docker rm --force d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e
+2026-08-08T10:33:55.0054823Z d98359a0da0c36fb72beb9cc9f347471863e0f05df5f2846f2616ce55b12298e
+2026-08-08T10:33:55.0080891Z Print service container logs: d75abb8ca7de44b5be16b7238ea9795f_mariadb1011_555306
+2026-08-08T10:33:55.0082234Z ##[command]/usr/bin/docker logs --details ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070
+2026-08-08T10:33:55.0237682Z  2026-08-08 10:31:35+00:00 [Warn] [Entrypoint]: /sys/fs/cgroup///memory.pressure not writable, functionality unavailable to MariaDB
+2026-08-08T10:33:55.0239359Z  2026-08-08 10:31:35+00:00 [Note] [Entrypoint]: Entrypoint script for MariaDB Server 1:10.11.18+maria~ubu2204 started.
+2026-08-08T10:33:55.0241411Z  2026-08-08 10:31:35 0 [Warning] mariadbd: io_uring_queue_init() failed with EPERM: sysctl kernel.io_uring_disabled has the value 2, or 1 and the user of the process is not a member of sysctl kernel.io_uring_group. (see man 2 io_uring_setup).
+2026-08-08T10:33:55.0243125Z  2026-08-08 10:31:35+00:00 [Note] [Entrypoint]: Switching to dedicated user 'mysql'
+2026-08-08T10:33:55.0244155Z  2026-08-08 10:31:35+00:00 [Note] [Entrypoint]: Entrypoint script for MariaDB Server 1:10.11.18+maria~ubu2204 started.
+2026-08-08T10:33:55.0255513Z  2026-08-08 10:31:35+00:00 [Note] [Entrypoint]: Initializing database files
+2026-08-08T10:33:55.0256474Z  2026-08-08 10:31:36+00:00 [Note] [Entrypoint]: Database files initialized
+2026-08-08T10:33:55.0258452Z  2026-08-08 10:31:36+00:00 [Note] [Entrypoint]: Starting temporary server
+2026-08-08T10:33:55.0258886Z  2026-08-08 10:31:36+00:00 [Note] [Entrypoint]: Waiting for server startup
+2026-08-08T10:33:55.0259305Z  2026-08-08 10:31:37+00:00 [Note] [Entrypoint]: Temporary server started.
+2026-08-08T10:33:55.0259858Z  2026-08-08 10:31:39+00:00 [Note] [Entrypoint]: Securing system users (equivalent to running mysql_secure_installation)
+2026-08-08T10:33:55.0260340Z  
+2026-08-08T10:33:55.0260590Z  2026-08-08 10:31:39+00:00 [Note] [Entrypoint]: Stopping temporary server
+2026-08-08T10:33:55.0261002Z  2026-08-08 10:31:39+00:00 [Note] [Entrypoint]: Temporary server stopped
+2026-08-08T10:33:55.0261313Z  
+2026-08-08T10:33:55.0261886Z  2026-08-08 10:31:39+00:00 [Note] [Entrypoint]: MariaDB init process done. Ready for start up.
+2026-08-08T10:33:55.0262284Z  
+2026-08-08T10:33:55.0262681Z  create_uring failed: falling back to libaio
+2026-08-08T10:33:55.0263438Z  2026-08-08 10:31:36 0 [Note] Starting MariaDB 10.11.18-MariaDB-ubu2204 source revision 197f92bee02d8e836f529f37625be69b83e7acbd server_uid AkhehPBEbPss1pbgl5eNJru3IZ0= as process 88
+2026-08-08T10:33:55.0264261Z  2026-08-08 10:31:36 0 [Note] InnoDB: Compressed tables use zlib 1.2.11
+2026-08-08T10:33:55.0265162Z  2026-08-08 10:31:36 0 [Note] InnoDB: Number of transaction pools: 1
+2026-08-08T10:33:55.0265868Z  2026-08-08 10:31:36 0 [Note] InnoDB: Using crc32 + pclmulqdq instructions
+2026-08-08T10:33:55.0266535Z  2026-08-08 10:31:36 0 [Note] mariadbd: O_TMPFILE is not supported on /tmp (disabling future attempts)
+2026-08-08T10:33:55.0267568Z  2026-08-08 10:31:36 0 [Warning] mariadbd: io_uring_queue_init() failed with EPERM: sysctl kernel.io_uring_disabled has the value 2, or 1 and the user of the process is not a member of sysctl kernel.io_uring_group. (see man 2 io_uring_setup).
+2026-08-08T10:33:55.0268456Z  create_uring failed: falling back to libaio
+2026-08-08T10:33:55.0268777Z  2026-08-08 10:31:36 0 [Note] InnoDB: Using Linux native AIO
+2026-08-08T10:33:55.0269241Z  2026-08-08 10:31:36 0 [Note] InnoDB: innodb_buffer_pool_size_max=8388608m, innodb_buffer_pool_size=128m
+2026-08-08T10:33:55.0269756Z  2026-08-08 10:31:36 0 [Note] InnoDB: Completed initialization of buffer pool
+2026-08-08T10:33:55.0270254Z  2026-08-08 10:31:36 0 [Note] InnoDB: File system buffers for log disabled (block size=4096 bytes)
+2026-08-08T10:33:55.0270720Z  2026-08-08 10:31:36 0 [Note] InnoDB: End of log at LSN=44404
+2026-08-08T10:33:55.0271096Z  2026-08-08 10:31:36 0 [Note] InnoDB: 128 rollback segments are active.
+2026-08-08T10:33:55.0271662Z  2026-08-08 10:31:36 0 [Note] InnoDB: Setting file './ibtmp1' size to 12.000MiB. Physically writing the file full; Please wait ...
+2026-08-08T10:33:55.0272248Z  2026-08-08 10:31:36 0 [Note] InnoDB: File './ibtmp1' size is now 12.000MiB.
+2026-08-08T10:33:55.0272681Z  2026-08-08 10:31:36 0 [Note] InnoDB: log sequence number 44404; transaction id 14
+2026-08-08T10:33:55.0273093Z  2026-08-08 10:31:36 0 [Note] Plugin 'FEEDBACK' is disabled.
+2026-08-08T10:33:55.0273441Z  2026-08-08 10:31:36 0 [Note] mariadbd: ready for connections.
+2026-08-08T10:33:55.0273974Z  Version: '10.11.18-MariaDB-ubu2204'  socket: '/run/mysqld/mysqld.sock'  port: 0  mariadb.org binary distribution
+2026-08-08T10:33:55.0275257Z  2026-08-08 10:31:39 0 [Note] mariadbd (initiated by: unknown): Normal shutdown
+2026-08-08T10:33:55.0275707Z  2026-08-08 10:31:39 0 [Note] InnoDB: FTS optimize thread exiting.
+2026-08-08T10:33:55.0276082Z  2026-08-08 10:31:39 0 [Note] InnoDB: Starting shutdown...
+2026-08-08T10:33:55.0276518Z  2026-08-08 10:31:39 0 [Note] InnoDB: Dumping buffer pool(s) to /var/lib/mysql/ib_buffer_pool
+2026-08-08T10:33:55.0277031Z  2026-08-08 10:31:39 0 [Note] InnoDB: Buffer pool(s) dump completed at 260808 10:31:39
+2026-08-08T10:33:55.0277531Z  2026-08-08 10:31:39 0 [Note] InnoDB: Removed temporary tablespace data file: "./ibtmp1"
+2026-08-08T10:33:55.0278048Z  2026-08-08 10:31:39 0 [Note] Shutdown completed; log sequence number 44776; transaction id 15
+2026-08-08T10:33:55.0278498Z  2026-08-08 10:31:39 0 [Note] mariadbd: Shutdown complete
+2026-08-08T10:33:55.0279250Z  2026-08-08 10:31:39 0 [Note] Starting MariaDB 10.11.18-MariaDB-ubu2204 source revision 197f92bee02d8e836f529f37625be69b83e7acbd server_uid AkhehPBEbPss1pbgl5eNJru3IZ0= as process 1
+2026-08-08T10:33:55.0280044Z  2026-08-08 10:31:39 0 [Note] InnoDB: Compressed tables use zlib 1.2.11
+2026-08-08T10:33:55.0280439Z  2026-08-08 10:31:39 0 [Note] InnoDB: Number of transaction pools: 1
+2026-08-08T10:33:55.0280839Z  2026-08-08 10:31:39 0 [Note] InnoDB: Using crc32 + pclmulqdq instructions
+2026-08-08T10:33:55.0281350Z  2026-08-08 10:31:39 0 [Note] mariadbd: O_TMPFILE is not supported on /tmp (disabling future attempts)
+2026-08-08T10:33:55.0282554Z  2026-08-08 10:31:39 0 [Warning] mariadbd: io_uring_queue_init() failed with EPERM: sysctl kernel.io_uring_disabled has the value 2, or 1 and the user of the process is not a member of sysctl kernel.io_uring_group. (see man 2 io_uring_setup).
+2026-08-08T10:33:55.0283553Z  create_uring failed: falling back to libaio
+2026-08-08T10:33:55.0283888Z  2026-08-08 10:31:39 0 [Note] InnoDB: Using Linux native AIO
+2026-08-08T10:33:55.0284576Z  2026-08-08 10:31:39 0 [Note] InnoDB: innodb_buffer_pool_size_max=8388608m, innodb_buffer_pool_size=128m
+2026-08-08T10:33:55.0285473Z  2026-08-08 10:31:39 0 [Note] InnoDB: Completed initialization of buffer pool
+2026-08-08T10:33:55.0286308Z  2026-08-08 10:31:39 0 [Note] InnoDB: File system buffers for log disabled (block size=4096 bytes)
+2026-08-08T10:33:55.0286778Z  2026-08-08 10:31:39 0 [Note] InnoDB: End of log at LSN=44776
+2026-08-08T10:33:55.0287149Z  2026-08-08 10:31:39 0 [Note] InnoDB: 128 rollback segments are active.
+2026-08-08T10:33:55.0287725Z  2026-08-08 10:31:39 0 [Note] InnoDB: Setting file './ibtmp1' size to 12.000MiB. Physically writing the file full; Please wait ...
+2026-08-08T10:33:55.0288321Z  2026-08-08 10:31:39 0 [Note] InnoDB: File './ibtmp1' size is now 12.000MiB.
+2026-08-08T10:33:55.0288759Z  2026-08-08 10:31:39 0 [Note] InnoDB: log sequence number 44776; transaction id 15
+2026-08-08T10:33:55.0289255Z  2026-08-08 10:31:39 0 [Note] InnoDB: Loading buffer pool(s) from /var/lib/mysql/ib_buffer_pool
+2026-08-08T10:33:55.0289704Z  2026-08-08 10:31:39 0 [Note] Plugin 'FEEDBACK' is disabled.
+2026-08-08T10:33:55.0290247Z  2026-08-08 10:31:39 0 [Warning] You need to use --log-bin to make --expire-logs-days or --binlog-expire-logs-seconds work.
+2026-08-08T10:33:55.0290846Z  2026-08-08 10:31:39 0 [Note] InnoDB: Buffer pool(s) load completed at 260808 10:31:39
+2026-08-08T10:33:55.0291310Z  2026-08-08 10:31:39 0 [Note] Server socket created on IP: '0.0.0.0', port: '3306'.
+2026-08-08T10:33:55.0291755Z  2026-08-08 10:31:39 0 [Note] Server socket created on IP: '::', port: '3306'.
+2026-08-08T10:33:55.0292194Z  2026-08-08 10:31:39 0 [Note] mariadbd: ready for connections.
+2026-08-08T10:33:55.0292724Z  Version: '10.11.18-MariaDB-ubu2204'  socket: '/run/mysqld/mysqld.sock'  port: 3306  mariadb.org binary distribution
+2026-08-08T10:33:55.0294041Z Stop and remove container: d75abb8ca7de44b5be16b7238ea9795f_mariadb1011_555306
+2026-08-08T10:33:55.0295478Z ##[command]/usr/bin/docker rm --force ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070
+2026-08-08T10:33:55.1990395Z ad0e67735df51729a56955b8d4b80b2d729218ae630fdb0afb8a2b6c4958a070
+2026-08-08T10:33:55.2033669Z Remove container network: github_network_2dbd385636464a5dbbc6e532b2c6821d
+2026-08-08T10:33:55.2040048Z ##[command]/usr/bin/docker network rm github_network_2dbd385636464a5dbbc6e532b2c6821d
+2026-08-08T10:33:55.3023583Z github_network_2dbd385636464a5dbbc6e532b2c6821d
+2026-08-08T10:33:55.3099712Z Cleaning up orphan processes
+2026-08-08T10:33:55.3423549Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
