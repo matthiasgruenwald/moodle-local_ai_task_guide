@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Tests for the aufgabenchat_antwort domain operation (Issue #176).
+ * Tests for the aufgabenchat_antwort domain operation (Issue #176, #190).
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -24,17 +24,12 @@
 
 namespace local_ai_task_guide\local;
 
-use aitool_chatgpt\connector;
-use aitool_chatgpt\instance;
-use GuzzleHttp\Psr7\Stream;
-use local_ai_manager\local\config_manager;
-use local_ai_manager\local\connector_factory;
-use local_ai_manager\local\prompt_response;
-use local_ai_manager\local\request_response;
-use local_ai_manager\local\usage;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\fixtures\ki_anfrage_fake;
 use local_ai_task_guide\message;
+
+require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
 
 /**
  * Tests for {@see aufgabenchat_antwort}.
@@ -98,78 +93,13 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
     }
 
     /**
-     * Wire a successful AI response (both chat and itt purposes use the same mock path).
+     * Register ki_anfrage_fake in the DI container for the given queued responses.
      *
-     * @param string $content The AI content to return.
+     * @param string[] $responses Responses to return in order, one per call.
+     * @param bool     $shouldfail When true, every operation throws instead of returning.
      */
-    private function mock_ai_success(string $content): void {
-        $promptresponse = prompt_response::create_from_result('gpt-4o', new usage(50.0, 30.0, 20.0), $content);
-        $this->mock_ai_manager(
-            request_response::create_from_result(new Stream(fopen('php://temp', 'r+'))),
-            $promptresponse
-        );
-    }
-
-    /**
-     * Wire a failing AI response.
-     *
-     * @param int    $code
-     * @param string $errormessage
-     */
-    private function mock_ai_failure(int $code, string $errormessage): void {
-        $this->mock_ai_manager(request_response::create_from_error($code, $errormessage, ''), null);
-    }
-
-    /**
-     * Set up the local_ai_manager mock stack (after image_check_test's mock_ai_manager).
-     *
-     * @param request_response|null $requestresponse
-     * @param prompt_response|null  $promptresponse
-     */
-    private function mock_ai_manager(?request_response $requestresponse, ?prompt_response $promptresponse): void {
-        global $DB;
-        set_config('restricttenants', false, 'local_ai_manager');
-        \core\di::get(config_manager::class)->set_config('tenantenabled', '1');
-        $roleid = $DB->get_field('role', 'id', ['shortname' => 'user']);
-        assign_capability('local/ai_manager:use', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
-
-        $instancemock = $this->getMockBuilder(instance::class)
-            ->onlyMethods(['is_enabled'])
-            ->getMock();
-        $instancemock->method('is_enabled')->willReturn(true);
-        $instancemock->set_connector('chatgpt');
-        $instancemock->set_model('gpt-4o');
-
-        $connectormock = $this->getMockBuilder(connector::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $connectormock->method('get_prompt_data')->willReturn([]);
-        $connectormock->method('get_instance')->willReturn($instancemock);
-        $connectormock->method('get_models_by_purpose')->willReturn([
-            'chat' => ['gpt-4o'],
-            'itt' => ['gpt-4o'],
-        ]);
-        $connectormock->method('allowed_mimetypes')->willReturn(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
-        if ($requestresponse !== null) {
-            $connectormock->method('make_request')->willReturn($requestresponse);
-        }
-        if ($promptresponse !== null) {
-            $connectormock->method('execute_prompt_completion')->willReturn($promptresponse);
-        }
-
-        $factorymock = $this->getMockBuilder(connector_factory::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $factorymock->method('get_connector_by_purpose')->willReturn($connectormock);
-        $factorymock->method('get_connector_by_connectorname')->willReturn($connectormock);
-        $factorymock->method('get_connector_instance_by_purpose')->willReturn($instancemock);
-        $factorymock->method('get_purpose_by_purpose_string')->willReturnCallback(
-            static function (string $purpose): \local_ai_manager\base_purpose {
-                return $purpose === 'itt' ? new \aipurpose_itt\purpose() : new \aipurpose_chat\purpose();
-            }
-        );
-
-        \core\di::set(connector_factory::class, $factorymock);
+    private function set_fake(array $responses = [], bool $shouldfail = false): void {
+        \core\di::set(ki_anfrage::class, new ki_anfrage_fake($responses, $shouldfail));
     }
 
     // --- Textweg ---
@@ -183,7 +113,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         [$cm, $context, $student] = $this->create_activity_with_student();
         $profile = $this->create_active_profile($cm->id, ['uploadmode' => aufgabenprofil::UPLOADMODE_OFF]);
 
-        $this->mock_ai_success('Das ist die KI-Antwort.');
+        $this->set_fake(['Das ist die KI-Antwort.']);
 
         $result = aufgabenchat_antwort::execute(
             $cm,
@@ -200,8 +130,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->assertArrayHasKey('botmessage', $result);
         $this->assertSame('student', $result['studentmessage']->get('sender'));
         $this->assertSame('bot', $result['botmessage']->get('sender'));
-        // local_ai_manager formats the connector's raw content to HTML before returning it.
-        $this->assertSame("<p>Das ist die KI-Antwort.</p>\n", $result['botmessage']->get('message'));
+        $this->assertSame('Das ist die KI-Antwort.', $result['botmessage']->get('message'));
 
         // Persistence: both messages exist in the DB.
         $conv = conversation::get_for_cmid_and_user($cm->id, (int) $student->id);
@@ -218,7 +147,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         [$cm, $context, $student] = $this->create_activity_with_student();
         $profile = $this->create_active_profile($cm->id, ['uploadmode' => aufgabenprofil::UPLOADMODE_IMAGES]);
 
-        $this->mock_ai_success('Bildantwort.');
+        $this->set_fake(['Bildantwort.']);
 
         $result = aufgabenchat_antwort::execute(
             $cm,
@@ -231,7 +160,6 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
             conversation::DEFAULT_CONTEXT_LENGTH
         );
 
-        // The itt purpose returns output unmodified (no markdown-to-HTML), unlike chat.
         $this->assertSame('Bildantwort.', $result['botmessage']->get('message'));
     }
 
@@ -246,7 +174,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         [$cm, $context, $student] = $this->create_activity_with_student();
         $profile = $this->create_active_profile($cm->id, ['uploadmode' => aufgabenprofil::UPLOADMODE_OFF]);
 
-        $this->mock_ai_success('KI-Antwort gespeichert.');
+        $this->set_fake(['KI-Antwort gespeichert.']);
 
         aufgabenchat_antwort::execute(
             $cm,
@@ -265,7 +193,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
             'sender' => message::SENDER_BOT,
         ]);
         $this->assertCount(1, $botmessages);
-        $this->assertSame("<p>KI-Antwort gespeichert.</p>\n", reset($botmessages)->message);
+        $this->assertSame('KI-Antwort gespeichert.', reset($botmessages)->message);
     }
 
     // --- Verlauf im Folge-Aufruf ---
@@ -279,7 +207,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         [$cm, $context, $student] = $this->create_activity_with_student();
         $profile = $this->create_active_profile($cm->id, ['uploadmode' => aufgabenprofil::UPLOADMODE_OFF]);
 
-        $this->mock_ai_success('Erste Antwort.');
+        $this->set_fake(['Erste Antwort.', 'Zweite Antwort.']);
         aufgabenchat_antwort::execute(
             $cm,
             $context,
@@ -291,7 +219,6 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
             conversation::DEFAULT_CONTEXT_LENGTH
         );
 
-        $this->mock_ai_success('Zweite Antwort.');
         aufgabenchat_antwort::execute(
             $cm,
             $context,
@@ -305,5 +232,32 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
 
         $conv = conversation::get_for_cmid_and_user($cm->id, (int) $student->id);
         $this->assertSame(4, $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv->get('id')]));
+    }
+
+    // --- Fehlerfall ---
+
+    /**
+     * A failing AI response propagates the caller's error identifier as a moodle_exception.
+     */
+    public function test_ai_failure_throws_moodle_exception(): void {
+        [$cm, $context, $student] = $this->create_activity_with_student();
+        $profile = $this->create_active_profile($cm->id, ['uploadmode' => aufgabenprofil::UPLOADMODE_OFF]);
+
+        $this->set_fake([], shouldfail: true);
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_generic', 'local_ai_task_guide'), '/') . '/'
+        );
+        aufgabenchat_antwort::execute(
+            $cm,
+            $context,
+            $profile,
+            (int) $student->id,
+            'Frage',
+            '',
+            '',
+            conversation::DEFAULT_CONTEXT_LENGTH
+        );
     }
 }

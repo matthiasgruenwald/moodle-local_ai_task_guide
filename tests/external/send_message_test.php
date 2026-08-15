@@ -34,7 +34,11 @@ namespace local_ai_task_guide\external;
 
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\fixtures\ki_anfrage_fake;
+use local_ai_task_guide\local\ki_anfrage;
 use local_ai_task_guide\message;
+
+require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
 
 
 /**
@@ -49,6 +53,9 @@ final class send_message_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        // Route all AI requests through the fake so tests don't need a configured local_ai_manager.
+        // ponytail: 10 responses — no test makes more than 2 AI calls, but extra slots cost nothing.
+        \core\di::set(ki_anfrage::class, new ki_anfrage_fake(array_fill(0, 10, 'KI-Antwort.')));
     }
 
     /**
@@ -227,17 +234,9 @@ final class send_message_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->setUser($student);
 
-        // Past the lock gate, the request reaches the AI round trip and fails there
-        // (local_ai_manager isn't configured in this test) — any exception other
-        // than the "locked" one proves the lock gate let the request through,
-        // which is what this test is about (the AI round trip itself is out of
-        // scope, see the class doc comment).
-        try {
-            send_message::execute($cmid, 'Hallo Aufgabenbot!');
-            $this->fail('Expected an exception from the (unconfigured) AI round trip.');
-        } catch (\moodle_exception $e) {
-            $this->assertNotSame(get_string('aufgabenbot_error_locked', 'local_ai_task_guide'), $e->getMessage());
-        }
+        // Past the lock gate, the fake AI replies successfully — the lock gate passed.
+        $result = send_message::execute($cmid, 'Hallo Aufgabenbot!');
+        $this->assertIsArray($result);
     }
 
     /**
@@ -257,15 +256,9 @@ final class send_message_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->setUser($student);
 
-        // Past the lock gate, the request reaches the AI round trip and fails there
-        // (local_ai_manager isn't configured in this test) — any exception other
-        // than the "locked" one proves the lock gate let the request through.
-        try {
-            send_message::execute($cmid, 'Hallo Aufgabenbot!');
-            $this->fail('Expected an exception from the (unconfigured) AI round trip.');
-        } catch (\moodle_exception $e) {
-            $this->assertNotSame(get_string('aufgabenbot_error_locked', 'local_ai_task_guide'), $e->getMessage());
-        }
+        // Past the lock gate, the fake AI replies successfully — the lock gate passed.
+        $result = send_message::execute($cmid, 'Hallo Aufgabenbot!');
+        $this->assertIsArray($result);
 
         // The write path persisted the elapsed auto-unlock.
         $reloaded = new aufgabenprofil($profile->get('id'));
@@ -427,7 +420,10 @@ final class send_message_test extends \advanced_testcase {
         );
 
         $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
-        $stored = message::get_for_conversation((int) $conversation->get('id'));
+        $stored = array_values(array_filter(
+            message::get_for_conversation((int) $conversation->get('id')),
+            fn($m) => $m->get('sender') === message::SENDER_STUDENT
+        ));
         $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored[0]->get('attachmenttype'));
         $this->assertSame(message::ATTACHMENTTYPE_PDF, $stored[1]->get('attachmenttype'));
     }
@@ -451,7 +447,10 @@ final class send_message_test extends \advanced_testcase {
         );
 
         $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
-        $stored = array_values(message::get_for_conversation((int) $conversation->get('id')));
+        $stored = array_values(array_filter(
+            message::get_for_conversation((int) $conversation->get('id')),
+            fn($m) => $m->get('sender') === message::SENDER_STUDENT
+        ));
         $this->assertCount(2, $stored);
         $this->assertSame('Erste Frage an den Aufgabenbot.', $stored[0]->get('message'));
         $this->assertSame('Zweite Frage mit Verlauf.', $stored[1]->get('message'));
@@ -476,7 +475,10 @@ final class send_message_test extends \advanced_testcase {
         );
 
         $conversation = conversation::get_for_cmid_and_user($cmid, (int) $USER->id);
-        $stored = array_values(message::get_for_conversation((int) $conversation->get('id')));
+        $stored = array_values(array_filter(
+            message::get_for_conversation((int) $conversation->get('id')),
+            fn($m) => $m->get('sender') === message::SENDER_STUDENT
+        ));
         $this->assertCount(2, $stored);
         $this->assertSame(message::ATTACHMENTTYPE_IMAGE, $stored[0]->get('attachmenttype'));
         $this->assertSame('', $stored[1]->get('attachmenttype'));

@@ -26,7 +26,6 @@ namespace local_ai_task_guide\local;
 
 use cm_info;
 use context_module;
-use local_ai_manager\local\prompt_response;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
@@ -99,13 +98,11 @@ class aufgabenchat_antwort {
         $activitycontext = activity_context_extractor::extract($cm);
         $image = attachment_policy::resolve_image_for_reply($attachment, $activitycontext);
 
-        $result = $image !== null
+        $aitext = $image !== null
             ? self::request_image_aware_reply($activitycontext, $profile, $history, $message, $context->id, $image)
             : self::request_text_reply($activitycontext, $profile, $history, $message, $context->id);
 
-        ai_result_guard::require_success($result, 'aufgabenbot_error_generic');
-
-        $botmessage = $conv->append_message(message::SENDER_BOT, $result->get_content());
+        $botmessage = $conv->append_message(message::SENDER_BOT, $aitext);
 
         return ['studentmessage' => $studentmessage, 'botmessage' => $botmessage];
     }
@@ -118,7 +115,8 @@ class aufgabenchat_antwort {
      * @param array            $history
      * @param string           $message
      * @param int              $contextid
-     * @return prompt_response
+     * @return string The AI's finished reply text.
+     * @throws \moodle_exception On AI failure.
      */
     private static function request_text_reply(
         activity_context $activitycontext,
@@ -126,13 +124,15 @@ class aufgabenchat_antwort {
         array $history,
         string $message,
         int $contextid
-    ): prompt_response {
+    ): string {
         $conversationcontext = prompt_builder::build_conversation_context($profile, $activitycontext, $history);
-        $aimanager = new \local_ai_manager\manager('chat');
 
-        return $aimanager->perform_request($message, 'local_ai_task_guide', $contextid, [
-            'conversationcontext' => $conversationcontext,
-        ]);
+        return \core\di::get(ki_anfrage::class)->antwort_im_gespraech(
+            $message,
+            $conversationcontext,
+            $contextid,
+            'aufgabenbot_error_generic'
+        );
     }
 
     /**
@@ -144,7 +144,8 @@ class aufgabenchat_antwort {
      * @param string           $message
      * @param int              $contextid
      * @param string           $imagedatauri
-     * @return prompt_response
+     * @return string The AI's finished reply text.
+     * @throws \moodle_exception On AI failure.
      */
     private static function request_image_aware_reply(
         activity_context $activitycontext,
@@ -153,12 +154,14 @@ class aufgabenchat_antwort {
         string $message,
         int $contextid,
         string $imagedatauri
-    ): prompt_response {
+    ): string {
         $combinedprompt = prompt_builder::build_image_aware_prompt($profile, $activitycontext, $history, $message);
-        $aimanager = new \local_ai_manager\manager('itt');
 
-        return $aimanager->perform_request($combinedprompt, 'local_ai_task_guide', $contextid, [
-            'image' => $imagedatauri,
-        ]);
+        return \core\di::get(ki_anfrage::class)->antwort_zu_bild(
+            $combinedprompt,
+            $imagedatauri,
+            $contextid,
+            'aufgabenbot_error_generic'
+        );
     }
 }
