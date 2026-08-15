@@ -34,6 +34,8 @@ use local_ai_manager\local\request_response;
 use local_ai_manager\local\usage;
 use local_ai_task_guide\fixtures\ki_anfrage_fake;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
 
 /**

@@ -41,6 +41,8 @@ use local_ai_task_guide\local\ki_anfrage;
 use local_ai_task_guide\message;
 use local_ai_task_guide\summary;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
 
 
