@@ -29,9 +29,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\local\activity_context;
-use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\activity_context_image;
-use local_ai_task_guide\local\ki_anfrage;
 
 /**
  * image_check: one stored Bildverständnis-Check per activity.
@@ -92,74 +90,6 @@ class image_check extends persistent {
     public static function get_for_cmid(int $cmid): ?self {
         $record = self::get_record(['cmid' => $cmid]);
         return $record !== false ? $record : null;
-    }
-
-    /**
-     * Generate and store the Bildverständnis-Check of one activity as a single
-     * domain operation (Issue #167, Spec #157 Slice S5): extract the activity
-     * context, compute its hashes, ask the AI for the diagnosis, guard the
-     * response, parse it and store the result.
-     *
-     * Uses the `itt` purpose when at least one readable image exists (sends the
-     * first image), otherwise falls back to `singleprompt` with text only —
-     * exactly the behaviour the external function orchestrated before.
-     *
-     * @param \cm_info $cm The activity's course module info.
-     * @param \context_module $context The validated module context of the activity.
-     * @param int $userid The teacher who triggered the check.
-     * @return self The stored check.
-     */
-    public static function generate_for_cmid(\cm_info $cm, \context_module $context, int $userid): self {
-        $activitycontext = activity_context_extractor::extract($cm);
-
-        $texthash = self::compute_texthash($activitycontext);
-        $imghashes = self::compute_imghashes($activitycontext);
-        $contexthash = self::compute_contexthash($texthash, $imghashes);
-
-        $aitext = self::request_diagnosis($activitycontext, $context->id);
-
-        [$diagnosis, $suggestions] = self::parse_response($aitext);
-
-        return self::store_for_cmid(
-            (int) $cm->id,
-            $userid,
-            $texthash,
-            $imghashes,
-            $contexthash,
-            $diagnosis,
-            json_encode($suggestions)
-        );
-    }
-
-    /**
-     * Send the diagnosis request through the KI-Naht.
-     *
-     * Uses `antwort_zu_bild` when at least one readable image exists, otherwise
-     * `einzelantwort` — exactly the behaviour the external function orchestrated before.
-     *
-     * @param activity_context $activitycontext The extracted activity context.
-     * @param int $contextid The Moodle context id.
-     * @return string The AI's finished reply text.
-     * @throws \moodle_exception On AI failure.
-     */
-    private static function request_diagnosis(
-        activity_context $activitycontext,
-        int $contextid
-    ): string {
-        $prompt = self::build_diagnosis_prompt($activitycontext);
-        $readableimages = $activitycontext->readable_images();
-
-        if (!empty($readableimages)) {
-            $firstimage = reset($readableimages);
-            return \core\di::get(ki_anfrage::class)->antwort_zu_bild(
-                $prompt,
-                $firstimage->datauri,
-                $contextid,
-                'imagecheck_error_generic'
-            );
-        }
-
-        return \core\di::get(ki_anfrage::class)->einzelantwort($prompt, $contextid, 'imagecheck_error_generic');
     }
 
     /**
@@ -318,75 +248,6 @@ class image_check extends persistent {
         );
 
         return json_encode($hashes);
-    }
-
-    /**
-     * Build the diagnosis prompt sent to the AI (moved unchanged from the
-     * generate_image_check external function, Issue #154).
-     *
-     * @param activity_context $context The extracted activity context.
-     * @return string The prompt text.
-     */
-    public static function build_diagnosis_prompt(activity_context $context): string {
-        $description = $context->description;
-        $imagecount = count($context->readable_images());
-
-        $prompt = "Du bist ein didaktischer Assistent für Moodle-Aktivitäten.\n\n";
-        $prompt .= "Aufgabenbeschreibung der Aktivität:\n\"\"\"\n" . trim($description) . "\n\"\"\"\n\n";
-
-        if ($imagecount > 0) {
-            $prompt .= "Die Aktivität enthält {$imagecount} eingebettete(s) Bild(er). ";
-            $prompt .= "Das erste Bild ist dieser Anfrage beigefügt.\n\n";
-            $prompt .= "Beschreibe, wie du das Bild im Verhältnis zur Aufgabenstellung interpretierst. ";
-        } else {
-            $prompt .= "Die Aktivität enthält keine eingebetteten Bilder.\n\n";
-            $prompt .= "Beschreibe, wie du die Aufgabenstellung interpretierst. ";
-        }
-
-        $prompt .= "Mache konkrete Vorschläge, welche Ergänzungen im Aufgabenprompt des Aufgabenbots ";
-        $prompt .= "helfen würden, damit der Bot die Aufgabe besser versteht und Schüler:innen gezielter helfen kann.\n\n";
-        $prompt .= "Format deiner Antwort:\n";
-        $prompt .= "1. DIAGNOSE: Ein Absatz mit deiner Interpretation.\n";
-        $prompt .= "2. VORSCHLAEGE: Eine nummerierte Liste konkreter Promptergänzungen ";
-        $prompt .= "(jede auf einer eigenen Zeile, beginnend mit '1. ', '2. ' usw.).";
-
-        return $prompt;
-    }
-
-    /**
-     * Parse the AI response into diagnosis text and suggestion strings (moved
-     * unchanged from the generate_image_check external function, Issue #154).
-     *
-     * @param string $content The raw AI response.
-     * @return array{0: string, 1: string[]} [diagnosis, suggestions]
-     */
-    public static function parse_response(string $content): array {
-        // Models answer with Markdown-decorated section labels ("**DIAGNOSE:**",
-        // "2. **VORSCHLAEGE:**"); the bold/italic markers would leak into the
-        // captured diagnosis and suggestions (Bug-Jagd #92, Runde 4), so strip
-        // them before splitting.
-        $content = str_replace(['**', '__', '*', '_'], '', $content);
-        // Models number the sections as requested ("1. DIAGNOSE:", "2. VORSCHLAEGE:");
-        // drop that numbering ahead of the labels so the section split stays clean.
-        $content = preg_replace('/\d+[\.\)]\s*(?=DIAGNOSE:|VORSCHLAEGE:)/i', '', $content) ?? $content;
-        $diagnosis = $content;
-        $suggestions = [];
-
-        if (preg_match('/DIAGNOSE[:\s]*(.*?)(?=VORSCHLAEGE[:\s]*|$)/si', $content, $diagmatch)) {
-            $diagnosis = trim($diagmatch[1]);
-        }
-
-        if (preg_match('/VORSCHLAEGE[:\s]*(.*)/si', $content, $suggmatch)) {
-            $lines = explode("\n", trim($suggmatch[1]));
-            foreach ($lines as $line) {
-                $line = trim(preg_replace('/^\d+[\.\)]\s*/', '', trim($line)));
-                if ($line !== '') {
-                    $suggestions[] = $line;
-                }
-            }
-        }
-
-        return [trim($diagnosis), $suggestions];
     }
 
     /**

@@ -276,7 +276,7 @@ class aufgabenbot_fassade {
      * @throws \moodle_exception On AI failure.
      */
     public static function bildcheck(\cm_info $cm, \context_module $context, int $userid): array {
-        $check = image_check::generate_for_cmid($cm, $context, $userid);
+        $check = bildcheck_erzeugen::execute($cm, $context, $userid);
         return $check->export($context);
     }
 
