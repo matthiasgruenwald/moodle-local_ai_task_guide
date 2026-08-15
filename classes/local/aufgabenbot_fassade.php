@@ -31,8 +31,10 @@ use core_external\external_value;
 use local_ai_task_guide\aufgabenbot;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
+use local_ai_task_guide\image_check;
 use local_ai_task_guide\message;
 use local_ai_task_guide\message_limit;
+use local_ai_task_guide\summary;
 
 /**
  * aufgabenbot_fassade: "der Aufgabenbot dieser Aktivität für diese Person".
@@ -207,6 +209,106 @@ class aufgabenbot_fassade {
         return new external_single_structure([
             'studentmessage' => message::export_structure(),
             'botmessage'     => message::export_structure(),
+        ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // Static teacher operations — no Aufgabenbot gate, no user binding.
+    // Webservices resolve cm+context, check their capability, then call here.
+    // -------------------------------------------------------------------------
+
+    /**
+     * Report whether the Plenumsphase currently locks the Aufgabenbot (Issue #195, Spec #188).
+     *
+     * Short-circuits a missing or inactive Aufgabenprofil as "not locked" (issue #162,
+     * spec #157 S13) — exactly the deliberate deviation from the full gate that
+     * {@see \local_ai_task_guide\external\get_plenumsphase_status} needs.
+     *
+     * @param int $cmid The course module id.
+     * @return array{locked: bool, lockeduntil: int}
+     */
+    public static function plenumsphase_status(int $cmid): array {
+        $profile = aufgabenprofil::get_for_cmid($cmid);
+
+        if ($profile === null || !$profile->is_active()) {
+            return ['locked' => false, 'lockeduntil' => 0];
+        }
+
+        return [
+            'locked'      => $profile->is_locked(),
+            'lockeduntil' => (int) $profile->get('lockeduntil'),
+        ];
+    }
+
+    /**
+     * Describe the return structure of {@see plenumsphase_status()} (Issue #195).
+     *
+     * @return external_single_structure
+     */
+    public static function plenumsphase_status_returns(): external_single_structure {
+        return new external_single_structure([
+            'locked'      => new external_value(PARAM_BOOL, 'Whether the Plenumsphase currently locks the Aufgabenbot'),
+            'lockeduntil' => new external_value(PARAM_INT, 'Unix timestamp of the auto-unlock, or 0 for none'),
+        ]);
+    }
+
+    /**
+     * Generate and return the Unterrichts-Zusammenfassung for external export (Issue #195, Spec #188).
+     *
+     * @param \cm_info $cm The course module info.
+     * @param \context_module $context The validated module context.
+     * @param string|null $override One-time Schwerpunkt override, or null for the profile default.
+     * @return array External structure representation.
+     * @throws \moodle_exception On no chats to summarize or AI failure.
+     */
+    public static function zusammenfassung(\cm_info $cm, \context_module $context, ?string $override): array {
+        $stored = zusammenfassung_erzeugen::execute((int) $cm->id, $cm->name, $context, $override);
+        return $stored->export();
+    }
+
+    /**
+     * Generate and return the Bildverständnis-Check for external export (Issue #195, Spec #188).
+     *
+     * @param \cm_info $cm The course module info.
+     * @param \context_module $context The validated module context.
+     * @param int $userid The teacher triggering the check.
+     * @return array External structure representation.
+     * @throws \moodle_exception On AI failure.
+     */
+    public static function bildcheck(\cm_info $cm, \context_module $context, int $userid): array {
+        $check = image_check::generate_for_cmid($cm, $context, $userid);
+        return $check->export($context);
+    }
+
+    /**
+     * Generate and return an AI improvement suggestion for the Aufgabenprompt (Issue #195, Spec #188).
+     *
+     * @param \cm_info $cm The course module info.
+     * @param int $contextid The Moodle context id of the activity.
+     * @param string $currentprompt The current Aufgabenprompt to improve.
+     * @return array{originalprompt: string, improvedprompt: string}
+     * @throws \moodle_exception On AI failure.
+     */
+    public static function prompt_verbesserung(\cm_info $cm, int $contextid, string $currentprompt): array {
+        $activitycontext = activity_context_extractor::extract($cm);
+        $prompt = prompt_builder::build_improvement_prompt($activitycontext, $currentprompt);
+        $aitext = \core\di::get(ki_anfrage::class)->einzelantwort($prompt, $contextid, 'improve_prompt_error_generic');
+
+        return [
+            'originalprompt' => $currentprompt,
+            'improvedprompt' => prompt_builder::sanitize_improvement_response($aitext),
+        ];
+    }
+
+    /**
+     * Describe the return structure of {@see prompt_verbesserung()} (Issue #195).
+     *
+     * @return external_single_structure
+     */
+    public static function prompt_verbesserung_returns(): external_single_structure {
+        return new external_single_structure([
+            'originalprompt' => new external_value(PARAM_RAW, 'The current Aufgabenprompt of the profile'),
+            'improvedprompt' => new external_value(PARAM_RAW, 'The sanitized AI improvement suggestion'),
         ]);
     }
 }

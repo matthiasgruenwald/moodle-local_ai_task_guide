@@ -29,7 +29,7 @@ use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\aufgabenbot;
-use local_ai_task_guide\aufgabenprofil;
+use local_ai_task_guide\local\aufgabenbot_fassade;
 use local_ai_task_guide\local\cm_resolver;
 
 /**
@@ -71,38 +71,15 @@ class get_plenumsphase_status extends external_api {
     public static function execute(int $cmid): array {
         ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
 
-        // cm_resolver::resolve() handles context validation (validate_context) in one place.
         [, $context] = cm_resolver::resolve($cmid);
 
-        // Issue #46 HITL finding: teachers with manageprofile/viewstudentchats
-        // can chat with the bot (issue #22) and must be able to poll its lock
-        // status the same way students do. can_use() is OR-logic across three
-        // capabilities — too complex for cm_resolver's single-capability parameter.
+        // Issue #46 HITL: can_use() is OR-logic across three capabilities — too
+        // complex for cm_resolver's single-capability parameter.
         if (!aufgabenbot::can_use($context)) {
             throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
         }
 
-        $profile = aufgabenprofil::get_for_cmid($cmid);
-
-        // Explicit short-circuit (issue #162, spec #157 S13): a missing or
-        // inactive Aufgabenprofil is by definition "not locked" — there is no
-        // active bot to lock (the full Aufgabenbot gate would deny it anyway),
-        // so no null-profile fallback branches below. Deliberate deviation from
-        // the full Aufgabenbot gate: this read-only poll checks the capability
-        // alone (aufgabenbot::can_use() above) and reports the lock state
-        // instead of denying access, so the widget can keep polling around
-        // activation/deactivation elsewhere.
-        if ($profile === null || !$profile->is_active()) {
-            return ['locked' => false, 'lockeduntil' => 0];
-        }
-
-        // Shared pure lock check (issue #140): aufgabenprofil::is_locked() is a
-        // side-effect-free read predicate, so this poll is a genuine 'read'
-        // webservice, reporting the same effective state as get_initial_state.
-        return [
-            'locked' => $profile->is_locked(),
-            'lockeduntil' => (int) $profile->get('lockeduntil'),
-        ];
+        return aufgabenbot_fassade::plenumsphase_status($cmid);
     }
 
     /**
@@ -111,9 +88,6 @@ class get_plenumsphase_status extends external_api {
      * @return external_single_structure the structure containing the lock status
      */
     public static function execute_returns(): external_single_structure {
-        return new external_single_structure([
-            'locked' => new external_value(PARAM_BOOL, 'Whether the Plenumsphase currently locks the Aufgabenbot'),
-            'lockeduntil' => new external_value(PARAM_INT, 'Unix timestamp of the auto-unlock, or 0 for none'),
-        ]);
+        return aufgabenbot_fassade::plenumsphase_status_returns();
     }
 }

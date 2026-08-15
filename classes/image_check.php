@@ -25,6 +25,9 @@
 namespace local_ai_task_guide;
 
 use core\persistent;
+use core_external\external_multiple_structure;
+use core_external\external_single_structure;
+use core_external\external_value;
 use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\activity_context_image;
@@ -402,5 +405,43 @@ class image_check extends persistent {
      */
     public static function format_diagnosis_for_display(string $diagnosis, \context $context): string {
         return message::format_for_display($diagnosis, $context);
+    }
+
+    /**
+     * Export this image check to the external function return shape (Issue #195, Spec #188).
+     *
+     * The diagnosis is formatted through {@see format_diagnosis_for_display()} so the
+     * teacher sees rendered HTML, not raw Markdown (Bug-Jagd #92, Runde 4).
+     *
+     * @param \context_module $context The activity context for display formatting.
+     * @return array External structure representation.
+     */
+    public function export(\context_module $context): array {
+        return [
+            'id'          => (int) $this->get('id'),
+            'cmid'        => (int) $this->get('cmid'),
+            'diagnosis'   => self::format_diagnosis_for_display((string) $this->get('diagnosis'), $context),
+            'suggestions' => $this->suggestions(),
+            'status'      => (string) $this->get('status'),
+            'timecreated' => (int) $this->get('timecreated'),
+        ];
+    }
+
+    /**
+     * Describe the external return structure of {@see export()} (Issue #195, Spec #188).
+     *
+     * @return external_single_structure
+     */
+    public static function export_structure(): external_single_structure {
+        return new external_single_structure([
+            'id'          => new external_value(PARAM_INT, 'The image check record id'),
+            'cmid'        => new external_value(PARAM_INT, 'The course module id'),
+            'diagnosis'   => new external_value(PARAM_RAW, 'The AI diagnosis text'),
+            'suggestions' => new external_multiple_structure(
+                new external_value(PARAM_RAW, 'One prompt-improvement suggestion')
+            ),
+            'status'      => new external_value(PARAM_ALPHA, 'current, stale or revalidated'),
+            'timecreated' => new external_value(PARAM_INT, 'Unix timestamp of creation'),
+        ]);
     }
 }

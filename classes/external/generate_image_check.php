@@ -26,10 +26,10 @@ namespace local_ai_task_guide\external;
 
 use core_external\external_api;
 use core_external\external_function_parameters;
-use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\image_check;
+use local_ai_task_guide\local\aufgabenbot_fassade;
 use local_ai_task_guide\local\cm_resolver;
 
 /**
@@ -66,18 +66,13 @@ class generate_image_check extends external_api {
     public static function execute(int $cmid): array {
         global $USER;
 
-        ['cmid' => $cmid] = self::validate_parameters(
-            self::execute_parameters(),
-            ['cmid' => $cmid]
-        );
+        ['cmid' => $cmid] = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid]);
 
         [$cm, $context] = cm_resolver::resolve($cmid);
 
         require_capability('local/ai_task_guide:manageprofile', $context);
 
-        $check = image_check::generate_for_cmid($cm, $context, (int) $USER->id);
-
-        return self::check_to_external($check, $context);
+        return aufgabenbot_fassade::bildcheck($cm, $context, (int) $USER->id);
     }
 
     /**
@@ -86,40 +81,6 @@ class generate_image_check extends external_api {
      * @return external_single_structure
      */
     public static function execute_returns(): external_single_structure {
-        return new external_single_structure([
-            'id' => new external_value(PARAM_INT, 'The image check record id'),
-            'cmid' => new external_value(PARAM_INT, 'The course module id'),
-            'diagnosis' => new external_value(PARAM_RAW, 'The AI diagnosis text'),
-            'suggestions' => new external_multiple_structure(
-                new external_value(PARAM_RAW, 'One prompt-improvement suggestion')
-            ),
-            'status' => new external_value(PARAM_ALPHA, 'current, stale or revalidated'),
-            'timecreated' => new external_value(PARAM_INT, 'Unix timestamp of creation'),
-        ]);
-    }
-
-    /**
-     * Convert an image_check persistent to the external return shape.
-     *
-     * The diagnosis is exported display-formatted through
-     * {@see image_check::format_diagnosis_for_display()} (same path as the bot
-     * messages, Issue #136) — the image_check_result template renders it
-     * unescaped, so raw Markdown markers never reach the teacher. The
-     * suggestions are read through {@see image_check::suggestions()},
-     * which relies on the documented write invariant (Issue #167).
-     *
-     * @param image_check $check The stored check.
-     * @param \context_module $context The activity context driving the display formatting.
-     * @return array
-     */
-    private static function check_to_external(image_check $check, \context_module $context): array {
-        return [
-            'id' => (int) $check->get('id'),
-            'cmid' => (int) $check->get('cmid'),
-            'diagnosis' => image_check::format_diagnosis_for_display((string) $check->get('diagnosis'), $context),
-            'suggestions' => $check->suggestions(),
-            'status' => (string) $check->get('status'),
-            'timecreated' => (int) $check->get('timecreated'),
-        ];
+        return image_check::export_structure();
     }
 }

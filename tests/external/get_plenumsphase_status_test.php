@@ -37,6 +37,7 @@ use local_ai_task_guide\aufgabenprofil;
  * Tests for {@see get_plenumsphase_status}.
  *
  * @covers \local_ai_task_guide\external\get_plenumsphase_status
+ * @covers \local_ai_task_guide\local\aufgabenbot_fassade
  */
 final class get_plenumsphase_status_test extends \advanced_testcase {
     /**

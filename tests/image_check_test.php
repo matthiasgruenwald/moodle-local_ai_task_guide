@@ -46,6 +46,7 @@ require_once(__DIR__ . '/fixtures/ki_anfrage_fake.php');
  * with a mocked AI round trip.
  *
  * @covers \local_ai_task_guide\image_check
+ * @covers \local_ai_task_guide\local\aufgabenbot_fassade
  */
 final class image_check_test extends \advanced_testcase {
     public function setUp(): void {

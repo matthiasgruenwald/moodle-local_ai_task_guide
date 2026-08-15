@@ -25,6 +25,8 @@
 namespace local_ai_task_guide;
 
 use core\persistent;
+use core_external\external_single_structure;
+use core_external\external_value;
 use lang_string;
 
 /**
@@ -125,5 +127,33 @@ class summary extends persistent {
         }
 
         return $summary;
+    }
+
+    /**
+     * Export this Zusammenfassung to the external function return shape (Issue #195, Spec #188).
+     *
+     * @return array External structure representation.
+     */
+    public function export(): array {
+        return [
+            'cmid'         => (int) $this->get('cmid'),
+            'content'      => (string) $this->get('content'),
+            'creatorname'  => fullname(\core_user::get_user((int) $this->get('usermodified'))),
+            'timemodified' => (int) $this->get('timemodified'),
+        ];
+    }
+
+    /**
+     * Describe the external return structure of {@see export()} (Issue #195, Spec #188).
+     *
+     * @return external_single_structure
+     */
+    public static function export_structure(): external_single_structure {
+        return new external_single_structure([
+            'cmid'         => new external_value(PARAM_INT, 'Course module id of the activity'),
+            'content'      => new external_value(PARAM_RAW, 'The generated Zusammenfassung text'),
+            'creatorname'  => new external_value(PARAM_TEXT, "The creator's display name"),
+            'timemodified' => new external_value(PARAM_INT, 'Unix timestamp of the latest generation'),
+        ]);
     }
 }

@@ -28,8 +28,8 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_ai_task_guide\local\aufgabenbot_fassade;
 use local_ai_task_guide\local\cm_resolver;
-use local_ai_task_guide\local\zusammenfassung_erzeugen;
 use local_ai_task_guide\summary;
 
 /**
@@ -80,8 +80,6 @@ class generate_summary extends external_api {
      * @return array The stored Zusammenfassung in external structure shape.
      */
     public static function execute(int $cmid, ?string $summaryfocusoverride = null): array {
-        global $USER;
-
         ['cmid' => $cmid, 'summaryfocusoverride' => $summaryfocusoverride] = self::validate_parameters(
             self::execute_parameters(),
             ['cmid' => $cmid, 'summaryfocusoverride' => $summaryfocusoverride]
@@ -91,24 +89,7 @@ class generate_summary extends external_api {
 
         require_capability('local/ai_task_guide:generatesummary', $context);
 
-        $summary = zusammenfassung_erzeugen::execute($cmid, $cm->name, $context, $summaryfocusoverride);
-
-        return self::summary_to_external($summary);
-    }
-
-    /**
-     * Convert a summary persistent into the external function return shape.
-     *
-     * @param summary $summary The Zusammenfassung to convert.
-     * @return array The external structure representation.
-     */
-    private static function summary_to_external(summary $summary): array {
-        return [
-            'cmid' => (int) $summary->get('cmid'),
-            'content' => $summary->get('content'),
-            'creatorname' => fullname(\core_user::get_user((int) $summary->get('usermodified'))),
-            'timemodified' => (int) $summary->get('timemodified'),
-        ];
+        return aufgabenbot_fassade::zusammenfassung($cm, $context, $summaryfocusoverride);
     }
 
     /**
@@ -117,11 +98,6 @@ class generate_summary extends external_api {
      * @return external_single_structure the structure describing the stored Zusammenfassung
      */
     public static function execute_returns(): external_single_structure {
-        return new external_single_structure([
-            'cmid' => new external_value(PARAM_INT, 'Course module id of the activity'),
-            'content' => new external_value(PARAM_RAW, 'The generated Zusammenfassung text'),
-            'creatorname' => new external_value(PARAM_TEXT, "The creator's display name"),
-            'timemodified' => new external_value(PARAM_INT, 'Unix timestamp of the latest generation'),
-        ]);
+        return summary::export_structure();
     }
 }
