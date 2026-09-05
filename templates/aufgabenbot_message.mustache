@@ -64,13 +64,12 @@
 }}
 {{!
     Message layout (Issue #95 follow-up): Bootstrap alert removed — it added 1rem
-    padding on all sides making short messages appear oversized. Mirrors
-    block_ai_chat's .message/.content structure: icon and copy are flex-row
-    siblings of a .aufgabenbot-message-body column that stacks an optional
-    attachment above the text. The body is an EXPLICIT flex column (not a plain
-    block) — a plain-block wrapper here previously triggered a flex-sizing bug
-    that inflated the bubble height (block-in-flex auto-sizing edge case).
-    Sparkle icon for bot messages is analogous to block_ai_chat's ai_chat_icon.
+    padding on all sides making short messages appear oversized. Icon and copy
+    are flex-row siblings of a .aufgabenbot-message-body column that stacks an
+    optional attachment above the text. The body is an EXPLICIT flex column (not
+    a plain block) — a plain-block wrapper here previously triggered a
+    flex-sizing bug that inflated the bubble height (block-in-flex auto-sizing
+    edge case).
 }}
 <li class="aufgabenbot-message {{#isstudent}}aufgabenbot-message-student{{/isstudent}}{{#isbot}}aufgabenbot-message-bot{{/isbot}}"{{#loading}} data-region="aufgabenbot-loading"{{/loading}}>
     <div class="aufgabenbot-message-content">

@@ -34,11 +34,11 @@ use local_ai_task_guide\local\aufgabenbot_fassade;
 /**
  * send_message: handles a single student -> Aufgabenbot text exchange.
  *
- * Mirrors the request_ai pattern of block_ai_chat\external\request_ai (capability
- * check, context resolution, delegation to local_ai_manager) but talks to the
- * plugin-owned conversation store instead of the general Kursbot history — see
- * PRD: "The Aufgabenbot has its own multimodal conversation store, separate from
- * the general Kursbot history" and Issue #3 acceptance criteria.
+ * Capability check, context resolution, delegation to local_ai_manager, talking
+ * to the plugin-owned conversation store instead of the general Kursbot
+ * history — see PRD: "The Aufgabenbot has its own multimodal conversation
+ * store, separate from the general Kursbot history" and Issue #3 acceptance
+ * criteria.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

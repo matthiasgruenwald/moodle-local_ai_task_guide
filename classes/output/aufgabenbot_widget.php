@@ -34,10 +34,10 @@ use stdClass;
 /**
  * aufgabenbot_widget: exportable template data for the Aufgabenbot launcher/chat widget.
  *
- * Eigene visuelle Identitaet aus dem Aufgabenprofil (Titel/Icon/Hinweiszeile),
- * "visuell unterscheidbar von block_ai_chat" — Issue #3 acceptance criteria and
- * PRD user story 12. Falls back to plugin defaults when the teacher left
- * title/opener empty, since both fields are optional even on an active profile.
+ * Eigene visuelle Identitaet aus dem Aufgabenprofil (Titel/Icon/Hinweiszeile) —
+ * Issue #3 acceptance criteria and PRD user story 12. Falls back to plugin
+ * defaults when the teacher left title/opener empty, since both fields are
+ * optional even on an active profile.
  *
  * The widget exports static chrome only (issue #151): identity, lang strings,
  * the resolved avatar URL, the upload-affordance layout and the session-stable

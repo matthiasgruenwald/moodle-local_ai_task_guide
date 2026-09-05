@@ -17,9 +17,9 @@
 /**
  * Aufgabenbot widget styles.
  *
- * Eigene visuelle Identitaet, bewusst abgesetzt von block_ai_chat (eigener
- * "aufgabenbot-" Namensraum, andere Position/Form) — Issue #3 acceptance
- * criteria "visuell unterscheidbar von block_ai_chat".
+ * Eigene visuelle Identitaet: eigener "aufgabenbot-" Namensraum, eigene
+ * Position/Form (Issue #3 acceptance criteria). Zur Nähe zu block_ai_chat
+ * siehe ADR 0014.
  */
 
 .local-ai-task-guide-aufgabenbot {
@@ -32,8 +32,7 @@
 /**
  * Clears Moodle core's "?" footer-popover button (theme_boost
  * .btn-footer-popover), which moves further up when the sticky footer is
- * shown — same clearance value block_ai_chat uses for its own floating
- * button next to the same core element.
+ * shown.
  */
 body.hasstickyfooter .local-ai-task-guide-aufgabenbot {
     bottom: calc(40px + 1rem + max(80px, 2.8125rem));
@@ -125,11 +124,9 @@ body.hasstickyfooter .local-ai-task-guide-aufgabenbot-config {
 }
 
 /**
- * Panel-Header wie block_ai_chat: Titel bekommt flex:1 (drueckt die Aktionen
- * rechts an den Rand, analog block_ai_chat's `.modal-title { flex: 1 }` bzw.
- * der titlearea mit `justify-content-between`), dessen Schriftgroesse (1rem)
- * und keinen Header-Rahmen (block_ai_chat `border-bottom: none`). Lange Titel
- * werden abgeschnitten statt die Aktionen zu verdraengen.
+ * Panel-Header: Titel bekommt flex:1 (drueckt die Aktionen rechts an den
+ * Rand), Schriftgroesse 1rem, kein Header-Rahmen. Lange Titel werden
+ * abgeschnitten statt die Aktionen zu verdraengen.
  */
 .local-ai-task-guide-aufgabenbot .aufgabenbot-header-icon {
     width: 2rem;
@@ -160,7 +157,7 @@ body.hasstickyfooter .local-ai-task-guide-aufgabenbot-config {
     gap: 0.5rem;
 }
 
-/* Mirrors block_ai_chat's body-level view modes, scoped to this widget's panel. */
+/* Body-level view modes, scoped to this widget's panel. */
 body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
     position: fixed;
     inset: 1.75rem 2.5%;
@@ -172,11 +169,11 @@ body.local-ai-task-guide-aufgabenbot-openfull .local-ai-task-guide-aufgabenbot .
 }
 
 /**
- * Openfull liegt VOR der Moodle-Menueleiste und dunkelt den Hintergrund ab
- * (block_ai_chat's openfull-Verhalten): der Wrapper bildet selbst einen
- * Stacking-Context (z-index 400) und laege damit unter dem Navbar (1030) —
- * im Openfull-Modus wird er auf Modal-Niveau (1055) gehoben; das ::before
- * fungiert als Bootstrap-Backdrop (1050) und dunkelt die Seite dahinter ab.
+ * Openfull liegt VOR der Moodle-Menueleiste und dunkelt den Hintergrund ab:
+ * der Wrapper bildet selbst einen Stacking-Context (z-index 400) und laege
+ * damit unter dem Navbar (1030) — im Openfull-Modus wird er auf Modal-Niveau
+ * (1055) gehoben; das ::before fungiert als Bootstrap-Backdrop (1050) und
+ * dunkelt die Seite dahinter ab.
  */
 body.local-ai-task-guide-aufgabenbot-openfull::before {
     content: "";
@@ -291,7 +288,7 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
         max-width: 100vw;
     }
 
-    /* Window-Modus mobil: 84vw statt 500px (analog block_ai_chat's min-width: 84vw). */
+    /* Window-Modus mobil: 84vw statt 500px. */
     body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .aufgabenbot-panel {
         width: 84vw;
     }
@@ -301,12 +298,12 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
  * Window-Modus (issue #89, Desktop + Mobile): das Panel IST die Bootstrap-".modal"
  * und erbt `top: 0; height: 100%`, was mit dem basisseitigen `bottom: 100%`
  * over-constrained ist — Weißraum bzw. kollabiertes Panel, Input abgeschnitten.
- * Wie block_ai_chat's chatwindow wird das Panel entkoppelt vom Launcher fixiert
- * am unteren Rand verankert (mobil 84vw) und bekommt dessen Schatten (drop-shadow).
+ * Das Panel wird entkoppelt vom Launcher fixiert am unteren Rand verankert
+ * (mobil 84vw) und bekommt einen Schatten (drop-shadow).
  *
- * Issue #133: Das Fenster waechst mit der Nachrichtenzahl wie block_ai_chat 3.3 —
- * `min-height: 500px` ist der Boden (dort das .modal-content min-height), die
- * Hoehe folgt dem Inhalt, `max-height: calc(100vh - 8rem)` deckelt am Viewport,
+ * Issue #133: Das Fenster waechst mit der Nachrichtenzahl —
+ * `min-height: 500px` ist der Boden, die Hoehe folgt dem Inhalt,
+ * `max-height: calc(100vh - 8rem)` deckelt am Viewport,
  * erst dann scrollt die Nachrichtenliste. Dafuer ist die Kette unter dem Panel
  * durchgehend Flex statt `height: 100%`: Prozente loesen gegen eine auto-Hoehe
  * nicht mehr auf, sobald max-height deckelt. Jede Ebene (dialog/content/body/
@@ -359,9 +356,8 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
 }
 
 /**
- * Usage-Info (Issue #95 follow-up): font-size 0.6rem matches block_ai_chat's
- * .local_ai_manager_userquota_infobox; position is below the input via template
- * order (mirrors .block_ai_chat-userquota after .block_ai_chat-input).
+ * Usage-Info (Issue #95 follow-up): small counter below the input, position
+ * via template order.
  */
 .local-ai-task-guide-aufgabenbot .aufgabenbot-usage-info {
     font-size: 0.6rem;
@@ -370,8 +366,7 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
 
 /**
  * KI-Tool-Infobox (Issue #95 follow-up): thin strip between modal-header and
- * modal-body, analogous to block_ai_chat's .infobox + block_ai_chat-ai-warning.
- * font-size 0.6rem mirrors block_ai_chat's infobox text size.
+ * modal-body.
  */
 .local-ai-task-guide-aufgabenbot .aufgabenbot-infobox {
     display: flex;
@@ -388,10 +383,10 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
 }
 
 /**
- * Message layout (Issue #95 follow-up): mirrors block_ai_chat's .message/.content
- * pattern. Background lives on .aufgabenbot-message-content, not the <li>, so
- * alignment and bubble-sizing work without Bootstrap's alert inflation (1rem
- * padding made one-word messages appear as large empty boxes).
+ * Message layout (Issue #95 follow-up): background lives on
+ * .aufgabenbot-message-content, not the <li>, so alignment and bubble-sizing
+ * work without Bootstrap's alert inflation (1rem padding made one-word
+ * messages appear as large empty boxes).
  */
 .local-ai-task-guide-aufgabenbot .aufgabenbot-messages {
     margin: 0;
@@ -536,10 +531,9 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
 }
 
 /**
- * Input-Box (Issue #95 follow-up): blue-bordered wrapper analogous to
- * block_ai_chat's .block_ai_chat-input. Upload button and sparkle span are
- * positioned absolute on the left; send button absolute on the bottom-right.
- * Textarea padding makes room for both sides.
+ * Input-Box (Issue #95 follow-up): blue-bordered wrapper. Upload button and
+ * sparkle span are positioned absolute on the left; send button absolute on
+ * the bottom-right. Textarea padding makes room for both sides.
  */
 .local-ai-task-guide-aufgabenbot .aufgabenbot-input-box {
     position: relative;
@@ -549,9 +543,8 @@ body.local-ai-task-guide-aufgabenbot-window .local-ai-task-guide-aufgabenbot .au
 }
 
 /**
- * Flat at rest (Issue #95 follow-up): min-height/line-height/padding mirror
- * block_ai_chat's single-line textarea (min-height: 3.5rem there) so the box
- * doesn't start taller than one line — rows="1" on the textarea plus this
+ * Flat at rest (Issue #95 follow-up): min-height/line-height/padding keep the
+ * box from starting taller than one line — rows="1" on the textarea plus this
  * min-height replace the previous rows="2" default which made the box start
  * pre-grown and threw off vertical centering of the icons.
  */

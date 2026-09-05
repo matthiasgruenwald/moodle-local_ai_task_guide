@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Conversation persistent: the Aufgabenbot conversation store, separate from block_ai_chat.
+ * Conversation persistent: the Aufgabenbot conversation store.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -31,10 +31,10 @@ use local_ai_task_guide\local\anhangablage;
 /**
  * Conversation: one Aufgabenbot conversation per student and activity.
  *
- * Eigenstaendiger Conversation-Store, fachlich getrennt vom allgemeinen Kursbot
- * (block_ai_chat) — siehe PRD Implementation Decisions ("The Aufgabenbot has its
- * own multimodal conversation store") und CONTEXT.md "Aufgabenbot". V1 ist
- * textbasiert: genau eine Conversation pro (cmid, userid), kein Threading.
+ * Eigenstaendiger Conversation-Store — siehe PRD Implementation Decisions
+ * ("The Aufgabenbot has its own multimodal conversation store") und
+ * CONTEXT.md "Aufgabenbot". V1 ist textbasiert: genau eine Conversation pro
+ * (cmid, userid), kein Threading.
  *
  * Der Speicher ist zugleich das Gesprächsspeicher-Interface (Issue #150):
  * {@see append_message()} ist der einzige Schreibzugang und erzwingt die

@@ -4,7 +4,7 @@ Moodle-Zusatzplugin (Component `local_ai_task_guide`), das echte Moodle-Aktivit�
 um einen aufgabenbezogenen Aufgabenbot ergänzt — auf Basis von `local_ai_manager` und im
 visuellen Anschluss an `block_ai_chat`.
 
-**Status:** Alpha / Skeleton. Zielversion: Moodle 5.0 (5.1 in Sicht).
+**Status:** Beta (v0.2.0). Zielversion: Moodle 5.0 oder neuer (siehe `version.php`).
 
 ## Verbindliche Produktentscheidungen
 

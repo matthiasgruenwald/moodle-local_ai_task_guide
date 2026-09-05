@@ -27,8 +27,7 @@ namespace local_ai_task_guide\local;
 /**
  * ki_anfrage: the only module that talks to local_ai_manager (Issue #189, Spec #188).
  *
- * Analogous to {@see \block_ai_chat\manager::request_ai()}, which is block_ai_chat's
- * single AI seam. Offers three operations in domain language — a reply in an ongoing
+ * Offers three operations in domain language — a reply in an ongoing
  * conversation, a reply about an image, a one-off reply without history — each
  * returning finished text, never a raw `prompt_response`. Purpose selection
  * (`chat` / `itt` / `singleprompt`), the options array, and success checking all live
@@ -39,9 +38,9 @@ namespace local_ai_task_guide\local;
  * directly, so a test can replace it with one line via `\core\di::set()` — see
  * {@see \local_ai_task_guide\fixtures\ki_anfrage_fake} for the test double.
  *
- * This is the Expand step (Spec #188): the seam exists alongside the direct
- * `local_ai_manager` calls that still remain in the five callers it will
- * eventually replace. No existing caller is switched over here.
+ * This is the single seam to `local_ai_manager`: every caller that requests an
+ * AI reply goes through it, and no other module constructs
+ * `\local_ai_manager\manager` directly.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

@@ -62,10 +62,8 @@ class prompt_builder {
      *
      * The result is meant to be sent as the leading 'system' entry of the
      * `conversationcontext` option for the `chat` purpose of local_ai_manager,
-     * mirroring how block_ai_chat prepends its persona prompt as a system
-     * message (see block_ai_chat\manager::request_ai), or — when the activity
-     * has readable images — as the leading section of the combined `itt` prompt
-     * text built by {@see build_image_aware_prompt()}.
+     * or — when the activity has readable images — as the leading section of
+     * the combined `itt` prompt text built by {@see build_image_aware_prompt()}.
      *
      * @param aufgabenprofil $profile The active Aufgabenprofil providing the Aufgabenprompt.
      * @param activity_context $activitycontext The extracted Aktivitaetskontext (title + description).
@@ -89,8 +87,7 @@ class prompt_builder {
      *
      * Format mirrors aipurpose_chat\purpose::get_additional_request_options():
      * a list of {sender, message} pairs, with the system prompt prepended as
-     * the first entry — analogous to how block_ai_chat\manager::request_ai
-     * prepends the active persona prompt as a 'system' sender entry.
+     * the first entry.
      *
      * Only used when the activity has no readable embedded images — the `chat`
      * purpose's connector payload is text-only (see class docblock); activities

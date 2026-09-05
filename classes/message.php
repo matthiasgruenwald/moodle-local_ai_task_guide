@@ -313,9 +313,9 @@ class message extends persistent {
                 $text = str_replace($key, htmlspecialchars($original, ENT_NOQUOTES), $text);
             }
         }
-        // The filter=false option mirrors block_ai_chat's approach: the filter_mathjaxloader_equation
-        // class is placed on the template container (not added by the PHP MathJax filter), so the JS
-        // side drives MathJax via notifyFilterContentUpdated — no duplicate filter processing needed.
+        // The filter=false option: the filter_mathjaxloader_equation class is placed on the
+        // template container (not added by the PHP MathJax filter), so the JS side drives
+        // MathJax via notifyFilterContentUpdated — no duplicate filter processing needed.
         return format_text($text, FORMAT_HTML, ['context' => $context, 'filter' => false]);
     }
 }

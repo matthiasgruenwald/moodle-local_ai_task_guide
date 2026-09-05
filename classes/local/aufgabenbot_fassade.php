@@ -38,11 +38,9 @@ use local_ai_task_guide\message_limit;
 /**
  * aufgabenbot_fassade: "der Aufgabenbot dieser Aktivität für diese Person".
  *
- * Analogous to {@see \block_ai_chat\manager}, which is block_ai_chat's deep
- * module owning the AI chat context for one activity and one user. Resolves
- * Course Module and module context via {@see cm_resolver::resolve()} once,
- * calls {@see aufgabenbot::gate()} — the single access decision — and holds
- * the returned Aufgabenprofil.
+ * Resolves Course Module and module context via {@see cm_resolver::resolve()}
+ * once, calls {@see aufgabenbot::gate()} — the single access decision — and
+ * holds the returned Aufgabenprofil.
  *
  * Carries only the operations that share this invariant — one activity, one
  * person, one passed gate (startzustand, nachricht_senden). The Plenumsphase

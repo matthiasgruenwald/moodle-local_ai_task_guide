@@ -34,16 +34,14 @@ use local_ai_task_guide\kurseinstellung;
 /**
  * hook_callbacks: decides per-request whether the Aufgabenbot is shown and renders it.
  *
- * Mirrors block_ai_chat\local\hook_callbacks::handle_before_footer_html_generation
- * (same hook, same injection point) but the decision is narrowly scoped to real
- * Moodle activity pages with an active Aufgabenprofil — see PRD: "The Aufgabenbot
- * appears only on real activity pages with an active Aufgabenprofil."
+ * The decision is narrowly scoped to real Moodle activity pages with an active
+ * Aufgabenprofil — see PRD: "The Aufgabenbot appears only on real activity
+ * pages with an active Aufgabenprofil."
  *
  * The rendering/navigation callbacks run behind the named {@see fehlerschott}
  * helper (Issue #202); the Kurseinstellung write path is deliberately excluded
  * from it so a failed save surfaces instead of disappearing. Also registers
- * local_ai_manager's purpose_usage hook (Issue #202), mirroring block_ai_chat's
- * registration of the same hook.
+ * local_ai_manager's purpose_usage hook (Issue #202).
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -108,8 +106,7 @@ class hook_callbacks {
      * Add the "Aufgabenchatbot für Aktivitäten in diesem Kurs nutzen" checkbox
      * to the course edit form inside the shared "AI functionalities" section.
      *
-     * The checkbox only appears when the KI-Tenant is enabled — same gate as
-     * block_ai_chat (issue #111).
+     * The checkbox only appears when the KI-Tenant is enabled (issue #111).
      *
      * @param after_form_definition $hook The hook object.
      */
@@ -173,8 +170,8 @@ class hook_callbacks {
     }
 
     /**
-     * Report the purposes this plugin uses to the KI-Manager's purpose usage overview
-     * (Issue #202) — mirrors block_ai_chat's registration of the same hook.
+     * Report the purposes this plugin uses to the KI-Manager's purpose usage
+     * overview (Issue #202).
      *
      * @param purpose_usage $hook The purpose_usage hook object.
      */

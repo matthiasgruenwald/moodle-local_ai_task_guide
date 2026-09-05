@@ -19,9 +19,9 @@
 
     Aufgabenbot launcher button and chat modal.
 
-    Eigene visuelle Identitaet, getrennt vom allgemeinen block_ai_chat: eigener
-    Avatar/Titel/Hinweiszeile aus dem Aufgabenprofil, eigener "aufgabenbot-"
-    CSS-Namensraum (Issue #3 acceptance criteria, PRD user story 12).
+    Eigene visuelle Identitaet: eigener Avatar/Titel/Hinweiszeile aus dem
+    Aufgabenprofil, eigener "aufgabenbot-" CSS-Namensraum (Issue #3 acceptance
+    criteria, PRD user story 12).
 
     The opened chat surface uses a Bootstrap 5 modal hierarchy
     (modal > modal-dialog > modal-content > modal-header/body/footer).
@@ -164,9 +164,8 @@
                 </div>
 
                 {{!
-                    KI-Tool-Infobox (Issue #95 follow-up): analogous to block_ai_chat's
-                    .infobox + block_ai_chat-ai-warning strip shown below the modal header.
-                    Uses local_ai_manager lang strings so German text matches aichat 1:1.
+                    KI-Tool-Infobox (Issue #95 follow-up): strip shown below the modal
+                    header. Uses local_ai_manager lang strings for the AI usage notice.
                 }}
                 <div class="aufgabenbot-infobox">
                     <p class="aufgabenbot-infobox-external mb-0">
@@ -222,8 +221,7 @@
                 <div class="modal-footer flex-column align-items-start gap-1 pb-2">
                     {{!
                         Input-Box (Issue #95 follow-up): wraps sparkle/upload icon,
-                        textarea, and arrow button in a single blue-bordered container,
-                        analogous to block_ai_chat's .block_ai_chat-input wrapper.
+                        textarea, and arrow button in a single blue-bordered container.
                         The file input stays outside (hidden, no visual impact).
                     }}
                     <form class="aufgabenbot-form w-100" data-region="aufgabenbot-form">
@@ -262,9 +260,7 @@
                         </div>
                     </form>
                     {{!
-                        Usage-Info unter dem Input-Box (Issue #95 follow-up):
-                        Position und Schriftgrösse (0.6rem) analog block_ai_chat's
-                        .block_ai_chat-userquota unter dem .block_ai_chat-input.
+                        Usage-Info unter der Input-Box (Issue #95 follow-up).
                     }}
                     {{#showusageinfo}}
                     {{!

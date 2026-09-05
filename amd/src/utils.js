@@ -17,10 +17,10 @@
  * Webservice adapter of the plugin frontend: the single core/ajax seam — all
  * external-function calls of the AMD modules go through
  * {@see callExternalFunction} (Issue #152). The adapter owns the error
- * display so the callers only fold successful results into their state;
- * pattern of block_ai_chat's utils callExternalFunction (ADR 0009: Chat-UI →
- * block_ai_chat-Muster). Unlike block_ai_chat the plugin's external functions
- * return their data directly (no code/message/content envelope).
+ * display so the callers only fold successful results into their state.
+ * The plugin's external functions return their data directly (no
+ * code/message/content envelope). See ADR 0014 for the plugin's relationship
+ * to block_ai_chat.
  *
  * @module     local_ai_task_guide/utils
  * @copyright  2026 Matthias Grünwald
@@ -32,8 +32,8 @@ import {exception as displayException} from 'core/notification';
 
 /**
  * Call a webservice external function and handle errors: on failure the
- * adapter shows the exception and returns null (block_ai_chat pattern), so
- * callers can early-return on null without any error handling of their own.
+ * adapter shows the exception and returns null, so callers can early-return
+ * on null without any error handling of their own.
  *
  * @param {string} methodname The name of the external function to call.
  * @param {object} args The arguments for the external function.
