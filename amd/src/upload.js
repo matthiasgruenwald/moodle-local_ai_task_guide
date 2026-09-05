@@ -29,6 +29,7 @@
  */
 
 import {addNotification} from 'core/notification';
+import config from 'core/config';
 import {get_string as getString} from 'core/str';
 import {ATTACHMENT_TYPES, UPLOAD_MODES} from 'local_ai_task_guide/constants';
 
@@ -38,8 +39,12 @@ const MAX_IMAGE_DIMENSION_PX = 1920;
 /** JPEG re-encoding quality used for both compressed images and rendered PDF pages. */
 const IMAGE_JPEG_QUALITY = 0.85;
 
-/** PDF.js is shipped with the plugin so PDF uploads work without external CDN access. */
-const PDFJS_BASE_PATH = '/local/ai_task_guide/thirdparty/pdfjs';
+/**
+ * PDF.js is shipped with the plugin so PDF uploads work without external CDN access.
+ * Derived from the Moodle root at runtime so the path also resolves on instances
+ * installed into a subdirectory.
+ */
+const PDFJS_BASE_PATH = `${config.wwwroot}/local/ai_task_guide/thirdparty/pdfjs`;
 
 /** Maps {@see UploadError} kinds to their localized message string identifiers. */
 const UPLOAD_ERROR_STRINGKEYS = {
@@ -70,47 +75,49 @@ class UploadError extends Error {
 let pdfjsLoadPromise = null;
 
 /**
- * Load a classic script once.
+ * Import an ES module and resolve with its namespace object. A plain dynamic
+ * `import()` on a runtime URL cannot be used here: Moodle's Grunt/Babel build
+ * rewrites it into an AMD `require()` call keyed off the global AMD definition
+ * function, which is exactly the global-mutation hazard this module must not
+ * reintroduce. Injecting a `<script type="module">` whose body performs the
+ * import and hands the result back through a one-off callback avoids the
+ * rewrite while still patching no global state.
  *
- * @param {string} url The script URL.
- * @returns {Promise<void>} resolves once the script has loaded.
+ * @param {string} url The module URL.
+ * @returns {Promise<object>} the imported module's namespace object
  */
-const loadScript = (url) => new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    const define = window.define;
-    script.src = url;
-    script.async = true;
-    script.onload = () => {
-        window.define = define;
-        resolve();
+const importModule = (url) => new Promise((resolve, reject) => {
+    const callbackName = `pdfjsModuleLoad_${Date.now()}_${Math.floor(Math.random() * 1e9)}`;
+    window[callbackName] = (moduleNamespace) => {
+        delete window[callbackName];
+        resolve(moduleNamespace);
     };
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.textContent = `import * as m from '${url}'; window.${callbackName}(m);`;
     script.onerror = () => {
-        window.define = define;
+        delete window[callbackName];
         reject(new UploadError('library'));
     };
-    window.define = undefined;
     document.head.appendChild(script);
 });
 
 /**
  * Load the bundled pdf.js build and configure its bundled worker.
  *
- * @returns {Promise<object>} the pdf.js global object
+ * @returns {Promise<object>} the pdf.js module namespace
  */
 const loadPdfJs = async() => {
-    if (window.pdfjsLib) {
-        return window.pdfjsLib;
-    }
-
     if (!pdfjsLoadPromise) {
-        const baseUrl = PDFJS_BASE_PATH;
-        pdfjsLoadPromise = loadScript(`${baseUrl}/pdf.min.js`).then(() => {
-            if (!window.pdfjsLib) {
-                throw new UploadError('library');
-            }
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${baseUrl}/pdf.worker.min.js`;
-            return window.pdfjsLib;
-        });
+        pdfjsLoadPromise = importModule(`${PDFJS_BASE_PATH}/pdf.min.mjs`)
+            .then((pdfjsLib) => {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE_PATH}/pdf.worker.min.mjs`;
+                return pdfjsLib;
+            })
+            .catch((error) => {
+                pdfjsLoadPromise = null;
+                throw error instanceof UploadError ? error : new UploadError('library');
+            });
     }
 
     return pdfjsLoadPromise;
@@ -188,15 +195,11 @@ const compressImage = (file) => new Promise((resolve, reject) => {
  * @returns {Promise<Blob>} the rendered JPEG blob of the (single) page
  */
 const pdfToJpeg = async(file) => {
-    let pdfjsLib;
-    try {
-        pdfjsLib = await loadPdfJs();
-    } catch (error) {
-        throw new UploadError('library');
-    }
+    const pdfjsLib = await loadPdfJs();
 
     const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+    // Eval-based code generation stays off (defense in depth) regardless of pdf.js version.
+    const pdf = await pdfjsLib.getDocument({data: arrayBuffer, isEvalSupported: false}).promise;
     if (pdf.numPages > 1) {
         throw new UploadError('multipage', pdf.numPages);
     }

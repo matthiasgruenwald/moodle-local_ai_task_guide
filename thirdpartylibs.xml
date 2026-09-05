@@ -4,7 +4,7 @@
     <location>thirdparty/pdfjs</location>
     <name>pdf.js</name>
     <description>PDF rendering library used to render a single uploaded PDF page to an image before sending it to the Aufgabenbot.</description>
-    <version>3.11.174</version>
+    <version>5.6.205</version>
     <license>Apache-2.0</license>
     <repository>https://github.com/mozilla/pdf.js</repository>
     <copyrights>
