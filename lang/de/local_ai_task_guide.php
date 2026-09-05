@@ -45,6 +45,7 @@ $string['aufgabenbot_copy'] = 'Nachricht kopieren';
 $string['aufgabenbot_defaulthint'] = 'Stelle mir Fragen zu dieser Aufgabe.';
 $string['aufgabenbot_defaulttitle'] = 'Aufgabenbot';
 $string['aufgabenbot_emptymessage'] = 'Bitte gib eine Nachricht ein.';
+$string['aufgabenbot_error_dailylimit'] = 'Du hast dein heutiges Nachrichtenlimit für den Aufgabenbot erreicht.';
 $string['aufgabenbot_error_generic'] = 'Der Aufgabenbot konnte gerade nicht antworten. Bitte versuche es später erneut.';
 $string['aufgabenbot_error_locked'] = 'Der Aufgabenbot ist während der Plenumsphase gesperrt.';
 $string['aufgabenbot_error_noaccess'] = 'Du hast keinen Zugriff auf den Aufgabenbot dieser Aktivität.';

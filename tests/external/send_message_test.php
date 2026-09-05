@@ -224,6 +224,31 @@ final class send_message_test extends \advanced_testcase {
     }
 
     /**
+     * The daily message limit is enforced by the domain operation the webservice
+     * delegates to — a direct call bypassing the widget's greyed-out controls is
+     * rejected just the same (issue #199).
+     */
+    public function test_message_rejected_at_daily_limit_even_via_webservice(): void {
+        [$course, $cmid] = $this->create_course_with_activity();
+        $this->activate_profile_for($cmid);
+        set_config('daily_limit', 1, 'local_ai_task_guide');
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        // One student message already sent today reaches the limit of 1.
+        $conv = conversation::get_or_create_for_cmid_and_user($cmid, (int) $student->id);
+        $conv->append_message(message::SENDER_STUDENT, 'Bereits gesendete Nachricht', '', '');
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_dailylimit', 'local_ai_task_guide'), '/') . '/'
+        );
+        send_message::execute($cmid, 'Hallo Aufgabenbot!');
+    }
+
+    /**
      * Manual unlock immediately restores access — "jederzeit auch manuell
      * vorzeitig entsperrbar".
      */

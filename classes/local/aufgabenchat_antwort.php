@@ -29,6 +29,7 @@ use context_module;
 use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\conversation;
 use local_ai_task_guide\message;
+use local_ai_task_guide\message_limit;
 use moodle_exception;
 
 /**
@@ -78,6 +79,13 @@ class aufgabenchat_antwort {
         $profile->sweep_expired_lock();
         if ($profile->is_locked()) {
             throw new moodle_exception('aufgabenbot_error_locked', 'local_ai_task_guide');
+        }
+
+        // Daily message limit: enforced here so every send path (not only the widget's
+        // greyed-out controls) is capped by the same canonical usage/limit as the start state.
+        $usage = message_limit::get_usage($userid);
+        if ($usage['used'] >= $usage['limit']) {
+            throw new moodle_exception('aufgabenbot_error_dailylimit', 'local_ai_task_guide');
         }
 
         if ($message === '' && $attachment === '') {

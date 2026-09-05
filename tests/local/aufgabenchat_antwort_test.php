@@ -236,6 +236,77 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->assertSame(4, $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv->get('id')]));
     }
 
+    // --- Tageslimit ---
+
+    /**
+     * Below the daily limit, execute() behaves exactly as before: message stored,
+     * reply delivered (issue #199).
+     */
+    public function test_execute_below_daily_limit_stores_message_and_returns_reply(): void {
+        [$cm, $context, $student] = $this->create_activity_with_student();
+        $profile = $this->create_active_profile($cm->id, ['uploadmode' => aufgabenprofil::UPLOADMODE_OFF]);
+        set_config('daily_limit', 1, 'local_ai_task_guide');
+
+        $this->set_fake(['Antwort innerhalb des Limits.']);
+
+        $result = aufgabenchat_antwort::execute(
+            $cm,
+            $context,
+            $profile,
+            (int) $student->id,
+            'Frage',
+            '',
+            '',
+            conversation::DEFAULT_CONTEXT_LENGTH
+        );
+
+        $this->assertSame('Antwort innerhalb des Limits.', $result['botmessage']->get('message'));
+    }
+
+    /**
+     * At the daily limit, execute() rejects with the dedicated error identifier,
+     * stores nothing further and never reaches the AI (issue #199): the fake is
+     * armed to fail so any AI call would surface as the generic error instead.
+     */
+    public function test_execute_at_daily_limit_rejects_without_storing_or_calling_ai(): void {
+        global $DB;
+
+        [$cm, $context, $student] = $this->create_activity_with_student();
+        $profile = $this->create_active_profile($cm->id, ['uploadmode' => aufgabenprofil::UPLOADMODE_OFF]);
+        set_config('daily_limit', 1, 'local_ai_task_guide');
+
+        // One student message already sent today reaches the limit of 1.
+        $conv = conversation::get_or_create_for_cmid_and_user($cm->id, (int) $student->id);
+        $conv->append_message(message::SENDER_STUDENT, 'Bereits gesendete Nachricht', '', '');
+        $countbefore = $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv->get('id')]);
+
+        $this->set_fake([], shouldfail: true);
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessageMatches(
+            '/' . preg_quote(get_string('aufgabenbot_error_dailylimit', 'local_ai_task_guide'), '/') . '/'
+        );
+
+        try {
+            aufgabenchat_antwort::execute(
+                $cm,
+                $context,
+                $profile,
+                (int) $student->id,
+                'Frage',
+                '',
+                '',
+                conversation::DEFAULT_CONTEXT_LENGTH
+            );
+        } finally {
+            $this->assertSame(
+                $countbefore,
+                $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv->get('id')]),
+                'no further message must be persisted when the daily limit blocks the send'
+            );
+        }
+    }
+
     // --- Fehlerfall ---
 
     /**

@@ -45,6 +45,7 @@ $string['aufgabenbot_copy'] = 'Copy message';
 $string['aufgabenbot_defaulthint'] = 'Ask me questions about this task.';
 $string['aufgabenbot_defaulttitle'] = 'Aufgabenbot';
 $string['aufgabenbot_emptymessage'] = 'Please enter a message.';
+$string['aufgabenbot_error_dailylimit'] = 'You have reached today\'s message limit for the Aufgabenbot.';
 $string['aufgabenbot_error_generic'] = 'The Aufgabenbot could not respond right now. Please try again later.';
 $string['aufgabenbot_error_locked'] = 'The Aufgabenbot is locked during the Plenumsphase.';
 $string['aufgabenbot_error_noaccess'] = 'You do not have access to the Aufgabenbot of this activity.';
