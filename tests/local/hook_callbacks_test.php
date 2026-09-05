@@ -28,12 +28,14 @@ use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\kurseinstellung;
 use core\hook\output\before_footer_html_generation;
 use core_course\hook\after_form_submission;
+use local_ai_manager\hook\purpose_usage;
 
 
 /**
  * Tests for {@see hook_callbacks}.
  *
  * @covers \local_ai_task_guide\local\hook_callbacks
+ * @covers \local_ai_task_guide\local\fehlerschott
  */
 final class hook_callbacks_test extends \advanced_testcase {
     /**
@@ -662,5 +664,80 @@ final class hook_callbacks_test extends \advanced_testcase {
 
         $this->assertStringNotContainsString('2026072300', $source);
         $this->assertStringNotContainsString('2026072301', $source);
+    }
+
+    /**
+     * Issue #202: a failed Kurseinstellung save is no longer swallowed by a
+     * Fehlerschott — it propagates so the teacher can tell the save failed,
+     * instead of the form reporting success while the setting was lost.
+     */
+    public function test_form_submission_failure_is_not_swallowed(): void {
+        // An invalid (negative) course id fails aufgabenprofil persistence
+        // validation on save() — but is not caught by the empty($data->id)
+        // guard the way 0 would be.
+        $hook = new after_form_submission((object) ['id' => -1, 'local_ai_task_guide_enabled' => 1]);
+
+        $this->expectException(\core\invalid_persistent_exception::class);
+        hook_callbacks::handle_after_form_submission($hook);
+    }
+
+    /**
+     * Issue #202: the named Fehlerschott helper still lets every error on the
+     * rendering/navigation paths through as a caught, reported no-op — the
+     * page keeps rendering without the plugin's surface.
+     */
+    public function test_fehlerschott_guard_catches_and_reports_every_error(): void {
+        $ran = false;
+
+        fehlerschott::guard('test_context', function() {
+            throw new \moodle_exception('error_invalidcourseid', 'local_ai_task_guide');
+        });
+        fehlerschott::guard('test_context', function() use (&$ran) {
+            $ran = true;
+        });
+
+        $this->assertDebuggingCalled();
+        $this->assertTrue($ran, 'A later guarded call must still run normally');
+    }
+
+    /**
+     * Issue #202: the plugin registers local_ai_manager's purpose_usage hook
+     * and reports the purposes it actually uses (chat, itt, singleprompt) —
+     * mirroring block_ai_chat's registration of the same hook.
+     */
+    public function test_purpose_usage_hook_reports_used_purposes(): void {
+        $hook = new purpose_usage();
+
+        hook_callbacks::handle_purpose_usage($hook);
+
+        $usage = $hook->get_purposes_usage_info();
+        $this->assertArrayHasKey('chat', $usage);
+        $this->assertArrayHasKey('local_ai_task_guide', $usage['chat']);
+        $this->assertArrayHasKey('itt', $usage);
+        $this->assertArrayHasKey('local_ai_task_guide', $usage['itt']);
+        $this->assertArrayHasKey('singleprompt', $usage);
+        $this->assertArrayHasKey('local_ai_task_guide', $usage['singleprompt']);
+    }
+
+    /**
+     * Issue #202: the purpose_usage hook is actually registered in db/hooks.php,
+     * not just implemented — otherwise local_ai_manager never calls it.
+     */
+    public function test_purpose_usage_hook_is_registered(): void {
+        global $CFG;
+
+        $callbacks = [];
+        require($CFG->dirroot . '/local/ai_task_guide/db/hooks.php');
+
+        $registered = array_filter(
+            $callbacks,
+            fn ($callback) => $callback['hook'] === \local_ai_manager\hook\purpose_usage::class
+        );
+
+        $this->assertNotEmpty($registered, 'purpose_usage hook must be registered in db/hooks.php');
+        $this->assertSame(
+            hook_callbacks::class . '::handle_purpose_usage',
+            reset($registered)['callback']
+        );
     }
 }

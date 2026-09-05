@@ -28,6 +28,7 @@ use core_course\hook\after_form_definition;
 use core_course\hook\after_form_definition_after_data;
 use core_course\hook\after_form_submission;
 use local_ai_manager\ai_manager_utils;
+use local_ai_manager\hook\purpose_usage;
 use local_ai_task_guide\kurseinstellung;
 
 /**
@@ -37,6 +38,12 @@ use local_ai_task_guide\kurseinstellung;
  * (same hook, same injection point) but the decision is narrowly scoped to real
  * Moodle activity pages with an active Aufgabenprofil — see PRD: "The Aufgabenbot
  * appears only on real activity pages with an active Aufgabenprofil."
+ *
+ * The rendering/navigation callbacks run behind the named {@see fehlerschott}
+ * helper (Issue #202); the Kurseinstellung write path is deliberately excluded
+ * from it so a failed save surfaces instead of disappearing. Also registers
+ * local_ai_manager's purpose_usage hook (Issue #202), mirroring block_ai_chat's
+ * registration of the same hook.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -57,7 +64,7 @@ class hook_callbacks {
      * @param \core\hook\output\before_footer_html_generation $hook the hook object
      */
     public static function handle_before_footer_html_generation(\core\hook\output\before_footer_html_generation $hook): void {
-        try {
+        fehlerschott::guard('before_footer', function () use ($hook) {
             global $PAGE, $USER;
 
             if (isguestuser() || !isloggedin()) {
@@ -89,9 +96,7 @@ class hook_callbacks {
             }
 
             $hook->add_html($html);
-        } catch (\Throwable $e) {
-            debugging('local_ai_task_guide before_footer: ' . $e->getMessage(), DEBUG_DEVELOPER);
-        }
+        });
     }
 
     /**
@@ -109,7 +114,7 @@ class hook_callbacks {
      * @param after_form_definition $hook The hook object.
      */
     public static function handle_after_form_definition(after_form_definition $hook): void {
-        try {
+        fehlerschott::guard('after_form_definition', function () use ($hook) {
             $configmanager = \core\di::get(\local_ai_manager\local\config_manager::class);
             if (!$configmanager->is_tenant_enabled()) {
                 return;
@@ -124,9 +129,7 @@ class hook_callbacks {
             );
             $mform->addHelpButton(self::COURSE_SETTING_FIELD, 'coursesetting_enabled', 'local_ai_task_guide');
             $mform->setDefault(self::COURSE_SETTING_FIELD, 0);
-        } catch (\Throwable $e) {
-            debugging('local_ai_task_guide after_form_definition: ' . $e->getMessage(), DEBUG_DEVELOPER);
-        }
+        });
     }
 
     /**
@@ -135,7 +138,7 @@ class hook_callbacks {
      * @param after_form_definition_after_data $hook The hook object.
      */
     public static function handle_after_form_definition_after_data(after_form_definition_after_data $hook): void {
-        try {
+        fehlerschott::guard('after_form_definition_after_data', function () use ($hook) {
             if (!$hook->mform->elementExists(self::COURSE_SETTING_FIELD)) {
                 return;
             }
@@ -147,26 +150,50 @@ class hook_callbacks {
 
             $enabled = kurseinstellung::is_enabled_for_course($courseid) ? 1 : 0;
             $hook->mform->setDefault(self::COURSE_SETTING_FIELD, $enabled);
-        } catch (\Throwable $e) {
-            debugging('local_ai_task_guide after_form_definition_after_data: ' . $e->getMessage(), DEBUG_DEVELOPER);
-        }
+        });
     }
 
     /**
      * Persist the Kurseinstellung checkbox value when the course edit form is saved.
      *
+     * Deliberately outside the Fehlerschott (issue #202): a failed write must not
+     * disappear behind a silently successful form submission — a teacher who ticks
+     * the checkbox and has the save fail must be able to tell. A failure here
+     * propagates and surfaces as a visible error.
+     *
      * @param after_form_submission $hook The hook object.
      */
     public static function handle_after_form_submission(after_form_submission $hook): void {
-        try {
-            $data = $hook->get_data();
-            if (empty($data->id) || !property_exists($data, self::COURSE_SETTING_FIELD)) {
-                return;
-            }
-
-            kurseinstellung::set_enabled_for_course((int) $data->id, !empty($data->{self::COURSE_SETTING_FIELD}));
-        } catch (\Throwable $e) {
-            debugging('local_ai_task_guide after_form_submission: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        $data = $hook->get_data();
+        if (empty($data->id) || !property_exists($data, self::COURSE_SETTING_FIELD)) {
+            return;
         }
+
+        kurseinstellung::set_enabled_for_course((int) $data->id, !empty($data->{self::COURSE_SETTING_FIELD}));
+    }
+
+    /**
+     * Report the purposes this plugin uses to the KI-Manager's purpose usage overview
+     * (Issue #202) — mirrors block_ai_chat's registration of the same hook.
+     *
+     * @param purpose_usage $hook The purpose_usage hook object.
+     */
+    public static function handle_purpose_usage(purpose_usage $hook): void {
+        $hook->set_component_displayname('local_ai_task_guide', get_string('pluginname', 'local_ai_task_guide'));
+        $hook->add_purpose_usage_description(
+            'chat',
+            'local_ai_task_guide',
+            get_string('purposeplacedescription_aufgabenchat', 'local_ai_task_guide')
+        );
+        $hook->add_purpose_usage_description(
+            'itt',
+            'local_ai_task_guide',
+            get_string('purposeplacedescription_bildcheck', 'local_ai_task_guide')
+        );
+        $hook->add_purpose_usage_description(
+            'singleprompt',
+            'local_ai_task_guide',
+            get_string('purposeplacedescription_singleprompt', 'local_ai_task_guide')
+        );
     }
 }

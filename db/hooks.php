@@ -45,4 +45,8 @@ $callbacks = [
         'hook' => \core_course\hook\before_course_deleted::class,
         'callback' => \local_ai_task_guide\local\observers::class . '::before_course_deleted',
     ],
+    [
+        'hook' => \local_ai_manager\hook\purpose_usage::class,
+        'callback' => \local_ai_task_guide\local\hook_callbacks::class . '::handle_purpose_usage',
+    ],
 ];

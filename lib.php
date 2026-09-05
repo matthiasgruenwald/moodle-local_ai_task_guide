@@ -109,7 +109,7 @@ function local_ai_task_guide_pluginfile($course, $cm, $context, $filearea, $args
  * @param context $context The context the settings navigation is being built for.
  */
 function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav, context $context): void {
-    try {
+    \local_ai_task_guide\local\fehlerschott::guard('extend_settings_navigation', function () use ($nav, $context) {
         global $PAGE;
 
         if ($context->contextlevel !== CONTEXT_MODULE || $PAGE->cm === null) {
@@ -150,9 +150,7 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
                 'local_ai_task_guide_dashboard'
             );
         }
-    } catch (\Throwable $e) {
-        debugging('local_ai_task_guide extend_settings_navigation: ' . $e->getMessage(), DEBUG_DEVELOPER);
-    }
+    });
 }
 
 /**
@@ -163,7 +161,7 @@ function local_ai_task_guide_extend_settings_navigation(settings_navigation $nav
  * @param context $context The course context.
  */
 function local_ai_task_guide_extend_navigation_course(navigation_node $coursenode, stdClass $course, context $context): void {
-    try {
+    \local_ai_task_guide\local\fehlerschott::guard('extend_navigation_course', function () use ($coursenode, $course, $context) {
         if (!has_capability('local/ai_task_guide:viewstudentchats', $context)) {
             return;
         }
@@ -179,7 +177,5 @@ function local_ai_task_guide_extend_navigation_course(navigation_node $coursenod
             null,
             'local_ai_task_guide_course_cockpit'
         );
-    } catch (\Throwable $e) {
-        debugging('local_ai_task_guide extend_navigation_course: ' . $e->getMessage(), DEBUG_DEVELOPER);
-    }
+    });
 }
