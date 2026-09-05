@@ -16,14 +16,18 @@
 /**
  * Input-gate component (Issue #141): the single owner of the chat controls'
  * disabled state. Exactly one rule derives it — no Plenumsphase lock, the daily
- * message limit not reached and no send in flight. No other component writes the
- * disabled state (the chat component only renders the send/loading flow, the
- * lockoverlay component only the overlay, the usageinfo component only the
- * counter), so the result cannot depend on the component registration order.
+ * message limit not reached, no send in flight and no degraded fallback state.
+ * No other component writes the disabled state (the chat component only renders
+ * the send/loading flow, the lockoverlay component only the overlay, the
+ * usageinfo component only the counter), so the result cannot depend on the
+ * component registration order.
  *
  * Since Issue #153 the component watches the fine config properties it reads —
  * the lock state, the derived limit value (config.limitreached, maintained once
  * by the mutations) and the sending state — instead of the whole config object.
+ * Since Issue #200 config.degraded (set once when the initial-state webservice
+ * fails, no watcher needed) is one more term of the same rule: the fallback
+ * state keeps every control locked so nobody types into the void.
  *
  * @module     local_ai_task_guide/components/inputgate
  * @copyright  2026 Matthias Grünwald
@@ -54,14 +58,14 @@ export default class extends BaseComponent {
 
     /**
      * Derive the controls' disabled state from the single rule (Plenumsphase
-     * lock, daily limit, in-flight send) — the only place in the frontend that
-     * writes it. The daily-limit part reads the derived config.limitreached
-     * value (Issue #153) instead of re-deriving it.
+     * lock, daily limit, in-flight send, degraded fallback state) — the only
+     * place in the frontend that writes it. The daily-limit part reads the
+     * derived config.limitreached value (Issue #153) instead of re-deriving it.
      */
     _refreshControls() {
         const config = this.reactive.state.config;
         const sending = this.reactive.state.sending;
-        const disabled = config.locked || config.limitreached || sending.active;
+        const disabled = config.locked || config.limitreached || sending.active || config.degraded;
         [this.selectors.INPUT, this.selectors.SEND, this.selectors.UPLOAD_BUTTON].forEach((selector) => {
             const control = this.getElement(selector);
             if (control) {

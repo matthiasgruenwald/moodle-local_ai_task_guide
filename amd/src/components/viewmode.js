@@ -23,9 +23,10 @@
  * it watches the fine config.viewmode and config.panelopen properties and derives the
  * open/close and view-mode classes from the reactive state alone — the launcher toggle
  * (reactive_init) only flips the panel's hidden state and dispatches setPanelOpen.
- * The static Viewmode.applyPanelBodyClasses is the one implementation behind both
- * watchers (view-mode switch and panel open/close delegate to it, Issue #166) and
- * the degraded launcher toggle (initial-state failure: no Reactive instance exists).
+ * The module-private applyPanelBodyClasses is the one implementation behind both
+ * watchers (view-mode switch and panel open/close delegate to it, Issue #166); since
+ * Issue #200 the Reactive instance always exists (fallback state on initial-state
+ * failure), so this helper is used only from within this module.
  *
  * @module     local_ai_task_guide/components/viewmode
  * @copyright  2026 Matthias Grünwald
@@ -34,6 +35,22 @@
 
 import {BaseComponent} from 'core/reactive';
 import {BODY_CLASS_OPEN, DOCK_MODES, SELECTORS, VIEW_MODE_BODY_CLASSES, VIEW_MODES} from 'local_ai_task_guide/constants';
+
+/**
+ * Apply the panel-open body classes: the open marker plus exactly one
+ * view-mode class while the panel is open. The single implementation behind
+ * the panelopen and viewmode watchers of this component.
+ *
+ * @param {boolean} open Whether the panel is open.
+ * @param {string} [viewmode] The active view mode (defaults to the first).
+ */
+const applyPanelBodyClasses = (open, viewmode = VIEW_MODES[0]) => {
+    document.body.classList.toggle(BODY_CLASS_OPEN, open);
+    Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
+    if (open) {
+        document.body.classList.add(VIEW_MODE_BODY_CLASSES[viewmode]);
+    }
+};
 
 export default class Viewmode extends BaseComponent {
 
@@ -71,7 +88,7 @@ export default class Viewmode extends BaseComponent {
     _updateViewMode({element}) {
         this.element.dataset.viewMode = element.viewmode;
 
-        Viewmode.applyPanelBodyClasses(element.panelopen, element.viewmode);
+        applyPanelBodyClasses(element.panelopen, element.viewmode);
 
         this.getElements(this.selectors.VIEW).forEach((button) => {
             button.hidden = button.dataset.viewMode === element.viewmode && DOCK_MODES.includes(element.viewmode);
@@ -86,26 +103,6 @@ export default class Viewmode extends BaseComponent {
      * @param {object} args.element The config state.
      */
     _updateBodyClasses({element}) {
-        Viewmode.applyPanelBodyClasses(element.panelopen, element.viewmode);
-    }
-
-    /**
-     * Apply the panel-open body classes: the open marker plus exactly one
-     * view-mode class while the panel is open. The single implementation
-     * behind the panelopen watcher and the degraded launcher toggle of
-     * reactive_init (initial-state webservice failure: no Reactive instance,
-     * the panel is toggled purely through the DOM). Lives as a static member
-     * of the default export because the Moodle AMD factory returns the default
-     * export only — named exports would be invisible to RequireJS consumers.
-     *
-     * @param {boolean} open Whether the panel is open.
-     * @param {string} [viewmode] The active view mode (defaults to the first).
-     */
-    static applyPanelBodyClasses(open, viewmode = VIEW_MODES[0]) {
-        document.body.classList.toggle(BODY_CLASS_OPEN, open);
-        Object.values(VIEW_MODE_BODY_CLASSES).forEach((classname) => document.body.classList.remove(classname));
-        if (open) {
-            document.body.classList.add(VIEW_MODE_BODY_CLASSES[viewmode]);
-        }
+        applyPanelBodyClasses(element.panelopen, element.viewmode);
     }
 }

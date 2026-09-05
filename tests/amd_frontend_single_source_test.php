@@ -187,7 +187,54 @@ final class amd_frontend_single_source_test extends \basic_testcase {
         $this->assertStringContainsString('const closePanel = (root, reactive)', $reactiveinit);
         $this->assertStringContainsString("reactive.dispatch('setPanelOpen', false)", $reactiveinit);
         $this->assertStringContainsString('wireModalKeyboard(root, () => closePanel(root, reactive))', $reactiveinit);
-        $this->assertStringContainsString('wireModalKeyboard(root, () => closePanelDegraded(root))', $reactiveinit);
+    }
+
+    /**
+     * Issue #200: the degraded second lifecycle is gone. A Reactive instance
+     * is always built — with a fallback state when the initial-state
+     * webservice fails — so exactly one toggle/close implementation and one
+     * wiring block serve the launcher, the close button and the keyboard
+     * contract.
+     */
+    public function test_the_reactive_instance_is_always_built_with_a_fallback_state(): void {
+        $reactiveinit = file_get_contents($this->plugin_root() . '/amd/src/reactive_init.js');
+
+        $this->assertStringNotContainsString('togglePanelDegraded', $reactiveinit);
+        $this->assertStringNotContainsString('closePanelDegraded', $reactiveinit);
+        $this->assertStringContainsString('degraded: true', $reactiveinit);
+        $this->assertStringContainsString('degraded: false', $reactiveinit);
+
+        // Exactly one toggle/close implementation for the panel.
+        $this->assertSame(1, substr_count($reactiveinit, 'const togglePanel = '));
+        $this->assertSame(1, substr_count($reactiveinit, 'const closePanel = '));
+
+        // Exactly one wiring block for launcher, close button and keyboard contract.
+        $this->assertSame(1, substr_count($reactiveinit, "addEventListener('click', () => togglePanel(root, reactive))"));
+        $this->assertSame(1, substr_count($reactiveinit, "addEventListener('click', () => closePanel(root, reactive))"));
+        $this->assertSame(1, substr_count($reactiveinit, 'wireModalKeyboard('));
+
+        // The viewmode component's body-class helper is not exposed anymore.
+        $this->assertStringNotContainsString('Viewmode.applyPanelBodyClasses', $reactiveinit);
+        $viewmode = $this->plugin_root() . '/amd/src/components/viewmode.js';
+        $this->assertDoesNotMatchRegularExpression(
+            '/static applyPanelBodyClasses/',
+            file_get_contents($viewmode),
+            'applyPanelBodyClasses must not be a public static member anymore'
+        );
+        $this->assertSame(
+            [$viewmode],
+            $this->files_containing('applyPanelBodyClasses'),
+            'applyPanelBodyClasses must only be used inside viewmode.js'
+        );
+
+        // The failure feature goes into the one input-gate rule.
+        $inputgate = file_get_contents($this->plugin_root() . '/amd/src/components/inputgate.js');
+        $this->assertStringContainsString('config.degraded', $inputgate);
+        $this->assertMatchesRegularExpression(
+            '/const disabled = config\.locked \|\| config\.limitreached \|\| sending\.active \|\| config\.degraded;/',
+            $inputgate,
+            'The input gate must fold the degraded feature into its one disabled rule'
+        );
     }
 
     /**

@@ -191,11 +191,13 @@ final class amd_constants_test extends \basic_testcase {
             $sharedsource,
             'The shared toggle module must own explicit panel closing'
         );
+        // Since issue #200 the Reactive instance always exists (fallback state
+        // on initial-state failure), so there is exactly one reactive close path.
         $reactiveinit = file_get_contents($this->plugin_root() . '/amd/src/reactive_init.js');
         $this->assertSame(
-            2,
+            1,
             substr_count($reactiveinit, 'closePanelVisibility(launcher, panel)'),
-            'Both reactive close paths must use the shared explicit close operation'
+            'The reactive close path must use the shared explicit close operation'
         );
     }
 

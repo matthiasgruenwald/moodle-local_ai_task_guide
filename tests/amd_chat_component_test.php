@@ -186,9 +186,9 @@ final class amd_chat_component_test extends \basic_testcase {
 
     /**
      * The panel-body-class update has exactly one implementation: both the
-     * view-mode watcher and the panelopen watcher delegate to the static
-     * Viewmode.applyPanelBodyClasses, so view-mode switch and panel opening
-     * can never drift (issue #166).
+     * view-mode watcher and the panelopen watcher delegate to the module-private
+     * applyPanelBodyClasses, so view-mode switch and panel opening can never
+     * drift (issue #166). Since issue #200 no other module needs the helper.
      */
     public function test_the_panel_body_class_update_has_exactly_one_implementation(): void {
         $viewmodepath = $this->plugin_root() . '/amd/src/components/viewmode.js';
@@ -205,14 +205,16 @@ final class amd_chat_component_test extends \basic_testcase {
 
         // Both watchers delegate; the view-mode watcher no longer alters classes itself.
         $updateviewmode = $this->method_body($viewmode, '_updateViewMode');
-        $this->assertStringContainsString('Viewmode.applyPanelBodyClasses', $updateviewmode);
+        $this->assertStringContainsString('applyPanelBodyClasses(', $updateviewmode);
         $this->assertStringNotContainsString('classList', $updateviewmode);
         $updatebodyclasses = $this->method_body($viewmode, '_updateBodyClasses');
-        $this->assertStringContainsString('Viewmode.applyPanelBodyClasses', $updatebodyclasses);
+        $this->assertStringContainsString('applyPanelBodyClasses(', $updatebodyclasses);
 
-        // The degraded launcher toggle keeps consuming the same implementation.
-        $reactiveinit = file_get_contents($this->plugin_root() . '/amd/src/reactive_init.js');
-        $this->assertStringContainsString('Viewmode.applyPanelBodyClasses(nowOpen)', $reactiveinit);
+        // Since issue #200 the Reactive instance always exists (fallback state
+        // on initial-state failure), so no other module consumes the helper.
+        $this->assertStringNotContainsString('applyPanelBodyClasses', file_get_contents(
+            $this->plugin_root() . '/amd/src/reactive_init.js'
+        ));
     }
 
     /**

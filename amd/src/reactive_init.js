@@ -28,9 +28,12 @@
  * owned by the viewmode component. The modal keyboard contract (focus trap,
  * Escape and focus restore) stays here with its launcher/panel lifecycle.
  *
- * Degraded path: when the initial-state webservice fails no Reactive instance
- * exists, but the launcher and close handlers are registered anyway — they
- * operate the (empty) panel purely through the DOM so the widget stays usable.
+ * Fallback state (Issue #200): when the initial-state webservice fails the
+ * Reactive instance is still built, seeded with a fallback state (empty
+ * message list, defaults, config.degraded true) instead of a second,
+ * DOM-only lifecycle. The degraded feature is one more term in the input
+ * gate's single disabled rule, so no control can be operated against a
+ * widget without real state.
  *
  * @module     local_ai_task_guide/reactive_init
  * @copyright  2026 Matthias Grünwald
@@ -48,7 +51,7 @@ import Message from 'local_ai_task_guide/components/message';
 import Usageinfo from 'local_ai_task_guide/components/usageinfo';
 import Viewmode from 'local_ai_task_guide/components/viewmode';
 import mutations from 'local_ai_task_guide/mutations';
-import {BODY_CLASS_ACTIVE, EVENT_NAME, SELECTORS, VIEW_MODES} from 'local_ai_task_guide/constants';
+import {BODY_CLASS_ACTIVE, EVENT_NAME, SELECTORS, UPLOAD_MODES, VIEW_MODES} from 'local_ai_task_guide/constants';
 import {isLimitReached} from 'local_ai_task_guide/limit';
 import {closePanelVisibility, togglePanelVisibility} from 'local_ai_task_guide/panel_toggle';
 import {callExternalFunction} from 'local_ai_task_guide/utils';
@@ -58,11 +61,10 @@ const eventDispatch = (detail, container) => {
 };
 
 /**
- * Keep keyboard focus inside the open modal panel. The panel is rendered
- * statically, so this also covers the degraded path without a Reactive state.
- * Listen in window capture so Bootstrap's document-capture handler cannot stop
- * Escape before this panel's handler receives it. Escape closes every open
- * panel even when focus was moved outside it; Tab remains scoped to the panel.
+ * Keep keyboard focus inside the open modal panel. Listen in window capture
+ * so Bootstrap's document-capture handler cannot stop Escape before this
+ * panel's handler receives it. Escape closes every open panel even when
+ * focus was moved outside it; Tab remains scoped to the panel.
  *
  * @param {Element} root The widget root element.
  * @param {Function} closePanel Closes the panel and restores launcher focus.
@@ -153,44 +155,6 @@ const closePanel = (root, reactive) => {
 };
 
 /**
- * Toggle the panel on the degraded path (initial-state webservice failure):
- * no Reactive instance exists, so the toggle stays purely DOM-based — the
- * shared panel-toggle mechanism flips hidden/aria-expanded and the viewmode
- * module's body-class helper keeps the panel positioned. Without the state
- * there is no input gate either, but the modal keyboard contract remains.
- *
- * @param {Element} root The widget root element.
- */
-const togglePanelDegraded = (root) => {
-    const launcher = root.querySelector(SELECTORS.TOGGLE);
-    const panel = root.querySelector(SELECTORS.PANEL);
-    const nowOpen = togglePanelVisibility(launcher, panel);
-    Viewmode.applyPanelBodyClasses(nowOpen);
-    if (nowOpen) {
-        const input = root.querySelector(SELECTORS.INPUT);
-        if (input) {
-            input.focus();
-        }
-    } else {
-        launcher.focus();
-    }
-};
-
-/**
- * Close the degraded panel deterministically while preserving its local body
- * class projection.
- *
- * @param {Element} root The widget root element.
- */
-const closePanelDegraded = (root) => {
-    const launcher = root.querySelector(SELECTORS.TOGGLE);
-    const panel = root.querySelector(SELECTORS.PANEL);
-    closePanelVisibility(launcher, panel);
-    Viewmode.applyPanelBodyClasses(false);
-    launcher.focus();
-};
-
-/**
  * Initialize the reactive Aufgabenchat widget.
  *
  * @param {number} cmid The course module id of the activity.
@@ -205,25 +169,15 @@ export const init = async(cmid) => {
     document.body.classList.add(BODY_CLASS_ACTIVE);
 
     // Silent error handling: without the initial state there is no AI chat,
-    // but the launcher keeps working — the handler toggles the empty panel
-    // purely through the DOM (Issue #152 degraded path).
+    // but the widget stays usable through a fallback state (Issue #200): the
+    // input gate's degraded feature keeps the controls locked so nobody types
+    // into the void.
     const state = await callExternalFunction(
         'local_ai_task_guide_get_initial_state',
         {cmid},
         {silent: true}
     );
-    if (state === null) {
-        const launcher = root.querySelector(SELECTORS.TOGGLE);
-        const closeButton = root.querySelector(SELECTORS.CLOSE);
-        if (launcher) {
-            launcher.addEventListener('click', () => togglePanelDegraded(root));
-        }
-        if (closeButton) {
-            closeButton.addEventListener('click', () => closePanelDegraded(root));
-        }
-        wireModalKeyboard(root, () => closePanelDegraded(root));
-        return;
-    }
+    const degraded = state === null;
 
     const reactive = new Reactive({
         name: `local_ai_task_guide_reactive_${cmid}`,
@@ -232,7 +186,19 @@ export const init = async(cmid) => {
         target: root,
         mutations,
         state: {
-            config: {
+            config: degraded ? {
+                cmid,
+                locked: false,
+                lockeduntil: null,
+                uploadmode: UPLOAD_MODES.OFF,
+                dailylimit: 0,
+                dailyused: 0,
+                limitreached: false,
+                contextlength: 1,
+                viewmode: VIEW_MODES[0],
+                panelopen: false,
+                degraded: true,
+            } : {
                 cmid,
                 locked: state.locked,
                 lockeduntil: state.lockeduntil,
@@ -243,8 +209,9 @@ export const init = async(cmid) => {
                 contextlength: state.contextlength,
                 viewmode: VIEW_MODES[0],
                 panelopen: false,
+                degraded: false,
             },
-            messages: state.messages,
+            messages: degraded ? [] : state.messages,
             sending: {active: false, lastMessage: ''},
             attachment: {datauri: '', attachmenttype: ''},
         },
