@@ -1,0 +1,28 @@
+# Release-ZIP-Ausschlüsse (Issue #203): das Archiv-Export (`git archive`) enthält
+# nur Plugin-Code für eine Moodle-Instanz. Die PHPUnit-Tests (tests/, ausgenommen
+# des Playwright-Materials) bleiben bewusst enthalten — sie gehören zu einem
+# Moodle-Plugin. Alles hier Markierte ist Agenten-Werkbank oder CI-Beiwerk, das
+# auf keinem Server etwas verloren hat.
+
+# Dokumentation (ADRs, Handoffs, Reports, Research, interne Pläne)
+docs export-ignore
+docs/** export-ignore
+
+# Agenten-Konfiguration
+.claude export-ignore
+.claude/** export-ignore
+
+# CI-Konfiguration
+.github export-ignore
+.github/** export-ignore
+
+# Playwright-Material (die PHPUnit-Tests in tests/ bleiben enthalten)
+tests/playwright export-ignore
+tests/playwright/** export-ignore
+
+# Deploy-Skript
+deploy.sh export-ignore
+
+# Arbeitsanweisungs-Dateien
+CLAUDE.md export-ignore
+AGENTS.md export-ignore

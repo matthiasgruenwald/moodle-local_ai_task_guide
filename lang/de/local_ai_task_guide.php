@@ -180,6 +180,7 @@ $string['plenumsphase_unlocked_notification'] = 'Plenumsphase beendet. Der Aufga
 $string['pluginname'] = 'KI-Aufgabenbegleiter';
 
 
+$string['privacy:metadata:core_files'] = 'Anhang-Dateien (Bilder und PDF-Seiten), die ein Schüler/eine Schülerin an den Aufgabenbot gesendet hat, werden im Moodle-Dateisystem gespeichert, verknüpft mit der Nachricht, zu der sie gehören.';
 $string['privacy:metadata:external_location'] = 'Nachrichten aus Aufgabenbot-Conversations werden zur Beantwortung an einen externen KI-Dienst übermittelt.';
 $string['privacy:metadata:external_location:message'] = 'Der Textinhalt der an den KI-Dienst gesendeten Nachricht.';
 $string['privacy:metadata:local_ai_task_guide_conv'] = 'Informationen über die Aufgabenbot-Conversation eines Schülers/einer Schülerin für eine Aktivität.';
