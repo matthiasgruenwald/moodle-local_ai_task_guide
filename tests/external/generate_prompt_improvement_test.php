@@ -45,7 +45,7 @@ require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
  * Tests for {@see generate_prompt_improvement}.
  *
  * @covers \local_ai_task_guide\external\generate_prompt_improvement
- * @covers \local_ai_task_guide\local\aufgabenbot_fassade
+ * @covers \local_ai_task_guide\local\prompt_verbesserung_erzeugen
  */
 final class generate_prompt_improvement_test extends \advanced_testcase {
     /**

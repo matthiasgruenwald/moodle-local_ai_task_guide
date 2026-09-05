@@ -50,7 +50,7 @@ require_once(__DIR__ . '/../fixtures/ki_anfrage_fake.php');
  * Tests for {@see generate_summary}.
  *
  * @covers \local_ai_task_guide\external\generate_summary
- * @covers \local_ai_task_guide\local\aufgabenbot_fassade
+ * @covers \local_ai_task_guide\local\zusammenfassung_erzeugen
  * @covers \local_ai_task_guide\summary
  */
 final class generate_summary_test extends \advanced_testcase {

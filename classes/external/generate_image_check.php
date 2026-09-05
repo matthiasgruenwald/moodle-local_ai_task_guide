@@ -29,7 +29,7 @@ use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\image_check;
-use local_ai_task_guide\local\aufgabenbot_fassade;
+use local_ai_task_guide\local\bildcheck_erzeugen;
 use local_ai_task_guide\local\cm_resolver;
 
 /**
@@ -72,7 +72,8 @@ class generate_image_check extends external_api {
 
         require_capability('local/ai_task_guide:manageprofile', $context);
 
-        return aufgabenbot_fassade::bildcheck($cm, $context, (int) $USER->id);
+        $check = bildcheck_erzeugen::execute($cm, $context, (int) $USER->id);
+        return $check->export($context);
     }
 
     /**

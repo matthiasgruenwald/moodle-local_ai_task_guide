@@ -39,7 +39,6 @@ defined('MOODLE_INTERNAL') || die();
  * {@see \local_ai_task_guide\local\bildcheck_erzeugen_test} (Issue #196).
  *
  * @covers \local_ai_task_guide\image_check
- * @covers \local_ai_task_guide\local\aufgabenbot_fassade
  * @covers \local_ai_task_guide\local\bildcheck_erzeugen
  */
 final class image_check_test extends \advanced_testcase {

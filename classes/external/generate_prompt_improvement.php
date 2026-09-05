@@ -28,22 +28,21 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use local_ai_task_guide\aufgabenprofil;
-use local_ai_task_guide\local\aufgabenbot_fassade;
 use local_ai_task_guide\local\cm_resolver;
-use moodle_exception;
+use local_ai_task_guide\local\prompt_verbesserung_erzeugen;
 
 /**
  * generate_prompt_improvement: triggers the „Prüfen & verbessern" generation
  * (Issue #155, spec #148 candidate 4).
  *
- * Thin adapter over the existing prompt-builder entry point: validates the
- * request, enforces the manageprofile capability and the non-empty
- * Aufgabenprompt guard, builds the improvement prompt, calls the AI Manager's
- * `singleprompt` purpose and sanitizes the suggestion behind the seam so the
- * teacher comparison view (and an accepted prompt) stays plain text. The
- * explicit accept remains with the sesskey-guarded page script; a mere page
- * view no longer triggers AI cost.
+ * Thin adapter over {@see \local_ai_task_guide\local\prompt_verbesserung_erzeugen}:
+ * validates the request and enforces the manageprofile capability; the domain
+ * operation loads the Aufgabenprofil itself, enforces the non-empty Aufgabenprompt
+ * guard, builds the improvement prompt, calls the AI Manager's `singleprompt`
+ * purpose and sanitizes the suggestion behind the seam so the teacher comparison
+ * view (and an accepted prompt) stays plain text (Issue #200). The explicit accept
+ * remains with the sesskey-guarded page script; a mere page view no longer
+ * triggers AI cost.
  *
  * @copyright 2026 Matthias Grünwald
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -73,13 +72,7 @@ class generate_prompt_improvement extends external_api {
 
         require_capability('local/ai_task_guide:manageprofile', $context);
 
-        $profile = aufgabenprofil::get_for_cmid($cmid);
-        $currentprompt = $profile !== null ? (string) $profile->get('prompt') : '';
-        if (trim($currentprompt) === '') {
-            throw new moodle_exception('improve_prompt_error_noprompt', 'local_ai_task_guide');
-        }
-
-        return aufgabenbot_fassade::prompt_verbesserung($cm, $context->id, $currentprompt);
+        return prompt_verbesserung_erzeugen::execute($cm, $context->id);
     }
 
     /**
@@ -88,6 +81,6 @@ class generate_prompt_improvement extends external_api {
      * @return external_single_structure
      */
     public static function execute_returns(): external_single_structure {
-        return aufgabenbot_fassade::prompt_verbesserung_returns();
+        return prompt_verbesserung_erzeugen::prompt_verbesserung_returns();
     }
 }

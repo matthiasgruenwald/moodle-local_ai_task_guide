@@ -29,7 +29,7 @@ use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_ai_task_guide\aufgabenbot;
-use local_ai_task_guide\local\aufgabenbot_fassade;
+use local_ai_task_guide\aufgabenprofil;
 use local_ai_task_guide\local\cm_resolver;
 
 /**
@@ -79,7 +79,7 @@ class get_plenumsphase_status extends external_api {
             throw new \required_capability_exception($context, 'local/ai_task_guide:use', 'nopermissions', '');
         }
 
-        return aufgabenbot_fassade::plenumsphase_status($cmid);
+        return aufgabenprofil::plenumsphase_status($context);
     }
 
     /**
@@ -88,6 +88,6 @@ class get_plenumsphase_status extends external_api {
      * @return external_single_structure the structure containing the lock status
      */
     public static function execute_returns(): external_single_structure {
-        return aufgabenbot_fassade::plenumsphase_status_returns();
+        return aufgabenprofil::plenumsphase_status_returns();
     }
 }

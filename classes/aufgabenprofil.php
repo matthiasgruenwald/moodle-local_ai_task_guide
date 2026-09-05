@@ -24,7 +24,10 @@
 
 namespace local_ai_task_guide;
 
+use context_module;
 use core\persistent;
+use core_external\external_single_structure;
+use core_external\external_value;
 use lang_string;
 
 /**
@@ -340,5 +343,41 @@ class aufgabenprofil extends persistent {
         $profile = self::get_record(['cmid' => $cmid]);
 
         return $profile === false ? null : $profile;
+    }
+
+    /**
+     * Report whether the Plenumsphase currently locks the Aufgabenbot (Issue #200, Spec #188).
+     *
+     * Short-circuits a missing or inactive Aufgabenprofil as "not locked" (issue #162,
+     * spec #157 S13) — exactly the deliberate deviation from the full gate that
+     * {@see \local_ai_task_guide\external\get_plenumsphase_status} needs. Takes the
+     * already-resolved module context instead of re-resolving the course module id.
+     *
+     * @param context_module $context The validated module context of the activity.
+     * @return array{locked: bool, lockeduntil: int}
+     */
+    public static function plenumsphase_status(context_module $context): array {
+        $profile = self::get_for_cmid((int) $context->instanceid);
+
+        if ($profile === null || !$profile->is_active()) {
+            return ['locked' => false, 'lockeduntil' => 0];
+        }
+
+        return [
+            'locked'      => $profile->is_locked(),
+            'lockeduntil' => (int) $profile->get('lockeduntil'),
+        ];
+    }
+
+    /**
+     * Describe the return structure of {@see plenumsphase_status()} (Issue #195, Issue #200).
+     *
+     * @return external_single_structure
+     */
+    public static function plenumsphase_status_returns(): external_single_structure {
+        return new external_single_structure([
+            'locked'      => new external_value(PARAM_BOOL, 'Whether the Plenumsphase currently locks the Aufgabenbot'),
+            'lockeduntil' => new external_value(PARAM_INT, 'Unix timestamp of the auto-unlock, or 0 for none'),
+        ]);
     }
 }

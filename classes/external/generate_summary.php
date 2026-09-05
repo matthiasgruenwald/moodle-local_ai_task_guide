@@ -28,8 +28,8 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use local_ai_task_guide\local\aufgabenbot_fassade;
 use local_ai_task_guide\local\cm_resolver;
+use local_ai_task_guide\local\zusammenfassung_erzeugen;
 use local_ai_task_guide\summary;
 
 /**
@@ -89,7 +89,8 @@ class generate_summary extends external_api {
 
         require_capability('local/ai_task_guide:generatesummary', $context);
 
-        return aufgabenbot_fassade::zusammenfassung($cm, $context, $summaryfocusoverride);
+        $stored = zusammenfassung_erzeugen::execute((int) $cm->id, $cm->name, $context, $summaryfocusoverride);
+        return $stored->export();
     }
 
     /**
