@@ -101,6 +101,12 @@ PostgreSQL — the automated equivalent of the manual checklist in
 Behat is deliberately not wired in; the plugin already has scripted Playwright UI
 checks, see [docs/agents/playwright.md](docs/agents/playwright.md).
 
+After any change under `db/`, raise `$plugin->version` in `version.php`. Moodle caches
+`db/hooks.php` and `db/services.php` and only refreshes them during a plugin upgrade,
+which a version bump is what triggers. Without the bump the change ships but never takes
+effect on an existing site, and nothing fails loudly — the purpose usage hook added in
+issue #202 sat inactive for exactly this reason (issue #209).
+
 After any change to `amd/src/`, rebuild the AMD bundle:
 
 ```bash

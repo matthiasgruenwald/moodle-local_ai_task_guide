@@ -16,3 +16,7 @@ git pull
 
 cd "$DOCKER_DIR"
 bin/moodle-docker-compose exec -T webserver php admin/cli/upgrade.php --non-interactive
+# upgrade.php ist ein No-op ohne Version-Bump und laesst dann die Caches stehen.
+# Der Purge danach sorgt dafuer, dass db/hooks.php und db/services.php auch bei
+# einem vergessenen Bump greifen (Issue #209).
+bin/moodle-docker-compose exec -T webserver php admin/cli/purge_caches.php

@@ -1,5 +1,22 @@
 # Changes
 
+## 0.2.1 (beta)
+
+Version-Bump, damit die `db/`-Änderungen der letzten Runde bestehende
+Installationen überhaupt erreichen. Ohne Bump führt Moodle kein Upgrade aus und
+leert die Caches nicht — der Purpose-Usage-Hook aus #202 blieb dadurch inaktiv,
+obwohl der Code korrekt war (#209).
+
+- Serverseitig durchgesetztes Tageslimit (#199).
+- Degraded Path des Aufgabenchat-Widgets auf einen Codepfad zusammengeführt
+  (#200), Aufgabenbot-Fassade auf ihre Invariante zurückgeschnitten (#201).
+- Fehlerschott als benannter Helfer, Schreibpfad der Kurseinstellung von der
+  Fehlerunterdrückung ausgenommen, Purpose-Usage-Hook registriert (#202).
+- Paket- und Sprachpaket-Hygiene für den Marketplace-Release (#203).
+- CI-Matrix auf die Moodle-Nachfolgeversionen erweitert (#204) und auf PHP 8.4
+  gehoben, passend zu den Produktivinstanzen (#206).
+- `deploy.sh` leert die Caches nach dem Upgrade (#209).
+
 ## 0.2.0 (beta)
 
 Maturity auf `MATURITY_BETA` angehoben (siehe `version.php`). Grundlage: der
