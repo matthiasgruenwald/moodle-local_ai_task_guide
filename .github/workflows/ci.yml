@@ -25,7 +25,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2']
+        # PHP 8.4 spiegelt die Produktivinstanzen (8.4.24). Moodle 5.0 und 5.1
+        # liessen auch 8.2 zu, Moodle 5.2 verlangt aber mindestens 8.3 — statt
+        # zwei Versionen zu fahren, testen wir bewusst nur die ausgelieferte.
+        php: ['8.4']
         moodle-branch: ['MOODLE_500_STABLE', 'MOODLE_501_STABLE', 'MOODLE_502_STABLE']
         database: ['mariadb', 'pgsql']
 
