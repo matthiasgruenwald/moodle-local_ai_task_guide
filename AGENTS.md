@@ -94,6 +94,26 @@ itself. Fix test, codechecker, and syntax failures before committing. PHPUnit
 deprecation notices are currently non-failing warnings; new errors or warnings from the
 codechecker are not accepted.
 
+**The codechecker step must run over the whole plugin** (`local/ai_task_guide`, not a
+list of changed files) — running it only on changed files is how a real error slipped
+through for four commits during the #199-#205 run (issue #207).
+
+**The local `local/codechecker` gate is only a valid proxy for CI when its pinned
+`moodlehq/moodle-cs` version matches the one `moodle-plugin-ci` resolves in
+`.github/workflows/ci.yml` (currently `^3.7.0`, via `moodlehq/moodle-plugin-ci ^4`).**
+A version mismatch is not cosmetic — moodle-cs 3.6.0 and 3.7.0 configure the
+`Universal.OOStructures.AlphabeticExtendsImplements` sniff with different `orderby`
+values (`name` vs `full`), so the two levels can flag opposite orderings as correct for
+the same code (issue #207). If the local gate ever disagrees with CI again, compare
+`local/codechecker/composer.json`'s `moodlehq/moodle-cs` pin against the version
+`composer.json` at https://github.com/moodlehq/moodle-plugin-ci resolves for its `^4`
+constraint, and re-run `composer require moodlehq/moodle-cs:^<ci-version> --update-with-all-dependencies`
+inside `local/codechecker` (`php composer.phar require ...` from
+`/opt/moodle-docker/local/codechecker`, after `git config --global --add safe.directory
+/var/www/html/local/codechecker` if composer complains about ownership). Until that
+comparison has been done, **the CI result is authoritative, not the local gate** — a
+green local run with a stale moodle-cs pin proves nothing.
+
 `.github/workflows/ci.yml` runs `moodle-plugin-ci` (phplint, phpcpd, phpmd, codechecker,
 phpdoc, validate, savepoints, mustache, grunt, phpunit) on push/PR against MariaDB and
 PostgreSQL — the automated equivalent of the manual checklist in
