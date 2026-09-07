@@ -689,10 +689,10 @@ final class hook_callbacks_test extends \advanced_testcase {
     public function test_fehlerschott_guard_catches_and_reports_every_error(): void {
         $ran = false;
 
-        fehlerschott::guard('test_context', function() {
+        fehlerschott::guard('test_context', function () {
             throw new \moodle_exception('error_invalidcourseid', 'local_ai_task_guide');
         });
-        fehlerschott::guard('test_context', function() use (&$ran) {
+        fehlerschott::guard('test_context', function () use (&$ran) {
             $ran = true;
         });
 
