@@ -217,6 +217,7 @@ $string['profile_editor_shortcut'] = 'Aufgabenhilfe: Einstellungen';
 $string['profile_editortitle'] = 'Aufgabenprofil bearbeiten';
 $string['profile_icon'] = 'Icon/Avatar';
 $string['profile_icon_help'] = 'Darstellungssymbol, das den Schülerinnen und Schülern anstelle des Botnamens als Avatar des Aufgabenbots angezeigt wird.';
+$string['profile_inactive_hint'] = 'Der Aufgabenbot ist für Schüler:innen unsichtbar, solange dieses Aufgabenprofil im Entwurfsstatus ist. Mit „Aufgabenbot aktivieren" weiter unten wird er sichtbar.';
 $string['profile_nav'] = 'Aufgabenhilfe: Profil';
 $string['profile_opener'] = 'Opener';
 $string['profile_opener_help'] = 'Erste Nachricht des Aufgabenbots beim Öffnen.';

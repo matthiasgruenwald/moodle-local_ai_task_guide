@@ -32,6 +32,7 @@ use local_ai_task_guide\image_check;
 use local_ai_task_guide\local\activity_context_extractor;
 use local_ai_task_guide\local\cm_resolver;
 use local_ai_task_guide\local\context_diagnosis;
+use local_ai_task_guide\local\profile_inactive_hint;
 use local_ai_task_guide\local\profile_transition;
 
 // phpcs:ignore moodle.Files.RequireLogin.Missing -- see resolve_for_page() (issue #208).
@@ -131,6 +132,11 @@ if ($profile) {
         get_string('profile_currentstatus', 'local_ai_task_guide', $statusstring),
         \core\output\notification::NOTIFY_INFO
     );
+
+    $inactivehint = profile_inactive_hint::for_profile($profile);
+    if ($inactivehint !== null) {
+        echo $OUTPUT->notification($inactivehint, \core\output\notification::NOTIFY_WARNING);
+    }
 
     $toggleurl = new moodle_url($pageurl, [
         'action' => $profile->is_active() ? 'deactivate' : 'activate',

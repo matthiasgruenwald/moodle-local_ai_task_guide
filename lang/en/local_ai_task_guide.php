@@ -217,6 +217,7 @@ $string['profile_editor_shortcut'] = 'Aufgabenhilfe: Settings';
 $string['profile_editortitle'] = 'Edit Aufgabenprofil';
 $string['profile_icon'] = 'Icon/avatar';
 $string['profile_icon_help'] = 'Display symbol shown to students instead of the bot name as the Aufgabenbot\'s avatar.';
+$string['profile_inactive_hint'] = 'The Aufgabenbot is invisible to students while this Aufgabenprofil is a draft. Use "Activate Aufgabenbot" below to make it visible.';
 $string['profile_nav'] = 'Aufgabenhilfe: Profile';
 $string['profile_opener'] = 'Opener';
 $string['profile_opener_help'] = 'First message from the Aufgabenbot when it is opened.';
