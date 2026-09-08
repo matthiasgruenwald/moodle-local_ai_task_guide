@@ -487,7 +487,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertEquals(1, $DB->count_records('local_ai_task_guide_conv', ['id' => $conv->get('id')]));
     }
 
-    // --- Issue #173: scope-restricted deletion ---
+    // Issue #173: scope-restricted deletion.
 
     /**
      * AC (Issue #173): delete_data_for_user() honours the approved contextlist scope —

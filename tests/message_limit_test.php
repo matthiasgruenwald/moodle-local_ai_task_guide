@@ -264,8 +264,16 @@ final class message_limit_test extends \advanced_testcase {
             $fassadecontent,
             "{$fassadepath} does not consume the model"
         );
-        $this->assertStringNotContainsString('count_records_sql(', $fassadecontent, "{$fassadepath} carries its own counting query");
-        $this->assertStringNotContainsString('usergetmidnight(', $fassadecontent, "{$fassadepath} computes its own midnight boundary");
+        $this->assertStringNotContainsString(
+            'count_records_sql(',
+            $fassadecontent,
+            "{$fassadepath} carries its own counting query"
+        );
+        $this->assertStringNotContainsString(
+            'usergetmidnight(',
+            $fassadecontent,
+            "{$fassadepath} computes its own midnight boundary"
+        );
         $this->assertStringNotContainsString('?: 10', $fassadecontent, "{$fassadepath} carries its own magic fallback default");
 
         $widgetcontent = file_get_contents($root . '/output/aufgabenbot_widget.php');

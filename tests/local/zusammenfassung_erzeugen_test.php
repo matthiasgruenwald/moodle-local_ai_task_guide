@@ -87,7 +87,7 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         \core\di::set(ki_anfrage::class, new ki_anfrage_fake($responses, $shouldfail));
     }
 
-    // --- KI-Mock-Tests ---
+    // KI-Mock-Tests.
 
     /**
      * Successful AI round trip: summary is stored and returned.
@@ -98,7 +98,7 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->add_student_message($cmid, (int) $student->id);
         $context = \context_module::instance($cmid);
-        // manager::perform_request() checks local_ai_manager:use against $USER.
+        // The manager::perform_request() call checks local_ai_manager:use against $USER.
         $this->setUser($student);
 
         $this->set_fake(['Dies ist die Zusammenfassung.']);
@@ -119,7 +119,7 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->add_student_message($cmid, (int) $student->id);
         $context = \context_module::instance($cmid);
-        // manager::perform_request() checks local_ai_manager:use against $USER.
+        // The manager::perform_request() call checks local_ai_manager:use against $USER.
         $this->setUser($student);
 
         $this->set_fake(['Zusammenfassung mit Schwerpunkt.']);
@@ -152,7 +152,7 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
         $this->add_student_message($cmid, (int) $student->id);
         $context = \context_module::instance($cmid);
-        // manager::perform_request() checks local_ai_manager:use against $USER.
+        // The manager::perform_request() call checks local_ai_manager:use against $USER.
         $this->setUser($student);
 
         $this->set_fake(shouldfail: true);
@@ -164,7 +164,7 @@ final class zusammenfassung_erzeugen_test extends \advanced_testcase {
         zusammenfassung_erzeugen::execute($cmid, 'Mathe-Aufgabe', $context);
     }
 
-    // --- Schwerpunkt-Auflösung (moved from generate_summary_test, Issue #175) ---
+    // Schwerpunkt-Auflösung (moved from generate_summary_test, Issue #175).
 
     /**
      * resolve_summaryfocus reads the default from the Aufgabenprofil.

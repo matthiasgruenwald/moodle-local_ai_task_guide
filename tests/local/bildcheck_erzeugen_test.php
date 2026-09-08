@@ -87,6 +87,12 @@ final class bildcheck_erzeugen_test extends \advanced_testcase {
         return 'data:image/png;base64,' . base64_encode($pngdata);
     }
 
+    /**
+     * Swap the DI-bound ki_anfrage for a fake that returns canned responses.
+     *
+     * @param array $responses Queued fake responses, returned in order.
+     * @param bool $shouldfail Whether the fake should simulate a failed AI call.
+     */
     private function set_fake(array $responses = [], bool $shouldfail = false): void {
         \core\di::set(ki_anfrage::class, new ki_anfrage_fake($responses, $shouldfail));
     }

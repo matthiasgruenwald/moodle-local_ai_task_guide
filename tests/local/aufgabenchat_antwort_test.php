@@ -61,8 +61,8 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $context = \context_module::instance($cmid);
         $student = $gen->create_user();
         $gen->enrol_user($student->id, $course->id, 'student');
-        // execute() checks the local_ai_manager capability against $USER, not the userid
-        // parameter (production callers always pass $USER->id) — the test must match.
+        // The execute() call checks the local_ai_manager capability against $USER, not the
+        // userid parameter (production callers always pass $USER->id) — the test must match.
         $this->setUser($student);
 
         return [$cm, $context, $student];
@@ -104,7 +104,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         \core\di::set(ki_anfrage::class, new ki_anfrage_fake($responses, $shouldfail));
     }
 
-    // --- Textweg ---
+    // Textweg.
 
     /**
      * Successful text-path reply: both messages are stored and returned.
@@ -140,7 +140,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->assertSame(2, $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv->get('id')]));
     }
 
-    // --- Bildweg ---
+    // Bildweg.
 
     /**
      * Image-attachment triggers the image-aware (itt) path; bot reply is stored.
@@ -165,7 +165,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->assertSame('Bildantwort.', $result['botmessage']->get('message'));
     }
 
-    // --- Persistenz der Bot-Nachricht ---
+    // Persistenz der Bot-Nachricht.
 
     /**
      * The bot message is persisted with SENDER_BOT after a successful AI response.
@@ -198,7 +198,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->assertSame('KI-Antwort gespeichert.', reset($botmessages)->message);
     }
 
-    // --- Verlauf im Folge-Aufruf ---
+    // Verlauf im Folge-Aufruf.
 
     /**
      * A second call includes the first exchange in the conversation history.
@@ -236,7 +236,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         $this->assertSame(4, $DB->count_records('local_ai_task_guide_msg', ['conversationid' => $conv->get('id')]));
     }
 
-    // --- Tageslimit ---
+    // Tageslimit.
 
     /**
      * Below the daily limit, execute() behaves exactly as before: message stored,
@@ -307,7 +307,7 @@ final class aufgabenchat_antwort_test extends \advanced_testcase {
         }
     }
 
-    // --- Fehlerfall ---
+    // Fehlerfall.
 
     /**
      * A failing AI response propagates the caller's error identifier as a moodle_exception.

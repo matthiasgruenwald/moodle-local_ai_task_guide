@@ -102,7 +102,7 @@ final class lesevertrag_test extends \advanced_testcase {
         return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
     }
 
-    // --- AC: eigener Chat ---
+    // AC: eigener Chat.
 
     /**
      * A student reading their own chat receives their messages, oldest first.
@@ -123,7 +123,7 @@ final class lesevertrag_test extends \advanced_testcase {
         $this->assertSame((int) $second->get('id'), $messages[1]['id']);
     }
 
-    // --- AC: fremder Chat ohne Recht ---
+    // AC: fremder Chat ohne Recht.
 
     /**
      * Requesting a foreign chat without viewstudentchats throws.
@@ -142,7 +142,7 @@ final class lesevertrag_test extends \advanced_testcase {
         lesevertrag::get_messages($cmid, $student->id, $outsider->id, $context);
     }
 
-    // --- AC: fremder Chat mit Recht ---
+    // AC: fremder Chat mit Recht.
 
     /**
      * A teacher with viewstudentchats can read a student's chat.
@@ -168,7 +168,7 @@ final class lesevertrag_test extends \advanced_testcase {
         $this->assertSame('student', $messages[0]['sender']);
     }
 
-    // --- AC: leerer Chat ---
+    // AC: leerer Chat.
 
     /**
      * A non-existent Aufgabenchat returns an empty list, not an error.
@@ -184,7 +184,7 @@ final class lesevertrag_test extends \advanced_testcase {
         $this->assertSame([], $messages);
     }
 
-    // --- AC: Anhang aus der Anhangablage ---
+    // AC: Anhang aus der Anhangablage.
 
     /**
      * An attachment stored in the Anhangablage is resolved to a data URI.
@@ -210,7 +210,7 @@ final class lesevertrag_test extends \advanced_testcase {
         $this->assertStringStartsWith('data:image/', $messages[0]['attachment']);
     }
 
-    // --- AC: Anhang aus dem alten Textfeld ---
+    // AC: Anhang aus dem alten Textfeld.
 
     /**
      * An attachment stored in the legacy text column (old format) is also resolved.
@@ -251,11 +251,10 @@ final class lesevertrag_test extends \advanced_testcase {
         );
     }
 
-    // --- AC: Vermerk bei ausgebliebener Antwort ---
+    // AC: Vermerk bei ausgebliebener Antwort.
 
     // -----------------------------------------------------------------------
-    // get_message_records() — Teacher-View entry point (Issue #178)
-    // -----------------------------------------------------------------------
+    // See get_message_records() — Teacher-View entry point (Issue #178).
 
     /**
      * A teacher without viewstudentchats cannot read a student's messages through

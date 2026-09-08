@@ -431,7 +431,7 @@ final class datenbestand_test extends \advanced_testcase {
         $this->assertSame(1, $this->count_attachment_files((int) $othermessage->get('id')));
     }
 
-    // --- Issue #173: delete_for_user_in_activity (4th entry point) ---
+    // Issue #173: delete_for_user_in_activity (4th entry point).
 
     /**
      * AC (Issue #173): delete_for_user_in_activity removes the person's conversation

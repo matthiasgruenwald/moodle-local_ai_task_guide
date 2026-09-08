@@ -34,6 +34,7 @@ use local_ai_task_guide\local\cm_resolver;
 use local_ai_task_guide\local\context_diagnosis;
 use local_ai_task_guide\local\profile_transition;
 
+// phpcs:ignore moodle.Files.RequireLogin.Missing -- see resolve_for_page() (issue #208).
 require_once(__DIR__ . '/../../config.php');
 
 $cmid = required_param('cmid', PARAM_INT);

@@ -28,8 +28,6 @@ namespace local_ai_task_guide;
 use local_ai_task_guide\local\activity_context;
 use local_ai_task_guide\local\activity_context_image;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Tests for {@see image_check}: persistence and hash mechanics (prior art),
  * staleness synchronization against the current activity context (text and

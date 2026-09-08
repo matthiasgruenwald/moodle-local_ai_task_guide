@@ -147,7 +147,7 @@ final class ki_anfrage_test extends \advanced_testcase {
         return reset($records);
     }
 
-    // --- Antwort im laufenden Gespräch ---
+    // Antwort im laufenden Gespräch.
 
     /**
      * Selects the `chat` purpose and translates the given conversation context
@@ -175,7 +175,7 @@ final class ki_anfrage_test extends \advanced_testcase {
         $this->assertSame($conversationcontext, array_slice($requestoptions['conversationcontext'], -2));
     }
 
-    // --- Antwort zu einem Bild ---
+    // Antwort zu einem Bild.
 
     /**
      * Selects the `itt` purpose and passes the image through the `image` option.
@@ -184,7 +184,8 @@ final class ki_anfrage_test extends \advanced_testcase {
         $this->setAdminUser();
         $this->mock_ai_success('Antwort zum Bild.');
         $contextid = \context_system::instance()->id;
-        $imagedatauri = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
+        $imagedatauri = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgAAIAAAUA' .
+            'Aen63NgAAAAASUVORK5CYII=';
 
         $ki = new ki_anfrage();
         $result = $ki->antwort_zu_bild('Was zeigt das Bild?', $imagedatauri, $contextid, 'aufgabenbot_error_generic');
@@ -196,7 +197,7 @@ final class ki_anfrage_test extends \advanced_testcase {
         $this->assertSame($imagedatauri, $requestoptions['image']);
     }
 
-    // --- Einzelantwort ohne Verlauf ---
+    // Einzelantwort ohne Verlauf.
 
     /**
      * Selects the `singleprompt` purpose for a one-off reply without history.
@@ -215,7 +216,7 @@ final class ki_anfrage_test extends \advanced_testcase {
         $this->assertSame('singleprompt', $logentry->purpose);
     }
 
-    // --- Misserfolg ---
+    // Misserfolg.
 
     /**
      * A failing AI response aborts with the caller's own Fehlerkennzeichen — same
@@ -234,7 +235,7 @@ final class ki_anfrage_test extends \advanced_testcase {
         $ki->einzelantwort('Fasse zusammen.', $contextid, 'imagecheck_error_generic');
     }
 
-    // --- DI-Auflösbarkeit ---
+    // DI-Auflösbarkeit.
 
     /**
      * The seam is resolvable through the DI container.
@@ -259,7 +260,7 @@ final class ki_anfrage_test extends \advanced_testcase {
         );
     }
 
-    // --- Test-Fake ---
+    // Test-Fake.
 
     /**
      * The fake returns queued responses in order across all three operations.
@@ -269,7 +270,10 @@ final class ki_anfrage_test extends \advanced_testcase {
         $contextid = \context_system::instance()->id;
 
         $this->assertSame('Erste.', $fake->antwort_im_gespraech('m', [], $contextid, 'aufgabenbot_error_generic'));
-        $this->assertSame('Zweite.', $fake->antwort_zu_bild('p', 'data:image/png;base64,', $contextid, 'aufgabenbot_error_generic'));
+        $this->assertSame(
+            'Zweite.',
+            $fake->antwort_zu_bild('p', 'data:image/png;base64,', $contextid, 'aufgabenbot_error_generic')
+        );
         $this->assertSame('Dritte.', $fake->einzelantwort('p', $contextid, 'dashboard_summary_error_generic'));
     }
 

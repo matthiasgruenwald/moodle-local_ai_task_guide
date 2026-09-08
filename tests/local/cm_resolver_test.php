@@ -123,8 +123,7 @@ final class cm_resolver_test extends \advanced_testcase {
     }
 
     // -----------------------------------------------------------------------
-    // resolve_for_page() — Seiten-Controller entry point (Issue #177)
-    // -----------------------------------------------------------------------
+    // See resolve_for_page() — Seiten-Controller entry point (Issue #177).
 
     /**
      * An enrolled teacher with the required capability gets cm_info + context.
@@ -181,8 +180,7 @@ final class cm_resolver_test extends \advanced_testcase {
     }
 
     // -----------------------------------------------------------------------
-    // Structural: no External Function bypasses the resolver
-    // -----------------------------------------------------------------------
+    // Structural: no External Function bypasses the resolver.
 
     /**
      * No file in classes/external/ calls validate_context() directly —
