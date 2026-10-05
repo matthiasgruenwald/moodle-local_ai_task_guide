@@ -147,7 +147,7 @@ final class aufgabenbot_test extends \advanced_testcase {
 
     /**
      * Returning an active profile to draft closes the gate again, but keeps the profile
-     * data (PRD story 18 / CONTEXT.md "Profilstatus").
+     * data (PRD story 18 / GLOSSARY.md "Profilstatus").
      */
     public function test_gate_denies_after_deactivation_but_profile_data_persists(): void {
         [, $cm, $user] = $this->create_course_with_activity_and_user();

@@ -28,7 +28,7 @@
 
 - `classes/privacy/provider.php`: `get_contexts_for_userid()` und `get_users_in_context()` delegieren jetzt komplett an datenbestand — keine Plugin-Tabellennamen mehr im Provider außerhalb `get_metadata()`.
 
-- `CONTEXT.md`: Datenbestand-Glossareintrag um die drei Lese-Ausgänge erweitert, `_Avoid_` präzisiert.
+- `GLOSSARY.md`: Datenbestand-Glossareintrag um die drei Lese-Ausgänge erweitert, `_Avoid_` präzisiert.
 
 **Bestehende Tests:** Unverändert grün (selbe SQL-Logik, nur Wohnort gewechselt).
 

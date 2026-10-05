@@ -33,7 +33,7 @@ use local_ai_task_guide\local\anhangablage;
  *
  * Eigenstaendiger Conversation-Store — siehe PRD Implementation Decisions
  * ("The Aufgabenbot has its own multimodal conversation store") und
- * CONTEXT.md "Aufgabenbot". V1 ist textbasiert: genau eine Conversation pro
+ * GLOSSARY.md "Aufgabenbot". V1 ist textbasiert: genau eine Conversation pro
  * (cmid, userid), kein Threading.
  *
  * Der Speicher ist zugleich das Gesprächsspeicher-Interface (Issue #150):

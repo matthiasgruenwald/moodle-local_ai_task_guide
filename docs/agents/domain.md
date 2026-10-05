@@ -4,6 +4,8 @@ This repository uses a single-context domain layout.
 
 ## Local Plugin Docs
 
+- Domain glossary: [../../GLOSSARY.md](../../GLOSSARY.md)
+
 - Plugin overview: [../../README.md](../../README.md)
 - Historical repo/reference decision: [../adr/0009-local-ai-task-guide-eigenes-repo-moo-gpt-lebende-referenz.md](../adr/0009-local-ai-task-guide-eigenes-repo-moo-gpt-lebende-referenz.md)
 
@@ -13,7 +15,7 @@ This repository uses a single-context domain layout.
 current `local_ai_task_guide` docs/code do not contain the needed historical context:
 
 - Legacy PRD: [/opt/ref/moo-gpt/docs/plans/prd-local-ai-task-guide-aufgabenbot.md](/opt/ref/moo-gpt/docs/plans/prd-local-ai-task-guide-aufgabenbot.md)
-- Legacy domain glossary: [/opt/ref/moo-gpt/CONTEXT.md](/opt/ref/moo-gpt/CONTEXT.md)
+- Legacy domain glossary: [/opt/ref/moo-gpt/GLOSSARY.md](/opt/ref/moo-gpt/GLOSSARY.md)
 - Legacy Moodle notes: [/opt/ref/moo-gpt/docs/moodle.md](/opt/ref/moo-gpt/docs/moodle.md)
 - Legacy architecture notes: [/opt/ref/moo-gpt/docs/architecture.md](/opt/ref/moo-gpt/docs/architecture.md)
 

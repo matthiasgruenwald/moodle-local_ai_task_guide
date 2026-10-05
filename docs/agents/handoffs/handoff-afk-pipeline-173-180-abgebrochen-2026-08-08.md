@@ -96,7 +96,7 @@ findet einen sauberen Worktree und startet direkt mit #173.
   das Netz für einen hängenden Agenten.
 - **Leitplanken des Auftraggebers** (unverändert für jeden Agenten mitzugeben):
   kein Slice ändert äußeres Verhalten und bestehende Suiten bleiben unverändert grün;
-  Vokabular aus `CONTEXT.md` inkl. der vier neuen Glossareinträge als Teil der
+  Vokabular aus `GLOSSARY.md` inkl. der vier neuen Glossareinträge als Teil der
   Acceptance Criteria; Moodle-Konventionen (Codechecker-sauber, PHPDoc mit `@package`,
   Sprachstrings aus `lang/en`, keine unpräfixierten globalen Symbole); AMD-Bundle
   neu erzeugen falls doch `amd/src` angefasst wird; KI-Mock-Prior-Art für #175/#176

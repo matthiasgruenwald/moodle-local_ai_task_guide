@@ -172,17 +172,17 @@ final class release_hygiene_test extends \advanced_testcase {
      * English sentences. Domain proper nouns without a sensible translation
      * (Aufgabenbot, Aufgabenprofil, Plenumsphase, Schülerchat(s), Aufgabenprompt,
      * Aufgabenchat, Unterrichts-Zusammenfassung, Upload-Modus as a compound noun
-     * seeded from CONTEXT.md's glossary) are allowed to remain.
+     * seeded from GLOSSARY.md's glossary) are allowed to remain.
      */
     public function test_english_strings_do_not_mix_in_german_everyday_words(): void {
         $en = $this->load_lang_strings('en');
 
-        // Allow the established domain proper nouns (CONTEXT.md glossary) as
+        // Allow the established domain proper nouns (GLOSSARY.md glossary) as
         // substrings before scanning for everyday German words.
         $domainterms = [
             'Aufgabenbot', 'Aufgabenchat', 'Aufgabenprofil', 'Aufgabenprompt',
             'Aufgabenhilfe', 'Plenumsphase', 'Schülerchat', 'Zusammenfassung',
-            'Profilstatus', // Still used in code comments/CONTEXT.md, not in lang/en anymore.
+            'Profilstatus', // Still used in code comments/GLOSSARY.md, not in lang/en anymore.
         ];
 
         // Everyday German words that must not appear in an English sentence

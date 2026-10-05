@@ -33,7 +33,7 @@ use local_ai_task_guide\message;
  * testable modules such as ... Summary store and AI-Manager adapter"), mirroring
  * {@see prompt_builder}, so the assembly can be unit-tested without an AI round
  * trip. Mirrors moo-gpt's "Live-Unterrichts-Ueberblick" framing — "thematisch,
- * nicht woertlich" (CONTEXT.md) — but, unlike that feature, is generated
+ * nicht woertlich" (GLOSSARY.md) — but, unlike that feature, is generated
  * manually on demand (Issue #6: "kein Auto-Refresh").
  *
  * Student identities are deliberately anonymized as "Schueler:in N": the

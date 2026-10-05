@@ -22,7 +22,7 @@ task explicitly needs historical behaviour or prior art that has not yet been
 documented in this repo.
 
 - Legacy PRD: [/opt/ref/moo-gpt/docs/plans/prd-local-ai-task-guide-aufgabenbot.md](/opt/ref/moo-gpt/docs/plans/prd-local-ai-task-guide-aufgabenbot.md)
-- Legacy domain glossary: [/opt/ref/moo-gpt/CONTEXT.md](/opt/ref/moo-gpt/CONTEXT.md)
+- Legacy domain glossary: [/opt/ref/moo-gpt/GLOSSARY.md](/opt/ref/moo-gpt/GLOSSARY.md)
 - Legacy Moodle notes: [/opt/ref/moo-gpt/docs/moodle.md](/opt/ref/moo-gpt/docs/moodle.md)
 
 ## Agent Skills

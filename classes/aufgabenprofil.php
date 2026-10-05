@@ -135,7 +135,7 @@ class aufgabenprofil extends persistent {
      * Validate the Profilstatus.
      *
      * Activation requires a non-empty Aufgabenprompt — a draft profile may be
-     * incomplete (PRD story 16/17, CONTEXT.md "Profilstatus").
+     * incomplete (PRD story 16/17, GLOSSARY.md "Profilstatus").
      *
      * @param string $value The status value to validate.
      * @return bool|lang_string True if valid, a lang_string describing the problem otherwise.
@@ -230,7 +230,7 @@ class aufgabenprofil extends persistent {
      * Deactivate this Aufgabenprofil, returning it to draft.
      *
      * Hides/stops the Aufgabenbot for students but keeps all profile data, chats
-     * and summaries intact (PRD story 18, CONTEXT.md "Profilstatus": "loescht aber
+     * and summaries intact (PRD story 18, GLOSSARY.md "Profilstatus": "loescht aber
      * keine Chats, Zusammenfassungen oder Profildaten").
      *
      * @return $this

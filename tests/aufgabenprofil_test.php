@@ -187,7 +187,7 @@ final class aufgabenprofil_test extends \advanced_testcase {
 
     /**
      * Returning an active profile to draft hides/stops the bot but keeps all data
-     * (PRD story 18, CONTEXT.md "Profilstatus").
+     * (PRD story 18, GLOSSARY.md "Profilstatus").
      */
     public function test_deactivating_active_profile_returns_to_draft_and_keeps_data(): void {
         $profile = new aufgabenprofil(0, $this->draft_record(107, [
@@ -293,7 +293,7 @@ final class aufgabenprofil_test extends \advanced_testcase {
 
     /**
      * An invalid (non-positive) cmid is rejected — every Aufgabenprofil belongs to
-     * exactly one course module (CONTEXT.md "Aufgabenprofil": "eigenstaendiges Profil
+     * exactly one course module (GLOSSARY.md "Aufgabenprofil": "eigenstaendiges Profil
      * pro Aktivitaet").
      */
     public function test_profile_requires_a_valid_cmid(): void {

@@ -24,7 +24,7 @@
  * local_ai_manager's own manager_test (mocked aitool_chatgpt connector behind
  * a mocked connector_factory in the DI container) — because the sanitization
  * of the suggestion and the error propagation (no Fehlerschott on externals,
- * CONTEXT.md) are only observable with a controlled AI response.
+ * GLOSSARY.md) are only observable with a controlled AI response.
  *
  * @package    local_ai_task_guide
  * @copyright  2026 Matthias Grünwald
@@ -143,7 +143,7 @@ final class generate_prompt_improvement_test extends \advanced_testcase {
     /**
      * An empty (whitespace-only) Aufgabenprompt is rejected before any AI
      * request is attempted — the tool "setzt einen nicht-leeren Aufgabenprompt
-     * voraus" (CONTEXT.md) and protects against wasted AI cost.
+     * voraus" (GLOSSARY.md) and protects against wasted AI cost.
      */
     public function test_generation_rejected_when_prompt_is_empty(): void {
         [$course, $cmid] = $this->create_course_with_activity();
@@ -192,7 +192,7 @@ final class generate_prompt_improvement_test extends \advanced_testcase {
 
     /**
      * An AI failure surfaces as a visible API error — external functions have
-     * no Fehlerschott (CONTEXT.md), the error is not silently swallowed.
+     * no Fehlerschott (GLOSSARY.md), the error is not silently swallowed.
      */
     public function test_ai_error_is_propagated_as_api_error(): void {
         [$course, $cmid] = $this->create_course_with_activity();

@@ -63,7 +63,7 @@ final class profile_transition {
     /**
      * Apply an activate/deactivate transition to an Aufgabenprofil.
      *
-     * Mirrors the Profilstatus state machine (CONTEXT.md "Profilstatus"):
+     * Mirrors the Profilstatus state machine (GLOSSARY.md "Profilstatus"):
      * activation is blocked when the Aufgabenprompt is empty; deactivation
      * always succeeds and keeps all profile data, chats and summaries intact.
      *

@@ -25,7 +25,7 @@
         <p class="text-slate-600 mt-3 text-sm">
           8. August 2026 · Fokus: Moodle-Vorgaben, code-Nähe zu <code class="font-mono">block_ai_chat</code>, bevorstehendes Release.
           Vokabular: <em>module, interface, implementation, shallow/deep, seam, adapter, leverage, locality</em>.
-          Domänenbegriffe aus <code class="font-mono">CONTEXT.md</code>.
+          Domänenbegriffe aus <code class="font-mono">GLOSSARY.md</code>.
         </p>
         <div class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-600">
           <span class="inline-flex items-center gap-2"><span class="inline-block w-6 h-3 border border-slate-400 bg-white"></span> module</span>
@@ -201,7 +201,7 @@ flowchart TB
           <div class="mt-6 grid md:grid-cols-3 gap-6 text-sm">
             <div>
               <p class="lbl text-slate-500 mb-1">Problem</p>
-              <p><code class="font-mono">CONTEXT.md</code> erklärt den Datenbestand zum <em>einzigen</em> module, das die Zuordnung kennt — mit genau drei Eingängen. Die Privacy API braucht eine vierte Form (Person × Aktivität) und einen Lese-Ausgang. Beides fehlt, also baut der provider sie selbst nach und trifft dabei die falsche Löschentscheidung.</p>
+              <p><code class="font-mono">GLOSSARY.md</code> erklärt den Datenbestand zum <em>einzigen</em> module, das die Zuordnung kennt — mit genau drei Eingängen. Die Privacy API braucht eine vierte Form (Person × Aktivität) und einen Lese-Ausgang. Beides fehlt, also baut der provider sie selbst nach und trifft dabei die falsche Löschentscheidung.</p>
             </div>
             <div>
               <p class="lbl text-slate-500 mb-1">Lösung</p>
@@ -305,7 +305,7 @@ flowchart LR
   EX --> R2["send_message<br/>kanonisch"]
   SO["schuelerchat_overview<br/>eigene Gruppen-Projektion"] --> CONV
   PV["privacy/provider<br/>eigene DB-Lesung"] --> CONV
-  KCU["Kursweite Chatübersicht<br/>(CONTEXT.md, noch kein Code)"] -.braucht 5. Projektion.-> CONV
+  KCU["Kursweite Chatübersicht<br/>(GLOSSARY.md, noch kein Code)"] -.braucht 5. Projektion.-> CONV
   classDef leak stroke:#dc2626,stroke-width:2px,color:#b91c1c;
   classDef ghost fill:#f8fafc,stroke:#cbd5e1,stroke-dasharray:4 4,color:#64748b;
   class SO,PV leak
@@ -316,7 +316,7 @@ flowchart LR
           <div class="mt-6 grid md:grid-cols-3 gap-6 text-sm">
             <div>
               <p class="lbl text-slate-500 mb-1">Problem</p>
-              <p><code class="font-mono">message::export()</code> ist die kanonische Projektion, aber nur zwei der vier Leser gehen durch sie. Der Schülerchat-Überblick und der Privacy-provider lesen direkt an ihr vorbei. Die in <code class="font-mono">CONTEXT.md</code> beschriebene <strong>Kursweite Chatübersicht</strong> — der eigentliche <code class="font-mono">block_ai_chat</code>-Andockpunkt — hätte heute keine interface, an die sie andocken könnte.</p>
+              <p><code class="font-mono">message::export()</code> ist die kanonische Projektion, aber nur zwei der vier Leser gehen durch sie. Der Schülerchat-Überblick und der Privacy-provider lesen direkt an ihr vorbei. Die in <code class="font-mono">GLOSSARY.md</code> beschriebene <strong>Kursweite Chatübersicht</strong> — der eigentliche <code class="font-mono">block_ai_chat</code>-Andockpunkt — hätte heute keine interface, an die sie andocken könnte.</p>
             </div>
             <div>
               <p class="lbl text-slate-500 mb-1">Lösung</p>
@@ -335,7 +335,7 @@ flowchart LR
 
           <div class="mt-4 rounded border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
             <span class="lbl text-amber-700">Scope-Hinweis</span> ·
-            Die Kursweite Chatübersicht ist laut <code class="font-mono">CONTEXT.md</code> gesetzt, aber im Code noch nicht vorhanden.
+            Die Kursweite Chatübersicht ist laut <code class="font-mono">GLOSSARY.md</code> gesetzt, aber im Code noch nicht vorhanden.
             Ohne sie ist das hier <em>ein</em> hypothetischer adapter zu viel — vor dem Release lohnt nur der Teil, den Kandidat 2 ohnehin braucht.
           </div>
         </article>
@@ -467,7 +467,7 @@ flowchart LR
             Als einziger Kandidat blockiert er das Release doppelt: die Privacy-API-Löschung überschreitet heute den genehmigten Scope,
             und Anhänge fehlen im Export samt <code class="font-mono text-slate-100">core_files</code>-Deklaration. Beides sind Symptome
             derselben zu schmalen interface — der Datenbestand hat drei Eingänge, die Privacy API braucht vier plus einen Lese-Ausgang.
-            Der Fix macht den provider zum reinen adapter und stellt die in <code class="font-mono text-slate-100">CONTEXT.md</code>
+            Der Fix macht den provider zum reinen adapter und stellt die in <code class="font-mono text-slate-100">GLOSSARY.md</code>
             festgeschriebene Regel wieder her, dass genau <em>ein</em> module die Datenzuordnung kennt.
           </p>
           <p class="mt-4 text-sm">

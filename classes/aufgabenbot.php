@@ -35,7 +35,7 @@ use context;
  * rendering or AJAX plumbing. Issue #149 consolidates the "Aufgabenbot
  * nutzbar?" decision into one public gate, {@see gate()}, combining the three
  * conditions that previously lived scattered across the page decision and the
- * webservices (Issue #3 / CONTEXT.md "Aufgabenbot"):
+ * webservices (Issue #3 / GLOSSARY.md "Aufgabenbot"):
  *
  * 1. The capabilities allow using the bot ({@see can_use()}).
  * 2. The Aufgabenprofil for the activity exists and is `active`

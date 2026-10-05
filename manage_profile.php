@@ -60,7 +60,7 @@ $profile = aufgabenprofil::get_for_cmid($cmid);
 
 // Activate/deactivate are explicit state-machine transitions, never implied by
 // posting arbitrary form data — this keeps "no activation without Aufgabenprompt"
-// enforceable in one place (PRD story 17, CONTEXT.md "Profilstatus").
+// enforceable in one place (PRD story 17, GLOSSARY.md "Profilstatus").
 if ($action === 'activate' || $action === 'deactivate') {
     require_sesskey();
 
