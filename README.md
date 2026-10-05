@@ -12,7 +12,7 @@ visuellen Anschluss an `block_ai_chat`.
   Kopie in `moo-gpt` ist veraltet/nicht mehr Source of Truth)
 - ADR 0009 (Repo-/Referenz-Entscheidung): `docs/adr/0009-local-ai-task-guide-eigenes-repo-moo-gpt-lebende-referenz.md`
   (Master hier — die ursprünglich angenommene Spiegelung aus `moo-gpt` fand nie statt)
-- Domain-Glossar: `CONTEXT.md`
+- Domain-Glossar: `GLOSSARY.md`
 
 `moo-gpt` (`/opt/ref/moo-gpt` auf der `moodle-dev`-LXC) ist die **lebende Referenz**
 für Prompts, Algorithmen und Verhalten des geteilten didaktischen Kerns — read-only,
